@@ -57,6 +57,20 @@ fn assignment_expr() {
 }
 
 #[test]
+fn compound_assignment_expr() {
+	super::parse::<Expr>("foo += 2");
+	super::parse::<Expr>("foo -= 2");
+	super::parse::<Expr>("foo *= 2");
+	super::parse::<Expr>("foo /= 2");
+	super::parse::<Expr>("foo %= 2");
+	super::parse::<Expr>("foo &= 2");
+	super::parse::<Expr>("foo |= 2");
+	super::parse::<Expr>("foo ^= 2");
+	super::parse::<Expr>("foo >>= 2");
+	super::parse::<Expr>("foo <<= 2");
+}
+
+#[test]
 fn fn_call_expr() {
 	super::parse::<Expr>("max(4, 2)");
 	super::parse::<Expr>("some::imported_fn(4, 2)");

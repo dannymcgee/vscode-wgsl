@@ -396,8 +396,16 @@ impl RecursiveDescent for ParseStream {
 	fn assignment(&mut self) -> Result<Expr> {
 		let lhs = self.short_circuit_or()?;
 
-		if self.check(operator![=]) {
-			let eq = self.consume(operator![=])?;
+		// if self.check(operator![=]) {
+		if matches!(
+			self.peek().map(|t| t.as_matchable()),
+			Some((
+				TokenKind::Operator,
+				"+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>=" | "=",
+				_
+			))
+		) {
+			let op = self.next().unwrap();
 			let value = self.assignment()?;
 
 			match &lhs {
@@ -406,7 +414,7 @@ impl RecursiveDescent for ParseStream {
 				{
 					Ok(Expr::Assignment(BinaryExpr {
 						lhs: Arc::new(lhs),
-						op: eq,
+						op,
 						rhs: Arc::new(value),
 					}))
 				}

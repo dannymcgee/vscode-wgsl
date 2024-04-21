@@ -54,6 +54,8 @@ pub enum Token {
 	Path(Substr, Span),
 
 	#[pattern = "->"]
+	#[pattern = r"[-+*/%&|^]="]
+	#[pattern = r"<<=|>>="]
 	#[pattern = r"&&?|\|\|?|--?|\+\+?|>>|<<"]
 	#[pattern = "[=!<>]=?"]
 	#[pattern = "[%*/~^]"]
