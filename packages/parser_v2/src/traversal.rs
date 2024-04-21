@@ -8,7 +8,7 @@ use crate::{
 	},
 	expr::{
 		BinaryExpr, BitcastExpr, Expr, FnCallExpr, GroupExpr, IdentExpr, PostfixExpr, PrimaryExpr,
-		TypeCtorExpr, UnaryExpr,
+		TypeCtorExpr, UnaryPostExpr, UnaryPreExpr,
 	},
 	stmt::{
 		BlockStmt, CaseStmt, ContinuingStmt, ElseStmt, ExprStmt, ForStmt, IfStmt, LoopStmt,
@@ -52,7 +52,8 @@ pub trait Visitor {
 	#[must_use] fn visit_for_stmt(&mut self, stmt: &ForStmt) -> FlowControl { FlowControl::Continue }
 	#[must_use] fn visit_expr_stmt(&mut self, stmt: &ExprStmt) -> FlowControl { FlowControl::Continue }
 
-	#[must_use] fn visit_unary_expr(&mut self, expr: &UnaryExpr) -> FlowControl { FlowControl::Continue }
+	#[must_use] fn visit_unary_pre_expr(&mut self, expr: &UnaryPreExpr) -> FlowControl { FlowControl::Continue }
+	#[must_use] fn visit_unary_post_expr(&mut self, expr: &UnaryPostExpr) -> FlowControl { FlowControl::Continue }
 	#[must_use] fn visit_binary_expr(&mut self, expr: &BinaryExpr) -> FlowControl { FlowControl::Continue }
 	#[must_use] fn visit_assignment_expr(&mut self, expr: &BinaryExpr) -> FlowControl { FlowControl::Continue }
 	#[must_use] fn visit_fn_call_expr(&mut self, expr: &FnCallExpr) -> FlowControl { FlowControl::Continue }
@@ -316,7 +317,8 @@ impl Walk for Expr {
 
 		if visitor.visit_expr(self) == FlowControl::Continue {
 			match self {
-				Unary(expr) => expr.walk(visitor),
+				UnaryPre(expr) => expr.walk(visitor),
+				UnaryPost(expr) => expr.walk(visitor),
 				Binary(expr) => expr.walk(visitor),
 				Assignment(expr) => expr.walk(visitor),
 				FnCall(expr) => expr.walk(visitor),
@@ -332,9 +334,17 @@ impl Walk for Expr {
 	}
 }
 
-impl Walk for UnaryExpr {
+impl Walk for UnaryPreExpr {
 	fn walk(&self, visitor: &mut dyn Visitor) {
-		if visitor.visit_unary_expr(self) == FlowControl::Continue {
+		if visitor.visit_unary_pre_expr(self) == FlowControl::Continue {
+			self.expr.walk(visitor);
+		}
+	}
+}
+
+impl Walk for UnaryPostExpr {
+	fn walk(&self, visitor: &mut dyn Visitor) {
+		if visitor.visit_unary_post_expr(self) == FlowControl::Continue {
 			self.expr.walk(visitor);
 		}
 	}

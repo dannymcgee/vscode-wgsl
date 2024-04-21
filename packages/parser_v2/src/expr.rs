@@ -9,7 +9,8 @@ use crate::{
 
 #[derive(Clone, DebugLisp)]
 pub enum Expr {
-	Unary(UnaryExpr),
+	UnaryPre(UnaryPreExpr),
+	UnaryPost(UnaryPostExpr),
 	Binary(BinaryExpr),
 	Assignment(BinaryExpr),
 	FnCall(FnCallExpr),
@@ -23,9 +24,15 @@ pub enum Expr {
 }
 
 #[derive(Clone, DebugLisp)]
-pub struct UnaryExpr {
+pub struct UnaryPreExpr {
 	pub op: Token,
 	pub expr: Arc<Expr>,
+}
+
+#[derive(Clone, DebugLisp)]
+pub struct UnaryPostExpr {
+	pub expr: Arc<Expr>,
+	pub op: Token,
 }
 
 #[derive(Clone, DebugLisp)]
@@ -136,7 +143,8 @@ trait RecursiveDescent {
 impl Spanned for Expr {
 	fn span(&self) -> Span {
 		match self {
-			Expr::Unary(inner) => inner.op.span().through(inner.expr.span()),
+			Expr::UnaryPre(inner) => inner.op.span().through(inner.expr.span()),
+			Expr::UnaryPost(inner) => inner.expr.span().through(inner.op.span()),
 			Expr::Binary(inner) => inner.lhs.span().through(inner.rhs.span()),
 			Expr::Assignment(inner) => inner.lhs.span().through(inner.rhs.span()),
 			Expr::FnCall(inner) => inner.span(),
@@ -221,6 +229,15 @@ impl Parse for PrimaryExprBuilder {
 						let arguments = input.parse::<ArgumentList>()?;
 
 						Ok(Expr::FnCall(FnCallExpr { ident, arguments }))
+					// } else if matches!(
+					// 	input.peek().map(|t| t.as_matchable()),
+					// 	Some((TokenKind::Operator, "++" | "--", _))
+					// ) {
+					// 	let op = input.next().unwrap();
+					// 	Ok(Expr::UnaryPost(UnaryPostExpr {
+					// 		expr: Arc::new(Expr::Ident(ident)),
+					// 		op,
+					// 	}))
 					} else {
 						Ok(Expr::Ident(ident))
 					}
@@ -241,6 +258,10 @@ impl Parse for PrimaryExprBuilder {
 				span: input.prev().map(|token| token.span()),
 			}),
 		}?;
+
+		// if let Some((Operator, "++" | "--", _)) = input.peek().map(|t| t.as_matchable()) {
+
+		// }
 
 		let postfix = match input.peek().map(|t| t.as_matchable()) {
 			Some((Punct, ".", _) | (Brace, "[", _)) => Some(input.parse::<PostfixExpr>()?),
@@ -480,12 +501,25 @@ impl RecursiveDescent for ParseStream {
 			let op = self.next().unwrap();
 			let expr = self.unary()?;
 
-			Ok(Expr::Unary(UnaryExpr {
+			Ok(Expr::UnaryPre(UnaryPreExpr {
 				op,
 				expr: Arc::new(expr),
 			}))
 		} else {
-			Ok(Expr::Primary(self.parse::<PrimaryExprBuilder>()?.build()))
+			let primary = Expr::Primary(self.parse::<PrimaryExprBuilder>()?.build());
+
+			if let Some((TokenKind::Operator, "++" | "--", _)) =
+				self.peek().map(|t| t.as_matchable())
+			{
+				let op = self.next().unwrap();
+
+				Ok(Expr::UnaryPost(UnaryPostExpr {
+					expr: Arc::new(primary),
+					op,
+				}))
+			} else {
+				Ok(primary)
+			}
 		}
 	}
 

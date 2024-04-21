@@ -78,6 +78,30 @@ for (var i: i32 = 0; i < 4; i = i + 1) {
 
 	super::parse::<Stmt>(
 		r#"
+for (var i: i32 = 0; i < 4; i += 1) {
+	a += 2;
+}
+		"#,
+	);
+
+	super::parse::<Stmt>(
+		r#"
+for (var i: i32 = 0; i < 4; i++) {
+	a += 2;
+}
+		"#,
+	);
+
+	super::parse::<Stmt>(
+		r#"
+for (; foo.iter < 4; foo.iter++) {
+	foo.value += 2;
+}
+		"#,
+	);
+
+	super::parse::<Stmt>(
+		r#"
 for(;;) {
 	break;
 }

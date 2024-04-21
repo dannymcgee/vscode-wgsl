@@ -210,7 +210,14 @@ impl Visitor for NodeCountVisitor {
 		Continue
 	}
 
-	fn visit_unary_expr(&mut self, expr: &UnaryExpr) -> FlowControl {
+	fn visit_unary_pre_expr(&mut self, expr: &UnaryPreExpr) -> FlowControl {
+		criterion::black_box(expr);
+		self.count += 1;
+
+		Continue
+	}
+
+	fn visit_unary_post_expr(&mut self, expr: &UnaryPostExpr) -> FlowControl {
 		criterion::black_box(expr);
 		self.count += 1;
 

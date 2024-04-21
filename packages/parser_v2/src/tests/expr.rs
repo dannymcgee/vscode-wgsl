@@ -3,12 +3,18 @@ use gramatika::ParseStreamer;
 use crate::{expr::Expr, stmt::Stmt, tests, ParseStream};
 
 #[test]
-fn unary_expr() {
+fn unary_pre_expr() {
 	super::parse::<Expr>("-foo");
 	super::parse::<Expr>("!foo");
 	super::parse::<Expr>("~foo");
 	super::parse::<Expr>("*foo");
 	super::parse::<Expr>("&foo");
+}
+
+#[test]
+fn unary_post_expr() {
+	super::parse::<Expr>("foo++");
+	super::parse::<Expr>("foo--");
 }
 
 #[test]
