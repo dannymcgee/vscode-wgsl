@@ -16,22 +16,24 @@ fn type_alias_decl() {
 
 #[test]
 fn struct_decl() {
+	// With semicolon
 	super::parse::<StructDecl>(
 		r#"
 struct Data {
-	a: i32;
-	b: vec2<f32>;
+	a: i32,
+	b: vec2<f32>,
 };
 	"#,
 	);
+	// Without semicolon
 	super::parse::<StructDecl>(
 		r#"
 struct VertexOutput {
-	@builtin(position) clip_position: vec4<f32>;
-	@location(0) tex_coords: vec2<f32>;
-	@location(1) world_normal: vec3<f32>;
-	@location(2) world_position: vec3<f32>;
-};
+	@builtin(position) clip_position: vec4<f32>,
+	@location(0) tex_coords: vec2<f32>,
+	@location(1) world_normal: vec3<f32>,
+	@location(2) world_position: vec3<f32>,
+}
 	"#,
 	);
 }
@@ -82,8 +84,8 @@ var<uniform> uniforms: common::Uniforms;
 	super::parse::<Decl>(
 		r#"
 struct<export> Uniforms {
-	view_pos: vec4<f32>;
-	view_proj: mat4x4<f32>;
+	view_pos: vec4<f32>,
+	view_proj: mat4x4<f32>,
 };
 	"#,
 	);

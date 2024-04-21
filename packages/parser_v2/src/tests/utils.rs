@@ -40,7 +40,7 @@ fn field_decl() {
 			),
 		),
 	),
-	semicolon: `;` (Punct (16:34...16:35)),
+	semicolon: `,` (Punct (16:34...16:35)),
 )))
 		"#;
 		let expected = expected.trim().replace('\t', "  ");

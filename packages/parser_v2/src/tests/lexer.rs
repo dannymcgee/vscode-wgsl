@@ -198,7 +198,6 @@ fn keywords() {
 		"continuing",
 		"default",
 		"else",
-		"elseif",
 		"fallthrough",
 		"for",
 		"if",
