@@ -147,7 +147,7 @@ impl Visitor for DeclFinder {
 			return FlowControl::Continue;
 		};
 
-		#[rustfmt::skip]
+		#[allow(clippy::blocks_in_conditions)]
 		let (field_name, struct_name) = match expr
 			.postfix
 			.as_ref()
@@ -176,8 +176,7 @@ impl Visitor for DeclFinder {
 						})?;
 
 				Some((field_name, struct_name))
-			})
-		{
+			}) {
 			// This is basically an `unwrap_or` with an early-return for the `None` case
 			Some((field_name, struct_name)) => (field_name, struct_name),
 			None => return FlowControl::Continue,

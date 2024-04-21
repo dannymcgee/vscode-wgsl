@@ -62,6 +62,7 @@ impl<T, Iter> FoldErrors<T> for Iter
 where Iter: Iterator<Item = TranspileError>
 {
 	fn fold_errors(self, init: T) -> Result<T> {
+		#[allow(clippy::manual_try_fold)]
 		self.fold(Ok(init), |mut accum, current| {
 			use TranspileError::*;
 

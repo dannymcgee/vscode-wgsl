@@ -147,28 +147,28 @@ impl Parse for Decl {
 		match input.peek() {
 			Some(token) => match token.as_matchable() {
 				(Punct, "@", _) => {
-					let attributes = Some(input.parse::<AttributeList>()?);
+					let attributes = input.parse::<AttributeList>()?;
 
 					match input.parse::<Decl>()? {
 						Decl::Var(mut inner) => {
-							inner.attributes = attributes;
+							inner.attributes = Some(attributes);
 							Ok(Decl::Var(inner))
 						}
 						Decl::Const(mut inner) => {
-							inner.attributes = attributes;
+							inner.attributes = Some(attributes);
 							Ok(Decl::Const(inner))
 						}
 						Decl::Struct(mut inner) => {
-							inner.attributes = attributes;
+							inner.attributes = Some(attributes);
 							Ok(Decl::Struct(inner))
 						}
 						Decl::Function(mut inner) => {
-							inner.attributes = attributes;
+							inner.attributes = Some(attributes);
 							Ok(Decl::Function(inner))
 						}
 						_ => Err(SpannedError {
 							message: "Attributes are not valid in this position".into(),
-							span: Some(attributes.unwrap().span()),
+							span: Some(attributes.span()),
 							source: input.source(),
 						}),
 					}

@@ -10,7 +10,7 @@ mod utils;
 
 use gramatika::{Parse, ParseStream, ParseStreamer};
 use similar::{ChangeTag, TextDiff};
-use std::fmt;
+use std::fmt::{self, Write};
 
 fn parse<P>(input: &str)
 where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
@@ -27,14 +27,14 @@ fn diff(a: &str, b: &str) -> String {
 	let diff = TextDiff::from_lines(a, b);
 
 	diff.iter_all_changes()
-		.map(|change| {
+		.fold(String::new(), |mut accum, change| {
 			let sign = match change.tag() {
 				ChangeTag::Insert => "+",
 				ChangeTag::Delete => "-",
 				ChangeTag::Equal => " ",
 			};
 
-			std::format!("{}{}", sign, change)
+			let _ = write!(accum, "{}{}", sign, change);
+			accum
 		})
-		.collect()
 }

@@ -169,11 +169,7 @@ macro_rules! from_notification {
 			$($msg_type::METHOD => {
 				let params = $notification.extract($msg_type::METHOD)?;
 				if let Some(uri) = GetUri::uri(&params) {
-					eprintln!(
-						"[Notification] {} : {}",
-						$msg_type::METHOD,
-						uri,
-					);
+					eprintln!("[Notification] {} : {}", $msg_type::METHOD, uri);
 				} else {
 					eprintln!("[Notification] {}", $msg_type::METHOD);
 				}
@@ -241,6 +237,23 @@ impl From<Response> for DispatchError {
 		Self {
 			message: std::format!("No event handler for response: {}", res.id),
 		}
+	}
+}
+
+impl<T> From<lsp_server::ExtractError<T>> for DispatchError
+where lsp_server::ExtractError<T>: fmt::Display
+{
+	fn from(value: lsp_server::ExtractError<T>) -> Self {
+		let message = match value {
+			err @ lsp_server::ExtractError::MethodMismatch(_) => {
+				std::format!("The extracted message was of a different method than expected: {err}")
+			}
+			lsp_server::ExtractError::JsonError { error, .. } => {
+				std::format!("Failed to deserialize message: {error}")
+			}
+		};
+
+		Self { message }
 	}
 }
 
