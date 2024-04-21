@@ -44,28 +44,30 @@ fn unrecognized_input() {
 	match_tokens!(Unrecognized, ["'", "$"]);
 }
 
-#[test]
-fn comment() {
-	match_tokens!(Comment, ["// This is a line comment"]);
-}
+// TODO: Figure out a way to optionally discard comments
+// #[test]
+// fn comment() {
+// 	match_tokens!(Comment, ["// This is a line comment"]);
+// }
 
-#[test]
-fn comment_with_follow() {
-	use Token::*;
+// TODO: Figure out a way to optionally discard comments
+// #[test]
+// fn comment_with_follow() {
+// 	use Token::*;
 
-	let input = r#"
-// This is a line comment
-;
-"#;
+// 	let input = r#"
+// // This is a line comment
+// ;
+// "#;
 
-	assert_eq!(lex(input), vec![
-		Comment(
-			literal_substr!("// This is a line comment"),
-			span![1:0...1:25]
-		),
-		Punct(literal_substr!(";"), span![2:0...2:1]),
-	])
-}
+// 	assert_eq!(lex(input), vec![
+// 		Comment(
+// 			literal_substr!("// This is a line comment"),
+// 			span![1:0...1:25]
+// 		),
+// 		Punct(literal_substr!(";"), span![2:0...2:1]),
+// 	])
+// }
 
 #[test]
 fn decimal_float_literal() {
@@ -291,7 +293,8 @@ var t_diffuse: texture_2d<f32>;
 	#[rustfmt::skip]
 	let expected = vec![
 		// Line 1
-		Comment(literal_substr!("// Here's a comment describing the next line"), span![1:0...1:44]),
+		// TODO: Figure out a way to optionally discard comments
+		// Comment(literal_substr!("// Here's a comment describing the next line"), span![1:0...1:44]),
 		// Line 2
 		Punct(     literal_substr!("@"),       span![2:0...2:1]),
 		Ident(     literal_substr!("group"),   span![2:1...2:6]),
