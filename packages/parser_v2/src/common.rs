@@ -215,7 +215,7 @@ impl Parse for TypeDecl {
 							(Punct, ",", _) => {
 								input.discard();
 							},
-							(UintLiteral, _, _) if name.lexeme().as_str() == "array" => {
+							(UintLiteral | IntLiteral, _, _) if name.lexeme().as_str() == "array" => {
 								builder.element_count(input.next().unwrap());
 							}
 							(_, _, span) => {

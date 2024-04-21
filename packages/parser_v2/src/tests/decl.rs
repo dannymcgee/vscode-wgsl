@@ -25,6 +25,7 @@ struct Data {
 };
 	"#,
 	);
+
 	// Without semicolon
 	super::parse::<StructDecl>(
 		r#"
@@ -35,6 +36,22 @@ struct VertexOutput {
 	@location(2) world_position: vec3<f32>,
 }
 	"#,
+	);
+
+	super::parse::<StructDecl>(
+		r#"
+struct View {
+	view_proj: mat4x4<f32>,
+	inverse_view_proj: mat4x4<f32>,
+	view: mat4x4<f32>,
+	inverse_view: mat4x4<f32>,
+	projection: mat4x4<f32>,
+	inverse_projection: mat4x4<f32>,
+	world_position: vec3<f32>,
+	viewport: vec4<f32>,
+	frustum: array<vec4<f32>, 6>,
+};
+		"#,
 	);
 }
 
