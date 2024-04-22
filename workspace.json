@@ -12,7 +12,7 @@
 						"additionalTargets": [
 							"grammar:build",
 							"grammar-ast:build",
-							"server:build"
+							"server_v2:build"
 						],
 						"assets": [
 							"package.json",

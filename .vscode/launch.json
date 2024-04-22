@@ -9,15 +9,20 @@
 			"type": "extensionHost",
 			"request": "launch",
 			"runtimeExecutable": "${execPath}",
-			"args": ["--extensionDevelopmentPath=${workspaceFolder}/dist/vscode-wgsl"]
+			"args": [
+				"--extensionDevelopmentPath=${workspaceFolder}/dist/vscode-wgsl"
+			]
 		},
 		{
+			// FIXME: This doesn't seem to work anymore
 			"name": "Debug Server",
 			"type": "lldb",
 			"request": "attach",
-			"program": "${workspaceFolder}/dist/vscode-wgsl/server",
+			"program": "${workspaceFolder}/dist/vscode-wgsl/server_v2",
 			"pid": "${command:pickMyProcess}",
-			"sourceLanguages": ["rust"]
+			"sourceLanguages": [
+				"rust"
+			]
 		}
 	]
 }

@@ -3,18 +3,16 @@ import { Uri, workspace } from "vscode";
 import {
 	DidChangeConfigurationNotification,
 	LanguageClient,
-	ProtocolRequestType,
 	TransportKind,
 } from "vscode-languageclient/node";
 
-import { capabilities } from "./capabilities";
 import { Configuration } from "./configuration";
 import ctx from "./context";
 import ext from "./extensions";
 
 namespace client {
 	export function create() {
-		let exePath = path.join(__dirname, "./server.exe");
+		let exePath = path.join(__dirname, "./server_v2.exe");
 		let exe = { command: exePath };
 
 		// prettier-ignore
@@ -29,8 +27,7 @@ namespace client {
 			}
 		});
 
-		client.start();
-		client.onReady().then(() => {
+		client.start().then(() => {
 			client.onNotification(ext.UNREAD_DEPENDENCY, async params => {
 				let dependency = Uri.parse(params.dependency);
 				// TODO: report error if path is invalid
@@ -46,10 +43,6 @@ namespace client {
 					}
 				})
 			);
-
-			client.sendRequest(new ProtocolRequestType("initialize"), {
-				capabilities,
-			});
 		});
 
 		return client;
