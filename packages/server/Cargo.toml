@@ -27,5 +27,5 @@ git = "https://github.com/dannymcgee/gramatika.git"
 branch = "main"
 
 [dependencies.naga]
-version = "0.12"
-features = ["span", "validate", "wgsl-in"]
+version = "0.19"
+features = ["wgsl-in"]

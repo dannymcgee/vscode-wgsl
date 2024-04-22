@@ -52,6 +52,7 @@ impl IntoDiagnostics for WithSpan<NagaValidationError> {
 			Layouter(inner) => inner.to_string(),
 			Type { source, .. } => source.to_string(),
 			Constant { source, .. } => source.to_string(),
+			ConstExpression { source, .. } => source.to_string(),
 			GlobalVariable { source, .. } => source.to_string(),
 			Function { source, .. } => {
 				let fn_msg = source.to_string();
