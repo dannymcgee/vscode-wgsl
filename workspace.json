@@ -14,7 +14,11 @@
 							"grammar-ast:build",
 							"server:build"
 						],
-						"assets": ["package.json", "README.md", "wgsl.config.json"],
+						"assets": [
+							"package.json",
+							"README.md",
+							"wgsl.config.json"
+						],
 						"entryPoint": "src/index.ts",
 						"outputPath": "dist/vscode-wgsl",
 						"outputFile": "main.js",
@@ -25,7 +29,9 @@
 				"lint": {
 					"executor": "@nrwl/linter:eslint",
 					"options": {
-						"lintFilePatterns": ["packages/client/**/*.ts"],
+						"lintFilePatterns": [
+							"packages/client/**/*.ts"
+						],
 						"maxWarnings": 0
 					}
 				}
@@ -47,7 +53,9 @@
 				"lint": {
 					"executor": "@nrwl/linter:eslint",
 					"options": {
-						"lintFilePatterns": ["packages/grammar/**/*.ts"]
+						"lintFilePatterns": [
+							"packages/grammar/**/*.ts"
+						]
 					}
 				}
 			}
@@ -68,7 +76,9 @@
 				"lint": {
 					"executor": "@nrwl/linter:eslint",
 					"options": {
-						"lintFilePatterns": ["packages/grammar-ast/**/*.ts"]
+						"lintFilePatterns": [
+							"packages/grammar-ast/**/*.ts"
+						]
 					}
 				}
 			}
@@ -119,7 +129,6 @@
 					"executor": "@nxrs/cargo:build",
 					"options": {
 						"outDir": "dist/vscode-wgsl",
-						"release": false,
 						"toolchain": "nightly"
 					},
 					"configurations": {
@@ -132,6 +141,38 @@
 				},
 				"test": {
 					"executor": "@nxrs/cargo:test"
+				},
+				"lint": {
+					"executor": "@nxrs/cargo:clippy",
+					"options": {
+						"fix": false,
+						"failOnWarnings": true,
+						"noDeps": true
+					}
+				}
+			}
+		},
+		"server_v2": {
+			"root": "packages/server_v2",
+			"projectType": "application",
+			"sourceRoot": "packages/server_v2/src",
+			"targets": {
+				"build": {
+					"executor": "@nxrs/cargo:build",
+					"options": {
+						"outDir": "dist/vscode-wgsl",
+						"profile": "dev-custom"
+					},
+					"configurations": {
+						"production": {
+							"outDir": "dist/vscode-wgsl",
+							"profile": "release"
+						}
+					}
+				},
+				"test": {
+					"executor": "@nxrs/cargo:test",
+					"options": {}
 				},
 				"lint": {
 					"executor": "@nxrs/cargo:clippy",

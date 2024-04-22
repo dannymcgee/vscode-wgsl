@@ -1,0 +1,19 @@
+[package]
+name = "server_v2"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1.0"
+# TODO: Definitely don't need the whole kitchen sink package
+bevy = { version = "0.13.2", features = ["dynamic_linking"] }
+bitflags = "2.5"
+crossbeam = "0.8"
+gramatika = { git = "https://github.com/dannymcgee/gramatika.git", branch = "main" }
+itertools = "0.12"
+lsp-server = "0.7"
+lsp-types = "0.95"
+naga = { version = "0.19", features = ["wgsl-in"] }
+parser_v2 = { path = "../parser_v2" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

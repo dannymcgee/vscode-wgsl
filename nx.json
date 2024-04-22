@@ -46,6 +46,9 @@
 		"server": {
 			"tags": []
 		},
+		"server_v2": {
+			"tags": []
+		},
 		"utils": {
 			"tags": []
 		},
