@@ -4,7 +4,12 @@ use std::sync::Arc;
 
 use gramatika::{Parse, ParseStreamer, Spanned, SpannedError, Token as _};
 
-use crate::{decl::VarDecl, expr::Expr, ParseStream, Token, *};
+use crate::{
+	decl::VarDecl,
+	expr::Expr,
+	token::{brace, keyword, punct},
+	ParseStream, Span, Token, TokenKind,
+};
 
 #[allow(clippy::large_enum_variant)] // TODO
 #[derive(Clone, DebugLisp)]

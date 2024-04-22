@@ -7,7 +7,8 @@ use crate::{
 	common::{AttributeList, TypeDecl},
 	expr::Expr,
 	stmt::BlockStmt,
-	ParseStream, Token, TokenKind, *,
+	token::{brace, keyword, operator, punct},
+	ParseStream, Token, TokenKind,
 };
 
 #[derive(Clone, DebugLisp)]

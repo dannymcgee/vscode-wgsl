@@ -147,9 +147,12 @@ dependencies = [
 
 [[package]]
 name = "convert_case"
-version = "0.4.0"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6245d59a3e82a7fc217c5828a6692dbc6dfb63a0c8c90495621f7b9d79704a0e"
+checksum = "ec182b0ca2f35d8fc196cf3404988fd8b8c739a4d270ff118a398feb0cbec1ca"
+dependencies = [
+ "unicode-segmentation",
+]
 
 [[package]]
 name = "criterion"
@@ -408,8 +411,8 @@ dependencies = [
 
 [[package]]
 name = "gramatika"
-version = "0.4.3"
-source = "git+https://github.com/dannymcgee/gramatika.git?branch=main#088e5e5e8753602ee02e7ed16e17fcee396d956c"
+version = "0.5.0"
+source = "git+https://github.com/dannymcgee/gramatika.git?branch=main#6f3737ea1c8f1bbfe33e67d40825ff85275791e4"
 dependencies = [
  "arcstr",
  "gramatika-macro",
@@ -419,13 +422,13 @@ dependencies = [
 
 [[package]]
 name = "gramatika-macro"
-version = "0.4.3"
-source = "git+https://github.com/dannymcgee/gramatika.git?branch=main#088e5e5e8753602ee02e7ed16e17fcee396d956c"
+version = "0.5.0"
+source = "git+https://github.com/dannymcgee/gramatika.git?branch=main#6f3737ea1c8f1bbfe33e67d40825ff85275791e4"
 dependencies = [
  "anyhow",
  "arcstr",
  "convert_case",
- "itertools 0.10.1",
+ "itertools 0.12.1",
  "once_cell",
  "proc-macro2",
  "quote",
@@ -1214,6 +1217,12 @@ checksum = "d54590932941a9e9266f0832deed84ebe1bf2e4c9e4a3554d393d18f5e854bf9"
 dependencies = [
  "tinyvec",
 ]
+
+[[package]]
+name = "unicode-segmentation"
+version = "1.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d4c87d22b6e3f4a18d4d40ef354e97c90fcb14dd91d7dc0aa9d8a1172ebf7202"
 
 [[package]]
 name = "unicode-width"

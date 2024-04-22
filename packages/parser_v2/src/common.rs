@@ -4,7 +4,8 @@ use gramatika::{Parse, ParseStreamer, Span, Spanned, SpannedError, Token as _};
 
 use crate::{
 	expr::{Expr, GroupExpr, IdentExpr},
-	ParseStream, Token, TokenKind, *,
+	token::{brace, operator, punct},
+	ParseStream, Token, TokenKind,
 };
 
 #[derive(Clone, DebugLisp)]

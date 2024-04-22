@@ -15,7 +15,7 @@ pub type ParseStream = gramatika::ParseStream<Token, Lexer>;
 
 use decl::Decl;
 pub use gramatika::{Parse, ParseStreamer, Result, Span, Spanned};
-pub use token::{Lexer, Token, TokenKind, *};
+pub use token::{Lexer, Token, TokenKind};
 
 #[derive(DebugLisp)]
 pub struct SyntaxTree {
