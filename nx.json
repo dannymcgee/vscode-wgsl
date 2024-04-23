@@ -29,7 +29,12 @@
 	"projects": {
 		"client": {
 			"tags": [],
-			"implicitDependencies": ["grammar", "grammar-ast", "server"]
+			"implicitDependencies": [
+				"grammar",
+				"grammar-ast",
+				"server",
+				"server_v2"
+			]
 		},
 		"grammar": {
 			"tags": []
