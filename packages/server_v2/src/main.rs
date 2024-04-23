@@ -10,8 +10,9 @@ use lsp_types::{
 };
 use serde_json as json;
 
-use crate::{events::EventsPlugin, workspace::Workspace};
+use crate::{documents::DocumentsPlugin, events::EventsPlugin, workspace::Workspace};
 
+mod documents;
 mod events;
 mod lsp_extensions;
 mod workspace;
@@ -36,6 +37,7 @@ fn main() -> anyhow::Result<()> {
 			TaskPoolPlugin::default(),
 			TypeRegistrationPlugin,
 			EventsPlugin,
+			DocumentsPlugin,
 		))
 		.insert_resource(Workspace::from(&mut init_params))
 		.add_systems(Startup, log_workspace)

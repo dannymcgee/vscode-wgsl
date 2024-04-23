@@ -24,6 +24,7 @@ impl Plugin for EventsPlugin {
 	}
 }
 
+// TODO: Split these into separate event types
 #[derive(Event, Clone, Debug)]
 pub enum LspRequest {
 	Hover(RequestId, HoverParams),
@@ -36,6 +37,7 @@ pub enum LspRequest {
 	CodeLens(RequestId, CodeLensParams),
 }
 
+// TODO: Split these into separate event types
 #[derive(Event, Clone, Debug)]
 pub enum LspNotification {
 	DocumentOpen(DidOpenTextDocumentParams),

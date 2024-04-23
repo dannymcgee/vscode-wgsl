@@ -3575,6 +3575,7 @@ dependencies = [
  "lsp-types 0.95.1",
  "naga",
  "parser_v2",
+ "ropey",
  "serde",
  "serde_json",
 ]
