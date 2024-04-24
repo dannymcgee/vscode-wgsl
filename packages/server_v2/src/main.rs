@@ -16,7 +16,8 @@ use serde_json as json;
 
 use crate::{
 	debug::DebugPlugin, document_symbols::DocumentSymbolsPlugin, documents::DocumentsPlugin,
-	events::EventsPlugin, semantic_tokens::SemanticTokensPlugin, workspace::Workspace,
+	events::EventsPlugin, references::ReferencesPlugin, semantic_tokens::SemanticTokensPlugin,
+	workspace::Workspace,
 };
 
 mod debug;
@@ -24,6 +25,7 @@ mod document_symbols;
 mod documents;
 mod events;
 mod lsp_extensions;
+mod references;
 mod semantic_tokens;
 mod utils;
 mod workspace;
@@ -39,6 +41,7 @@ fn main() -> anyhow::Result<()> {
 			label: None,
 			work_done_progress_options: WorkDoneProgressOptions::default(),
 		})),
+		references_provider: Some(OneOf::Left(true)),
 		semantic_tokens_provider: Some(SemanticTokensServerCapabilities::SemanticTokensOptions(
 			SemanticTokensOptions {
 				full: Some(SemanticTokensFullOptions::Bool(true)),
@@ -64,6 +67,7 @@ fn main() -> anyhow::Result<()> {
 			DocumentSymbolsPlugin,
 			SemanticTokensPlugin,
 			DebugPlugin,
+			ReferencesPlugin,
 		))
 		.insert_resource(Workspace::from(&mut init_params))
 		.insert_resource(Ipc(cx.sender.clone()))
