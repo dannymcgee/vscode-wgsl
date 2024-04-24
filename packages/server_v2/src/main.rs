@@ -50,7 +50,6 @@ fn main() -> anyhow::Result<()> {
 }
 
 fn start_runner(cx: Connection) -> impl FnOnce(App) + 'static + Send {
-	use crate::events::{LspNotification, LspRequest};
 	use lsp_server::Message;
 
 	move |mut app: App| {
@@ -58,25 +57,17 @@ fn start_runner(cx: Connection) -> impl FnOnce(App) + 'static + Send {
 
 		for msg in &cx.receiver {
 			match msg {
-				Message::Request(request) => match LspRequest::try_from(request) {
-					Ok(event) => {
-						app.world.send_event(event);
-					}
-					Err(err) => {
+				Message::Request(request) => {
+					if let Err(err) = events::dispatch_request(&mut app.world, request) {
 						eprintln!("{err}");
 					}
-				},
+				}
 				Message::Response(response) => {
 					eprintln!("Response: {response:#?}");
 				}
 				Message::Notification(notification) => {
-					match LspNotification::try_from(notification) {
-						Ok(event) => {
-							app.world.send_event(event);
-						}
-						Err(err) => {
-							eprintln!("{err}");
-						}
+					if let Err(err) = events::dispatch_notification(&mut app.world, notification) {
+						eprintln!("{err}");
 					}
 				}
 			}

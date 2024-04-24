@@ -1,17 +1,19 @@
-use bevy::{app::Plugin, ecs::event::Event, prelude::App};
-use lsp_server::RequestId;
+use bevy::{
+	app::Plugin,
+	ecs::{event::Event, world::World},
+	prelude::{App, Deref, DerefMut},
+};
+use lsp_server::{Notification, Request, RequestId};
 use lsp_types::{
 	notification::{
 		DidChangeConfiguration, DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument,
 	},
-	request::{
-		CodeLensRequest, DocumentSymbolRequest, GotoDefinition, HoverRequest, References,
-		SemanticTokensFullRequest,
-	},
 	CodeLensParams, DidChangeConfigurationParams, DidChangeTextDocumentParams,
 	DidCloseTextDocumentParams, DidOpenTextDocumentParams, DocumentSymbolParams,
-	GotoDefinitionParams, HoverParams, ReferenceParams, SemanticTokensParams, Url,
+	GotoDefinitionParams, HoverParams, ReferenceParams, SemanticTokensDeltaParams,
+	SemanticTokensParams, SemanticTokensRangeParams,
 };
+use serde_json as json;
 
 use crate::lsp_extensions::{DebugAst, DebugDocumentParams, DebugTokens};
 
@@ -19,146 +21,249 @@ pub struct EventsPlugin;
 
 impl Plugin for EventsPlugin {
 	fn build(&self, app: &mut App) {
-		app.add_event::<LspRequest>();
-		app.add_event::<LspNotification>();
+		app.add_event::<HoverRequest>()
+			.add_event::<SemanticTokensRequest>()
+			.add_event::<SemanticTokensRequest>()
+			.add_event::<DocumentSymbolsRequest>()
+			.add_event::<GotoDefinitionRequest>()
+			.add_event::<DebugAstRequest>()
+			.add_event::<DebugTokensRequest>()
+			.add_event::<ReferencesRequest>()
+			.add_event::<CodeLensRequest>();
+
+		app.add_event::<DocumentOpen>()
+			.add_event::<DocumentChange>()
+			.add_event::<DocumentClose>()
+			.add_event::<ConfigChange>();
 	}
 }
 
-// TODO: Split these into separate event types
+// Request types ///////////////////////////////////////////////////////////////
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct HoverRequest(pub RequestId, #[deref] pub HoverParams);
+
 #[derive(Event, Clone, Debug)]
-pub enum LspRequest {
-	Hover(RequestId, HoverParams),
-	SemanticTokens(RequestId, SemanticTokensParams),
-	DocumentSymbols(RequestId, DocumentSymbolParams),
-	GotoDefinition(RequestId, GotoDefinitionParams),
-	DebugAst(RequestId, DebugDocumentParams),
-	DebugTokens(RequestId, DebugDocumentParams),
-	References(RequestId, ReferenceParams),
-	CodeLens(RequestId, CodeLensParams),
+pub enum SemanticTokensRequest {
+	Full(SemanticTokensFullRequest),
+	Delta(SemanticTokensDeltaRequest),
+	Range(SemanticTokensRangeRequest),
+}
+#[derive(Clone, Debug, Deref, DerefMut)]
+pub struct SemanticTokensFullRequest(pub RequestId, #[deref] pub SemanticTokensParams);
+
+#[derive(Clone, Debug, Deref, DerefMut)]
+pub struct SemanticTokensDeltaRequest(pub RequestId, #[deref] pub SemanticTokensDeltaParams);
+
+#[derive(Clone, Debug, Deref, DerefMut)]
+pub struct SemanticTokensRangeRequest(pub RequestId, #[deref] pub SemanticTokensRangeParams);
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct DocumentSymbolsRequest(pub RequestId, #[deref] pub DocumentSymbolParams);
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct GotoDefinitionRequest(pub RequestId, #[deref] pub GotoDefinitionParams);
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct DebugAstRequest(pub RequestId, #[deref] pub DebugDocumentParams);
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct DebugTokensRequest(pub RequestId, #[deref] pub DebugDocumentParams);
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct ReferencesRequest(pub RequestId, #[deref] pub ReferenceParams);
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct CodeLensRequest(pub RequestId, #[deref] pub CodeLensParams);
+
+pub fn dispatch_request(world: &mut World, r: Request) -> anyhow::Result<()> {
+	use lsp_types::request::{
+		CodeLensRequest as LspCodeLensRequest, DocumentSymbolRequest as LspDocumentSymbolsRequest,
+		GotoDefinition, HoverRequest as LspHoverRequest, References, Request as _,
+		SemanticTokensFullDeltaRequest as LspSemanticTokensDeltaRequest,
+		SemanticTokensFullRequest as LspSemanticTokensFullRequest,
+		SemanticTokensRangeRequest as LspSemanticTokensRangeRequest,
+	};
+	use SemanticTokensRequest::*;
+
+	if let Some(uri) = r.params.uri() {
+		eprintln!("[Request] {} : {uri}", r.method);
+	} else {
+		eprintln!("[Request] {}", r.method);
+	}
+
+	match &r.method[..] {
+		LspHoverRequest::METHOD => {
+			let (id, params) = r.extract(LspHoverRequest::METHOD)?;
+			world.send_event(HoverRequest(id, params));
+		}
+		LspSemanticTokensFullRequest::METHOD => {
+			let (id, params) = r.extract(LspSemanticTokensFullRequest::METHOD)?;
+			world.send_event(Full(SemanticTokensFullRequest(id, params)));
+		}
+		LspSemanticTokensDeltaRequest::METHOD => {
+			let (id, params) = r.extract(LspSemanticTokensDeltaRequest::METHOD)?;
+			world.send_event(Delta(SemanticTokensDeltaRequest(id, params)));
+		}
+		LspSemanticTokensRangeRequest::METHOD => {
+			let (id, params) = r.extract(LspSemanticTokensRangeRequest::METHOD)?;
+			world.send_event(Range(SemanticTokensRangeRequest(id, params)));
+		}
+		LspDocumentSymbolsRequest::METHOD => {
+			let (id, params) = r.extract(LspDocumentSymbolsRequest::METHOD)?;
+			world.send_event(DocumentSymbolsRequest(id, params));
+		}
+		GotoDefinition::METHOD => {
+			let (id, params) = r.extract(GotoDefinition::METHOD)?;
+			world.send_event(GotoDefinitionRequest(id, params));
+		}
+		DebugAst::METHOD => {
+			let (id, params) = r.extract(DebugAst::METHOD)?;
+			world.send_event(DebugAstRequest(id, params));
+		}
+		DebugTokens::METHOD => {
+			let (id, params) = r.extract(DebugTokens::METHOD)?;
+			world.send_event(DebugTokensRequest(id, params));
+		}
+		References::METHOD => {
+			let (id, params) = r.extract(References::METHOD)?;
+			world.send_event(ReferencesRequest(id, params));
+		}
+		LspCodeLensRequest::METHOD => {
+			let (id, params) = r.extract(LspCodeLensRequest::METHOD)?;
+			world.send_event(CodeLensRequest(id, params));
+		}
+		other => {
+			return Err(anyhow::anyhow!("Request method not handled: {other}"));
+		}
+	}
+
+	Ok(())
 }
 
-// TODO: Split these into separate event types
-#[derive(Event, Clone, Debug)]
-pub enum LspNotification {
-	DocumentOpen(DidOpenTextDocumentParams),
-	DocumentChange(DidChangeTextDocumentParams),
-	DocumentClose(DidCloseTextDocumentParams),
-	ConfigChange(DidChangeConfigurationParams),
+pub trait LspRequest {
+	fn id(&self) -> RequestId;
 }
 
-macro_rules! from_request {
-	($request:ident, { $($msg_type:ident => $variant:ident),*$(,)? }) => {
-		match &$request.method[..] {
-			$(<$msg_type as ::lsp_types::request::Request>::METHOD => {
-				let (id, params) = $request.extract(
-					<$msg_type as ::lsp_types::request::Request>::METHOD,
-				)?;
-				eprintln!("[Request] {}", <$msg_type as ::lsp_types::request::Request>::METHOD);
+impl LspRequest for HoverRequest {
+	fn id(&self) -> RequestId {
+		self.0.clone()
+	}
+}
 
-				Ok(LspRequest::$variant(id, params))
-			})*
-			_ => Err($request.anyhow())
+impl LspRequest for SemanticTokensRequest {
+	fn id(&self) -> RequestId {
+		match self {
+			SemanticTokensRequest::Full(inner) => inner.0.clone(),
+			SemanticTokensRequest::Delta(inner) => inner.0.clone(),
+			SemanticTokensRequest::Range(inner) => inner.0.clone(),
 		}
 	}
 }
 
-macro_rules! from_notification {
-	($notification:ident, { $($msg_type:ident => $variant:ident),*$(,)? }) => {
-		match &$notification.method[..] {
-			$(<$msg_type as ::lsp_types::notification::Notification>::METHOD => {
-				let params = $notification.extract(
-					<$msg_type as ::lsp_types::notification::Notification>::METHOD,
-				)?;
-				if let Some(uri) = GetUri::uri(&params) {
-					eprintln!(
-						"[Notification] {} : {}",
-						<$msg_type as ::lsp_types::notification::Notification>::METHOD,
-						uri,
-					);
-				} else {
-					eprintln!(
-						"[Notification] {}",
-						<$msg_type as ::lsp_types::notification::Notification>::METHOD,
-					);
-				}
+impl LspRequest for DocumentSymbolsRequest {
+	fn id(&self) -> RequestId {
+		self.0.clone()
+	}
+}
 
-				Ok(LspNotification::$variant(params))
-			})*
-			_ => Err($notification.anyhow())
+impl LspRequest for GotoDefinitionRequest {
+	fn id(&self) -> RequestId {
+		self.0.clone()
+	}
+}
+
+impl LspRequest for DebugAstRequest {
+	fn id(&self) -> RequestId {
+		self.0.clone()
+	}
+}
+
+impl LspRequest for DebugTokensRequest {
+	fn id(&self) -> RequestId {
+		self.0.clone()
+	}
+}
+
+impl LspRequest for ReferencesRequest {
+	fn id(&self) -> RequestId {
+		self.0.clone()
+	}
+}
+
+impl LspRequest for CodeLensRequest {
+	fn id(&self) -> RequestId {
+		self.0.clone()
+	}
+}
+
+// Notification types //////////////////////////////////////////////////////////
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct DocumentOpen(pub DidOpenTextDocumentParams);
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct DocumentChange(pub DidChangeTextDocumentParams);
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct DocumentClose(pub DidCloseTextDocumentParams);
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct ConfigChange(pub DidChangeConfigurationParams);
+
+pub fn dispatch_notification(world: &mut World, n: Notification) -> anyhow::Result<()> {
+	use lsp_types::notification::Notification as _;
+
+	if let Some(uri) = n.params.uri() {
+		eprintln!("[Notification] {} : {uri}", n.method);
+	} else {
+		eprintln!("[Notification] {}", n.method);
+	}
+
+	match &n.method[..] {
+		DidOpenTextDocument::METHOD => {
+			let params = n.extract(DidOpenTextDocument::METHOD)?;
+			world.send_event(DocumentOpen(params));
+		}
+		DidChangeTextDocument::METHOD => {
+			let params = n.extract(DidChangeTextDocument::METHOD)?;
+			world.send_event(DocumentChange(params));
+		}
+		DidCloseTextDocument::METHOD => {
+			let params = n.extract(DidCloseTextDocument::METHOD)?;
+			world.send_event(DocumentClose(params));
+		}
+		DidChangeConfiguration::METHOD => {
+			let params = n.extract(DidChangeConfiguration::METHOD)?;
+			world.send_event(ConfigChange(params));
+		}
+		other => {
+			return Err(anyhow::anyhow!("Notification method not handled: {other}"));
 		}
 	}
-}
 
-impl TryFrom<lsp_server::Request> for LspRequest {
-	type Error = anyhow::Error;
-
-	fn try_from(value: lsp_server::Request) -> Result<Self, Self::Error> {
-		from_request!(value, {
-			HoverRequest => Hover,
-			SemanticTokensFullRequest => SemanticTokens,
-			DocumentSymbolRequest => DocumentSymbols,
-			GotoDefinition => GotoDefinition,
-			DebugAst => DebugAst,
-			DebugTokens => DebugTokens,
-			References => References,
-			CodeLensRequest => CodeLens,
-		})
-	}
-}
-
-impl TryFrom<lsp_server::Notification> for LspNotification {
-	type Error = anyhow::Error;
-
-	fn try_from(value: lsp_server::Notification) -> Result<Self, Self::Error> {
-		from_notification!(value, {
-			DidOpenTextDocument => DocumentOpen,
-			DidChangeTextDocument => DocumentChange,
-			DidCloseTextDocument => DocumentClose,
-			DidChangeConfiguration => ConfigChange,
-		})
-	}
+	Ok(())
 }
 
 trait GetUri<'a> {
-	fn uri(&'a self) -> Option<&'a Url>;
+	fn uri(&'a self) -> Option<&'a str>;
 }
 
-impl<'a> GetUri<'a> for DidOpenTextDocumentParams {
-	fn uri(&'a self) -> Option<&'a Url> {
-		Some(&self.text_document.uri)
-	}
-}
+impl<'a> GetUri<'a> for json::Value {
+	fn uri(&'a self) -> Option<&'a str> {
+		let json::Value::Object(obj) = self else {
+			return None;
+		};
+		let Some(json::Value::Object(doc)) = obj.get("textDocument") else {
+			return None;
+		};
 
-impl<'a> GetUri<'a> for DidChangeTextDocumentParams {
-	fn uri(&'a self) -> Option<&'a Url> {
-		Some(&self.text_document.uri)
-	}
-}
-
-impl<'a> GetUri<'a> for DidCloseTextDocumentParams {
-	fn uri(&'a self) -> Option<&'a Url> {
-		Some(&self.text_document.uri)
-	}
-}
-
-impl<'a> GetUri<'a> for DidChangeConfigurationParams {
-	fn uri(&'a self) -> Option<&'a Url> {
-		None
-	}
-}
-
-trait Anyhow {
-	fn anyhow(&self) -> anyhow::Error;
-}
-
-impl Anyhow for lsp_server::Request {
-	fn anyhow(&self) -> anyhow::Error {
-		anyhow::anyhow!("No event handler for request: {}", self.method)
-	}
-}
-
-impl Anyhow for lsp_server::Notification {
-	fn anyhow(&self) -> anyhow::Error {
-		anyhow::anyhow!("No event handler for request: {}", self.method)
+		doc.get("uri").and_then(|uri| {
+			if let json::Value::String(uri) = uri {
+				Some(uri.as_str())
+			} else {
+				None
+			}
+		})
 	}
 }

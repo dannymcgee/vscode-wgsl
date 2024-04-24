@@ -15,7 +15,7 @@ use lsp_types::Url;
 use parser_v2::{SyntaxTree, Token};
 use ropey::Rope;
 
-use crate::events::LspNotification;
+use crate::events::{DocumentChange, DocumentOpen};
 
 pub struct DocumentsPlugin;
 
@@ -35,16 +35,13 @@ impl Plugin for DocumentsPlugin {
 fn parse_documents(
 	mut cmd: Commands,
 	mut r_documents: ResMut<DocumentsMap>,
-	mut er_notifications: EventReader<LspNotification>,
+	mut er_doc_open: EventReader<DocumentOpen>,
 ) -> parser_v2::Result<()> {
-	for params in er_notifications.read().filter_map(|n| match n {
-		LspNotification::DocumentOpen(params) => Some(params),
-		_ => None,
-	}) {
-		eprintln!("Parsing document: {}", &params.text_document.uri);
+	for event in er_doc_open.read() {
+		eprintln!("Parsing document: {}", &event.text_document.uri);
 
-		let source = &params.text_document.text;
-		let uri = params.text_document.uri.clone();
+		let source = &event.text_document.text;
+		let uri = event.text_document.uri.clone();
 		let entity = cmd
 			.spawn(WgslDocumentBundle::new(source, uri.clone())?)
 			.id();
@@ -57,20 +54,17 @@ fn parse_documents(
 
 fn update_documents(
 	r_documents: Res<DocumentsMap>,
-	mut er_notifications: EventReader<LspNotification>,
+	mut er_doc_change: EventReader<DocumentChange>,
 	mut q_ropes: Query<&mut WgslRope>,
 	mut q_parse_results: Query<(&mut WgslAst, &mut WgslSource, &mut WgslTokens)>,
 ) -> parser_v2::Result<()> {
-	for params in er_notifications.read().filter_map(|n| match n {
-		LspNotification::DocumentChange(params) => Some(params),
-		_ => None,
-	}) {
-		eprintln!("Updating document: {}", &params.text_document.uri);
+	for event in er_doc_change.read() {
+		eprintln!("Updating document: {}", &event.text_document.uri);
 
-		let Some(&entity) = r_documents.get(&params.text_document.uri) else {
+		let Some(&entity) = r_documents.get(&event.text_document.uri) else {
 			eprintln!(
 				"Failed to find document entity for URI: {}",
-				&params.text_document.uri
+				&event.text_document.uri
 			);
 			continue;
 		};
@@ -80,7 +74,7 @@ fn update_documents(
 			continue;
 		};
 
-		for update in params.content_changes.iter() {
+		for update in event.content_changes.iter() {
 			let range = update.range.unwrap();
 
 			let start_line = rope.line_to_char(range.start.line as usize);
