@@ -1,17 +1,24 @@
 use bevy::{
 	app::{App, Startup},
 	core::{TaskPoolPlugin, TypeRegistrationPlugin},
-	ecs::system::Res,
+	ecs::system::{Res, Resource},
+	prelude::{Deref, DerefMut},
 	utils::default,
 };
+use crossbeam::channel::Sender;
 use lsp_server::Connection;
 use lsp_types::{
-	InitializeParams, ServerCapabilities, TextDocumentSyncCapability, TextDocumentSyncKind,
+	DocumentSymbolOptions, InitializeParams, OneOf, ServerCapabilities, TextDocumentSyncCapability,
+	TextDocumentSyncKind, WorkDoneProgressOptions,
 };
 use serde_json as json;
 
-use crate::{documents::DocumentsPlugin, events::EventsPlugin, workspace::Workspace};
+use crate::{
+	document_symbols::DocumentSymbolsPlugin, documents::DocumentsPlugin, events::EventsPlugin,
+	workspace::Workspace,
+};
 
+mod document_symbols;
 mod documents;
 mod events;
 mod lsp_extensions;
@@ -25,6 +32,10 @@ fn main() -> anyhow::Result<()> {
 		text_document_sync: Some(TextDocumentSyncCapability::Kind(
 			TextDocumentSyncKind::INCREMENTAL,
 		)),
+		document_symbol_provider: Some(OneOf::Right(DocumentSymbolOptions {
+			label: None,
+			work_done_progress_options: WorkDoneProgressOptions::default(),
+		})),
 		..default()
 	};
 	eprintln!("{server_caps:#?}");
@@ -39,8 +50,10 @@ fn main() -> anyhow::Result<()> {
 			TypeRegistrationPlugin,
 			EventsPlugin,
 			DocumentsPlugin,
+			DocumentSymbolsPlugin,
 		))
 		.insert_resource(Workspace::from(&mut init_params))
+		.insert_resource(Ipc(cx.sender.clone()))
 		.add_systems(Startup, log_workspace)
 		.set_runner(start_runner(cx))
 		.run();
@@ -49,6 +62,9 @@ fn main() -> anyhow::Result<()> {
 
 	Ok(())
 }
+
+#[derive(Resource, Clone, Deref, DerefMut)]
+pub struct Ipc(pub Sender<lsp_server::Message>);
 
 fn start_runner(cx: Connection) -> impl FnOnce(App) + 'static + Send {
 	use lsp_server::Message;
