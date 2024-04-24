@@ -15,13 +15,14 @@ use lsp_types::{
 use serde_json as json;
 
 use crate::{
-	debug::DebugPlugin, definition::GotoDefinitionPlugin, document_symbols::DocumentSymbolsPlugin,
-	documents::DocumentsPlugin, events::EventsPlugin, references::ReferencesPlugin,
-	semantic_tokens::SemanticTokensPlugin, workspace::Workspace,
+	debug::DebugPlugin, definition::GotoDefinitionPlugin, diagnostics::DiagnosticsPlugin,
+	document_symbols::DocumentSymbolsPlugin, documents::DocumentsPlugin, events::EventsPlugin,
+	references::ReferencesPlugin, semantic_tokens::SemanticTokensPlugin, workspace::Workspace,
 };
 
 mod debug;
 mod definition;
+mod diagnostics;
 mod document_symbols;
 mod documents;
 mod events;
@@ -71,6 +72,7 @@ fn main() -> anyhow::Result<()> {
 			DebugPlugin,
 			ReferencesPlugin,
 			GotoDefinitionPlugin,
+			DiagnosticsPlugin,
 		))
 		.insert_resource(Workspace::from(&mut init_params))
 		.insert_resource(Ipc(cx.sender.clone()))
