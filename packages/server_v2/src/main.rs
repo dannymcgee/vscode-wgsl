@@ -8,20 +8,22 @@ use bevy::{
 use crossbeam::channel::Sender;
 use lsp_server::Connection;
 use lsp_types::{
-	DocumentSymbolOptions, InitializeParams, OneOf, ServerCapabilities, TextDocumentSyncCapability,
-	TextDocumentSyncKind, WorkDoneProgressOptions,
+	DocumentSymbolOptions, InitializeParams, OneOf, SemanticTokensFullOptions,
+	SemanticTokensOptions, SemanticTokensServerCapabilities, ServerCapabilities,
+	TextDocumentSyncCapability, TextDocumentSyncKind, WorkDoneProgressOptions,
 };
 use serde_json as json;
 
 use crate::{
 	document_symbols::DocumentSymbolsPlugin, documents::DocumentsPlugin, events::EventsPlugin,
-	workspace::Workspace,
+	semantic_tokens::SemanticTokensPlugin, workspace::Workspace,
 };
 
 mod document_symbols;
 mod documents;
 mod events;
 mod lsp_extensions;
+mod semantic_tokens;
 mod utils;
 mod workspace;
 
@@ -36,6 +38,14 @@ fn main() -> anyhow::Result<()> {
 			label: None,
 			work_done_progress_options: WorkDoneProgressOptions::default(),
 		})),
+		semantic_tokens_provider: Some(SemanticTokensServerCapabilities::SemanticTokensOptions(
+			SemanticTokensOptions {
+				full: Some(SemanticTokensFullOptions::Bool(true)),
+				range: None,
+				legend: semantic_tokens::legend(),
+				..default()
+			},
+		)),
 		..default()
 	};
 	eprintln!("{server_caps:#?}");
@@ -51,6 +61,7 @@ fn main() -> anyhow::Result<()> {
 			EventsPlugin,
 			DocumentsPlugin,
 			DocumentSymbolsPlugin,
+			SemanticTokensPlugin,
 		))
 		.insert_resource(Workspace::from(&mut init_params))
 		.insert_resource(Ipc(cx.sender.clone()))

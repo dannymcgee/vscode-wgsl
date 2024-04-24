@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use anyhow::bail;
 use bevy::{
 	app::{Plugin, Update},
@@ -13,7 +15,7 @@ use bevy::{
 };
 use gramatika::{ArcStr, ParseStream, ParseStreamer};
 use lsp_types::Url;
-use parser_v2::{SyntaxTree, Token};
+use parser_v2::{scopes::Scope, SyntaxTree, Token};
 use ropey::Rope;
 
 use crate::{
@@ -60,7 +62,12 @@ fn update_documents(
 	r_documents: Res<DocumentsMap>,
 	mut er_doc_change: EventReader<DocumentChange>,
 	mut q_ropes: Query<&mut WgslRope>,
-	mut q_parse_results: Query<(&mut WgslAst, &mut WgslSource, &mut WgslTokens)>,
+	mut q_parse_results: Query<(
+		&mut WgslAst,
+		&mut WgslSource,
+		&mut WgslTokens,
+		&mut WgslScopes,
+	)>,
 ) -> anyhow::Result<()> {
 	for event in er_doc_change.read() {
 		eprintln!("Updating document: {}", &event.text_document.uri);
@@ -89,11 +96,16 @@ fn update_documents(
 			rope.insert(edit_start, &update.text);
 		}
 
-		let (mut doc_ast, mut doc_source, mut doc_tokens) = q_parse_results.get_mut(entity)?;
+		let (mut doc_ast, mut doc_source, mut doc_tokens, mut doc_scopes) =
+			q_parse_results.get_mut(entity)?;
+
 		let (ast, source, tokens) = parse(rope.to_string())?;
+		let scopes = parser_v2::scopes::build(&ast);
+
 		*doc_ast = ast.into();
 		*doc_source = source.into();
 		*doc_tokens = tokens.into();
+		*doc_scopes = scopes.into();
 	}
 
 	Ok(())
@@ -117,7 +129,9 @@ pub struct WgslAst(pub SyntaxTree);
 #[derive(Component, Clone, Debug, Deref, DerefMut)]
 pub struct WgslRope(pub Rope);
 
-// TODO: Scopes
+#[derive(Component, Clone, Debug, Deref, DerefMut)]
+pub struct WgslScopes(pub Arc<Scope>);
+
 // TODO: Dependencies & Status
 
 #[derive(Bundle)]
@@ -127,12 +141,14 @@ pub struct WgslDocumentBundle {
 	pub tokens: WgslTokens,
 	pub ast: WgslAst,
 	pub rope: WgslRope,
+	pub scopes: WgslScopes,
 }
 
 impl WgslDocumentBundle {
 	pub fn new<S: Into<ArcStr>>(source: S, uri: Url) -> anyhow::Result<Self> {
 		let (ast, source, tokens) = parse(source)?;
 		let rope = Rope::from_str(&source);
+		let scopes = parser_v2::scopes::build(&ast);
 
 		Ok(Self {
 			uri: uri.into(),
@@ -140,6 +156,7 @@ impl WgslDocumentBundle {
 			tokens: tokens.into(),
 			ast: ast.into(),
 			rope: rope.into(),
+			scopes: scopes.into(),
 		})
 	}
 }
@@ -178,6 +195,12 @@ impl From<SyntaxTree> for WgslAst {
 
 impl From<Rope> for WgslRope {
 	fn from(value: Rope) -> Self {
+		Self(value)
+	}
+}
+
+impl From<Arc<Scope>> for WgslScopes {
+	fn from(value: Arc<Scope>) -> Self {
 		Self(value)
 	}
 }

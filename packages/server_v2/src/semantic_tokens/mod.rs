@@ -1,0 +1,121 @@
+use anyhow::bail;
+use bevy::{
+	app::{App, Plugin, PostUpdate},
+	ecs::{
+		event::EventReader,
+		system::{IntoSystem, Query, Res},
+	},
+};
+use gramatika::Token as _;
+use itertools::Itertools;
+use parser_v2::{traversal::Walk, Spanned};
+
+mod builder;
+mod deltas;
+mod legend;
+
+pub use legend::{legend, TokenMod, TokenType};
+use lsp_server::{Message, Response};
+use lsp_types::{SemanticToken, SemanticTokens};
+
+use crate::{
+	documents::{DocumentsMap, WgslAst, WgslScopes},
+	events::{LspRequest, SemanticTokensRequest},
+	utils, Ipc,
+};
+
+use self::{
+	builder::SemanticTokensBuilder,
+	deltas::{Delta, TokenDelta},
+};
+
+pub struct SemanticTokensPlugin;
+
+impl Plugin for SemanticTokensPlugin {
+	fn build(&self, app: &mut App) {
+		app.add_systems(PostUpdate, handle_requests.map(utils::log_error));
+	}
+}
+
+fn handle_requests(
+	r_ipc: Res<Ipc>,
+	r_docs: Res<DocumentsMap>,
+	mut er_requests: EventReader<SemanticTokensRequest>,
+	q_docs: Query<(&WgslAst, &WgslScopes)>,
+) -> anyhow::Result<()> {
+	for request in er_requests.read() {
+		let tokens = match request {
+			SemanticTokensRequest::Full(request) => {
+				let Some(&entity) = r_docs.get(&request.text_document.uri) else {
+					bail!(
+						"Failed to get document entity for URI: {}",
+						&request.text_document.uri
+					);
+				};
+				let (ast, scopes) = q_docs.get(entity)?;
+				get_semantic_tokens(ast, scopes)
+			}
+			SemanticTokensRequest::Delta(request) => {
+				let Some(&entity) = r_docs.get(&request.text_document.uri) else {
+					bail!(
+						"Failed to get document entity for URI: {}",
+						&request.text_document.uri
+					);
+				};
+				let (ast, scopes) = q_docs.get(entity)?;
+				get_semantic_tokens(ast, scopes)
+			}
+			SemanticTokensRequest::Range(_) => unreachable!(),
+		};
+
+		let result = Some(serde_json::to_value(tokens)?);
+
+		r_ipc.send(Message::Response(Response {
+			id: request.id(),
+			result,
+			error: None, // TODO
+		}))?;
+	}
+
+	Ok(())
+}
+
+fn get_semantic_tokens(ast: &WgslAst, scopes: &WgslScopes) -> SemanticTokens {
+	let mut builder = SemanticTokensBuilder::new((**scopes).clone());
+	ast.walk(&mut builder);
+
+	let tokens = builder.build();
+	let tokens = tokens
+		.iter()
+		.sorted_by_key(|(token, _)| token.span())
+		.collect_vec();
+
+	let data = tokens
+		.iter()
+		.enumerate()
+		.map(|(idx, (token, (ttype, tmod)))| {
+			let delta = if idx == 0 {
+				TokenDelta {
+					delta_line: token.span().start.line as u32,
+					delta_start_char: token.span().start.character as u32,
+				}
+			} else {
+				let (prev, _) = tokens[idx - 1];
+				token.delta(prev)
+			};
+
+			SemanticToken {
+				delta_line: delta.delta_line,
+				delta_start: delta.delta_start_char,
+				length: token.lexeme().len() as u32,
+				token_type: (*ttype) as u32,
+				token_modifiers_bitset: tmod.bits(),
+			}
+		})
+		.collect_vec();
+
+	SemanticTokens {
+		data,
+		result_id: None,
+	}
+}
