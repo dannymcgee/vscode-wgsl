@@ -15,6 +15,7 @@ use crate::{documents::DocumentsPlugin, events::EventsPlugin, workspace::Workspa
 mod documents;
 mod events;
 mod lsp_extensions;
+mod utils;
 mod workspace;
 
 fn main() -> anyhow::Result<()> {

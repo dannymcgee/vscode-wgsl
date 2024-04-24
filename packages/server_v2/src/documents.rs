@@ -1,3 +1,4 @@
+use anyhow::bail;
 use bevy::{
 	app::{Plugin, Update},
 	ecs::{
@@ -15,7 +16,10 @@ use lsp_types::Url;
 use parser_v2::{SyntaxTree, Token};
 use ropey::Rope;
 
-use crate::events::{DocumentChange, DocumentOpen};
+use crate::{
+	events::{DocumentChange, DocumentOpen},
+	utils,
+};
 
 pub struct DocumentsPlugin;
 
@@ -25,8 +29,8 @@ impl Plugin for DocumentsPlugin {
 		app.add_systems(
 			Update,
 			(
-				parse_documents.map(log_error),
-				update_documents.map(log_error),
+				parse_documents.map(utils::log_error),
+				update_documents.map(utils::log_error),
 			),
 		);
 	}
@@ -36,7 +40,7 @@ fn parse_documents(
 	mut cmd: Commands,
 	mut r_documents: ResMut<DocumentsMap>,
 	mut er_doc_open: EventReader<DocumentOpen>,
-) -> parser_v2::Result<()> {
+) -> anyhow::Result<()> {
 	for event in er_doc_open.read() {
 		eprintln!("Parsing document: {}", &event.text_document.uri);
 
@@ -57,22 +61,18 @@ fn update_documents(
 	mut er_doc_change: EventReader<DocumentChange>,
 	mut q_ropes: Query<&mut WgslRope>,
 	mut q_parse_results: Query<(&mut WgslAst, &mut WgslSource, &mut WgslTokens)>,
-) -> parser_v2::Result<()> {
+) -> anyhow::Result<()> {
 	for event in er_doc_change.read() {
 		eprintln!("Updating document: {}", &event.text_document.uri);
 
 		let Some(&entity) = r_documents.get(&event.text_document.uri) else {
-			eprintln!(
+			bail!(
 				"Failed to find document entity for URI: {}",
-				&event.text_document.uri
+				event.text_document.uri,
 			);
-			continue;
 		};
 
-		let Ok(mut rope) = q_ropes.get_mut(entity) else {
-			eprintln!("Failed to find rope for entity: {entity:?}");
-			continue;
-		};
+		let mut rope = q_ropes.get_mut(entity)?;
 
 		for update in event.content_changes.iter() {
 			let range = update.range.unwrap();
@@ -89,23 +89,14 @@ fn update_documents(
 			rope.insert(edit_start, &update.text);
 		}
 
-		if let Ok((mut doc_ast, mut doc_source, mut doc_tokens)) = q_parse_results.get_mut(entity) {
-			let (ast, source, tokens) = parse(rope.to_string())?;
-			*doc_ast = ast.into();
-			*doc_source = source.into();
-			*doc_tokens = tokens.into();
-		} else {
-			eprintln!("Failed to find AST, source and tokens for entity: {entity:?}");
-		}
+		let (mut doc_ast, mut doc_source, mut doc_tokens) = q_parse_results.get_mut(entity)?;
+		let (ast, source, tokens) = parse(rope.to_string())?;
+		*doc_ast = ast.into();
+		*doc_source = source.into();
+		*doc_tokens = tokens.into();
 	}
 
 	Ok(())
-}
-
-fn log_error<E: std::error::Error>(result: Result<(), E>) {
-	if let Err(err) = result {
-		eprintln!("{err}");
-	}
 }
 
 #[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
@@ -139,7 +130,7 @@ pub struct WgslDocumentBundle {
 }
 
 impl WgslDocumentBundle {
-	pub fn new<S: Into<ArcStr>>(source: S, uri: Url) -> parser_v2::Result<Self> {
+	pub fn new<S: Into<ArcStr>>(source: S, uri: Url) -> anyhow::Result<Self> {
 		let (ast, source, tokens) = parse(source)?;
 		let rope = Rope::from_str(&source);
 
@@ -153,7 +144,7 @@ impl WgslDocumentBundle {
 	}
 }
 
-fn parse<S: Into<ArcStr>>(source: S) -> parser_v2::Result<(SyntaxTree, ArcStr, Vec<Token>)> {
+fn parse<S: Into<ArcStr>>(source: S) -> anyhow::Result<(SyntaxTree, ArcStr, Vec<Token>)> {
 	let mut parser = ParseStream::from(source);
 	let ast = parser.parse::<SyntaxTree>()?;
 	let (source, tokens) = parser.into_inner();
