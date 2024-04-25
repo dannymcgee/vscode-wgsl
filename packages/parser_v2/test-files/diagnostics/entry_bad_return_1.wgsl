@@ -1,3 +1,3 @@
 @fragment
-fn frag() -> vec4<f32> {
+fn frag() -> array<vec4<f32>, 256u> {
 }

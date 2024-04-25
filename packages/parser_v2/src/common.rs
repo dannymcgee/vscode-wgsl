@@ -169,7 +169,20 @@ impl Spanned for TypeDecl {
 			.as_ref()
 			.map(|token| token.span())
 			.or_else(|| self.storage_class.as_ref().map(|token| token.span()))
-			.or_else(|| self.child_ty.as_ref().map(|token| token.span()))
+			.or_else(|| {
+				self.element_count.as_ref().map(|token| {
+					let mut child_span = token.span();
+					child_span.end.character += 1; // Account for the `>`
+					child_span
+				})
+			})
+			.or_else(|| {
+				self.child_ty.as_ref().map(|token| {
+					let mut child_span = token.span();
+					child_span.end.character += 1; // Account for the `>`
+					child_span
+				})
+			})
 			.unwrap_or_else(|| self.name.span());
 
 		first.through(last)
