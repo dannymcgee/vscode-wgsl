@@ -8,19 +8,20 @@ use bevy::{
 use crossbeam::channel::Sender;
 use lsp_server::Connection;
 use lsp_types::{
-	DocumentSymbolOptions, HoverProviderCapability, InitializeParams, OneOf,
+	CodeLensOptions, DocumentSymbolOptions, HoverProviderCapability, InitializeParams, OneOf,
 	SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensServerCapabilities,
 	ServerCapabilities, TextDocumentSyncCapability, TextDocumentSyncKind, WorkDoneProgressOptions,
 };
 use serde_json as json;
 
 use crate::{
-	debug::DebugPlugin, definition::GotoDefinitionPlugin, diagnostics::DiagnosticsPlugin,
-	document_symbols::DocumentSymbolsPlugin, documents::DocumentsPlugin, events::EventsPlugin,
-	hover::HoverPlugin, references::ReferencesPlugin, semantic_tokens::SemanticTokensPlugin,
-	workspace::Workspace,
+	code_lens::CodeLensPlugin, debug::DebugPlugin, definition::GotoDefinitionPlugin,
+	diagnostics::DiagnosticsPlugin, document_symbols::DocumentSymbolsPlugin,
+	documents::DocumentsPlugin, events::EventsPlugin, hover::HoverPlugin,
+	references::ReferencesPlugin, semantic_tokens::SemanticTokensPlugin, workspace::Workspace,
 };
 
+mod code_lens;
 mod debug;
 mod definition;
 mod diagnostics;
@@ -41,6 +42,9 @@ fn main() -> anyhow::Result<()> {
 		text_document_sync: Some(TextDocumentSyncCapability::Kind(
 			TextDocumentSyncKind::INCREMENTAL,
 		)),
+		code_lens_provider: Some(CodeLensOptions {
+			resolve_provider: Some(false),
+		}),
 		definition_provider: Some(OneOf::Left(true)),
 		document_symbol_provider: Some(OneOf::Right(DocumentSymbolOptions {
 			label: None,
@@ -77,6 +81,7 @@ fn main() -> anyhow::Result<()> {
 			GotoDefinitionPlugin,
 			DiagnosticsPlugin,
 			HoverPlugin,
+			CodeLensPlugin,
 		))
 		.insert_resource(Workspace::from(&mut init_params))
 		.insert_resource(Ipc(cx.sender.clone()))

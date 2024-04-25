@@ -238,7 +238,8 @@ struct VertexOutput {
 }
 
 // bevy_pbr/src/render/skinning.wgsl
-@group(1) @binding(1) var<uniform> joint_matrices: SkinnedMesh;
+@group(1) @binding(1)
+var<uniform> joint_matrices: SkinnedMesh;
 
 fn skin_model(
     indexes: vec4<u32>,

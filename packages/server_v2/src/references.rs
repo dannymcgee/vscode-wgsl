@@ -73,11 +73,15 @@ pub fn find_all(
 	let mut references = tokens
 		.iter()
 		.filter_map(|token| {
-			if token.span() == needle_decl.span() && include_declaration {
-				return Some(Location {
-					uri: uri.clone(),
-					range: token.span().to_range(),
-				});
+			if token.span() == needle_decl.name().span() {
+				return if include_declaration {
+					Some(Location {
+						uri: uri.clone(),
+						range: token.span().to_range(),
+					})
+				} else {
+					None
+				};
 			}
 
 			if token.lexeme() == needle.lexeme()
