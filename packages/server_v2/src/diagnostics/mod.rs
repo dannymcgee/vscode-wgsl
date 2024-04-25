@@ -21,7 +21,7 @@ use parser_v2::{
 };
 
 use crate::{
-	documents::{DocumentUri, WgslAst, WgslSource},
+	documents::{DocumentUri, WgslAst, WgslScopes, WgslSource, WgslTokens},
 	utils, Ipc,
 };
 
@@ -55,9 +55,18 @@ impl Plugin for DiagnosticsPlugin {
 fn validate_documents(
 	mut r_collection: ResMut<DiagnosticsCollection>,
 	mut r_validator: ResMut<Validator>,
-	q_documents: Query<(&DocumentUri, &WgslAst, &WgslSource), Changed<WgslSource>>,
+	q_documents: Query<
+		(
+			&DocumentUri,
+			&WgslSource,
+			&WgslTokens,
+			&WgslAst,
+			&WgslScopes,
+		),
+		Changed<WgslSource>,
+	>,
 ) {
-	for (uri, ast, source) in q_documents.iter() {
+	for (uri, source, tokens, ast, scopes) in q_documents.iter() {
 		let parse_errors = ParseErrors::collect(ast);
 		if !parse_errors.is_empty() {
 			let diags = parse_errors.into_diagnostics(ErrorKind::Parse, &());
@@ -78,7 +87,8 @@ fn validate_documents(
 					}
 				}
 				Err(err) => {
-					let diags = err.into_diagnostics(ErrorKind::NagaValidation, source);
+					let data = &(module, source.0.clone(), tokens, ast, scopes);
+					let diags = err.into_diagnostics(ErrorKind::NagaValidation, data);
 					if let Some(entry) = r_collection.get_mut(&**uri) {
 						// TODO: Should this be `entry.extend(...)`?
 						*entry = diags;
@@ -151,10 +161,10 @@ impl Visitor for ParseErrors {
 	}
 }
 
-impl IntoDiagnostics for ParseErrors {
+impl<'a> IntoDiagnostics<'a> for ParseErrors {
 	type Data = ();
 
-	fn into_diagnostics(self, kind: ErrorKind, _: &()) -> Vec<Diagnostic> {
+	fn into_diagnostics(self, kind: ErrorKind, _: &'a ()) -> Vec<Diagnostic> {
 		self.iter()
 			.map(|err| {
 				DiagnosticBuilder::new(kind)
