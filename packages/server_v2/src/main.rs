@@ -8,16 +8,17 @@ use bevy::{
 use crossbeam::channel::Sender;
 use lsp_server::Connection;
 use lsp_types::{
-	DocumentSymbolOptions, InitializeParams, OneOf, SemanticTokensFullOptions,
-	SemanticTokensOptions, SemanticTokensServerCapabilities, ServerCapabilities,
-	TextDocumentSyncCapability, TextDocumentSyncKind, WorkDoneProgressOptions,
+	DocumentSymbolOptions, HoverProviderCapability, InitializeParams, OneOf,
+	SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensServerCapabilities,
+	ServerCapabilities, TextDocumentSyncCapability, TextDocumentSyncKind, WorkDoneProgressOptions,
 };
 use serde_json as json;
 
 use crate::{
 	debug::DebugPlugin, definition::GotoDefinitionPlugin, diagnostics::DiagnosticsPlugin,
 	document_symbols::DocumentSymbolsPlugin, documents::DocumentsPlugin, events::EventsPlugin,
-	references::ReferencesPlugin, semantic_tokens::SemanticTokensPlugin, workspace::Workspace,
+	hover::HoverPlugin, references::ReferencesPlugin, semantic_tokens::SemanticTokensPlugin,
+	workspace::Workspace,
 };
 
 mod debug;
@@ -26,6 +27,7 @@ mod diagnostics;
 mod document_symbols;
 mod documents;
 mod events;
+mod hover;
 mod lsp_extensions;
 mod references;
 mod semantic_tokens;
@@ -44,6 +46,7 @@ fn main() -> anyhow::Result<()> {
 			label: None,
 			work_done_progress_options: WorkDoneProgressOptions::default(),
 		})),
+		hover_provider: Some(HoverProviderCapability::Simple(true)),
 		references_provider: Some(OneOf::Left(true)),
 		semantic_tokens_provider: Some(SemanticTokensServerCapabilities::SemanticTokensOptions(
 			SemanticTokensOptions {
@@ -73,6 +76,7 @@ fn main() -> anyhow::Result<()> {
 			ReferencesPlugin,
 			GotoDefinitionPlugin,
 			DiagnosticsPlugin,
+			HoverPlugin,
 		))
 		.insert_resource(Workspace::from(&mut init_params))
 		.insert_resource(Ipc(cx.sender.clone()))
