@@ -18,26 +18,10 @@ pub fn parsing(c: &mut Criterion) {
 	];
 
 	for (key, program) in programs {
-		let name = BenchmarkId::new("Parser v2", key);
+		let name = BenchmarkId::new("Parser", key);
 		group.bench_with_input(name, program, move |b, input| {
 			b.iter_with_large_drop(|| match ParseStream::from(input).parse::<SyntaxTree>() {
 				Ok(tree) => tree,
-				Err(err) => panic!("{}", err),
-			});
-		});
-
-		let name = BenchmarkId::new("Parser v1 (AST)", key);
-		group.bench_with_input(name, program, move |b, input| {
-			b.iter_with_large_drop(|| match parser::parse_ast(input) {
-				Ok(ast) => ast,
-				Err(err) => panic!("{}", err),
-			});
-		});
-
-		let name = BenchmarkId::new("Parser v1 (raw)", key);
-		group.bench_with_input(name, program, move |b, input| {
-			b.iter_with_large_drop(|| match parser::parse(input) {
-				Ok(rules) => rules,
 				Err(err) => panic!("{}", err),
 			});
 		});

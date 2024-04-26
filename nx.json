@@ -32,7 +32,6 @@
 			"implicitDependencies": [
 				"grammar",
 				"grammar-ast",
-				"server",
 				"server_v2"
 			]
 		},
@@ -42,22 +41,13 @@
 		"grammar-ast": {
 			"tags": []
 		},
-		"parser": {
-			"tags": []
-		},
 		"parser_v2": {
-			"tags": []
-		},
-		"server": {
 			"tags": []
 		},
 		"server_v2": {
 			"tags": []
 		},
 		"utils": {
-			"tags": []
-		},
-		"wgsl_plus": {
 			"tags": []
 		}
 	},

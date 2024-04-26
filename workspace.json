@@ -83,24 +83,6 @@
 				}
 			}
 		},
-		"parser": {
-			"root": "packages/parser",
-			"projectType": "library",
-			"sourceRoot": "packages/parser/src",
-			"targets": {
-				"test": {
-					"executor": "@nxrs/cargo:test"
-				},
-				"lint": {
-					"executor": "@nxrs/cargo:clippy",
-					"options": {
-						"fix": false,
-						"failOnWarnings": true,
-						"noDeps": true
-					}
-				}
-			}
-		},
 		"parser_v2": {
 			"root": "packages/parser_v2",
 			"projectType": "library",
@@ -109,38 +91,6 @@
 				"test": {
 					"executor": "@nxrs/cargo:test",
 					"options": {}
-				},
-				"lint": {
-					"executor": "@nxrs/cargo:clippy",
-					"options": {
-						"fix": false,
-						"failOnWarnings": true,
-						"noDeps": true
-					}
-				}
-			}
-		},
-		"server": {
-			"root": "packages/server",
-			"projectType": "application",
-			"sourceRoot": "packages/server/src",
-			"targets": {
-				"build": {
-					"executor": "@nxrs/cargo:build",
-					"options": {
-						"outDir": "dist/vscode-wgsl",
-						"toolchain": "nightly"
-					},
-					"configurations": {
-						"production": {
-							"outDir": "dist/vscode-wgsl",
-							"release": true,
-							"toolchain": "nightly"
-						}
-					}
-				},
-				"test": {
-					"executor": "@nxrs/cargo:test"
 				},
 				"lint": {
 					"executor": "@nxrs/cargo:clippy",
@@ -188,25 +138,6 @@
 			"root": "packages/utils",
 			"projectType": "library",
 			"sourceRoot": "packages/utils/src",
-			"targets": {
-				"test": {
-					"executor": "@nxrs/cargo:test",
-					"options": {}
-				},
-				"lint": {
-					"executor": "@nxrs/cargo:clippy",
-					"options": {
-						"fix": false,
-						"failOnWarnings": true,
-						"noDeps": true
-					}
-				}
-			}
-		},
-		"wgsl_plus": {
-			"root": "packages/wgsl-plus",
-			"projectType": "library",
-			"sourceRoot": "packages/wgsl-plus/src",
 			"targets": {
 				"test": {
 					"executor": "@nxrs/cargo:test",
