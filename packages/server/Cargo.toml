@@ -5,8 +5,11 @@ edition = "2021"
 
 [dependencies]
 anyhow = "1.0"
-# TODO: Definitely don't need the whole kitchen sink package
-bevy = "0.13.2"
+bevy_app = "0.13.2"
+bevy_core = "0.13.2"
+bevy_derive = "0.13.2"
+bevy_ecs = "0.13.2"
+bevy_utils = "0.13.2"
 bitflags = "2.5"
 crossbeam = "0.8"
 gramatika = { git = "https://github.com/dannymcgee/gramatika.git", branch = "main" }

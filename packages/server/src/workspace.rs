@@ -1,4 +1,4 @@
-use bevy::ecs::system::Resource;
+use bevy_ecs::system::Resource;
 use lsp_types::{InitializeParams, Url, WorkspaceFolder};
 
 #[derive(Resource, Clone, Debug)]

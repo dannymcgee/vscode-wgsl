@@ -1,15 +1,13 @@
-use bevy::{
-	app::{App, Plugin, PostUpdate},
-	ecs::{
-		component::Component,
-		entity::Entity,
-		query::Changed,
-		schedule::{common_conditions::resource_changed, IntoSystemConfigs},
-		system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
-	},
-	prelude::{Deref, DerefMut},
-	utils::HashMap,
+use bevy_app::{App, Plugin, PostUpdate};
+use bevy_derive::{Deref, DerefMut};
+use bevy_ecs::{
+	component::Component,
+	entity::Entity,
+	query::Changed,
+	schedule::{common_conditions::resource_changed, IntoSystemConfigs},
+	system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
 };
+use bevy_utils::HashMap;
 use gramatika::SpannedError;
 use lsp_server::{Message, Notification};
 use lsp_types::{

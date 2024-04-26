@@ -1,18 +1,16 @@
 use std::sync::Arc;
 
 use anyhow::bail;
-use bevy::{
-	app::{Plugin, Update},
-	ecs::{
-		bundle::Bundle,
-		component::Component,
-		entity::Entity,
-		event::EventReader,
-		system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
-	},
-	prelude::{App, Deref, DerefMut},
-	utils::HashMap,
+use bevy_app::{App, Plugin, Update};
+use bevy_derive::{Deref, DerefMut};
+use bevy_ecs::{
+	bundle::Bundle,
+	component::Component,
+	entity::Entity,
+	event::EventReader,
+	system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
 };
+use bevy_utils::HashMap;
 use gramatika::{ArcStr, ParseStream, ParseStreamer};
 use lsp_types::Url;
 use parser::{scopes::Scope, SyntaxTree, Token};

@@ -1,8 +1,6 @@
-use bevy::{
-	app::App,
-	ecs::{event::Event, world::World},
-	prelude::{Deref, DerefMut},
-};
+use bevy_app::App;
+use bevy_derive::{Deref, DerefMut};
+use bevy_ecs::{event::Event, world::World};
 use lsp_server::RequestId;
 use lsp_types::{
 	CodeLensParams, DocumentSymbolParams, GotoDefinitionParams, HoverParams, ReferenceParams,

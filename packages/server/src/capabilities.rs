@@ -1,4 +1,4 @@
-use bevy::utils::default;
+use bevy_utils::default;
 use lsp_types::{
 	CodeLensOptions, DocumentSymbolOptions, HoverProviderCapability, OneOf,
 	SemanticTokensFullOptions, SemanticTokensOptions, SemanticTokensServerCapabilities,
