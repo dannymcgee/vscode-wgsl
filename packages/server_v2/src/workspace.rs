@@ -2,6 +2,7 @@ use bevy::ecs::system::Resource;
 use lsp_types::{InitializeParams, Url, WorkspaceFolder};
 
 #[derive(Resource, Clone, Debug)]
+#[allow(unused)] // TODO
 pub enum Workspace {
 	RootPath(String),
 	RootUri(Url),

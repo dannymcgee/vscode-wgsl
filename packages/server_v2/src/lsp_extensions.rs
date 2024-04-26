@@ -8,6 +8,7 @@ pub struct UnreadDependencyParams {
 	pub dependant: Url,
 }
 
+#[allow(unused)] // TODO
 pub enum UnreadDependency {}
 impl Notification for UnreadDependency {
 	type Params = UnreadDependencyParams;
@@ -20,15 +21,15 @@ pub struct DebugDocumentParams {
 	pub text_document: TextDocumentIdentifier,
 }
 
-pub enum DebugAst {}
-impl Request for DebugAst {
+pub enum DebugAstRequest {}
+impl Request for DebugAstRequest {
 	type Params = DebugDocumentParams;
 	type Result = String;
 	const METHOD: &'static str = "wgsl/debugAst";
 }
 
-pub enum DebugTokens {}
-impl Request for DebugTokens {
+pub enum DebugTokensRequest {}
+impl Request for DebugTokensRequest {
 	type Params = DebugDocumentParams;
 	type Result = String;
 	const METHOD: &'static str = "wgsl/debugTokens";

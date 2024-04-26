@@ -44,10 +44,12 @@ impl DiagnosticBuilder {
 		self.message = Some(message.into());
 		self
 	}
+	#[allow(dead_code)] // TODO
 	pub fn related_information(mut self, info: Vec<DiagnosticRelatedInformation>) -> Self {
 		self.related_information = Some(info);
 		self
 	}
+	#[allow(dead_code)] // TODO
 	pub fn tags(mut self, tags: Vec<DiagnosticTag>) -> Self {
 		self.tags = Some(tags);
 		self

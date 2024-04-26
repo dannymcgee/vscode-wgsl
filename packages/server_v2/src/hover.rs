@@ -14,8 +14,11 @@ use parser_v2::{decl::Decl, utils::ToRange, Spanned};
 
 use crate::{
 	documents::{DocumentsMap, WgslAst, WgslScopes, WgslTokens},
-	events::{HoverRequest, LspRequest},
-	utils, Ipc,
+	ipc::{
+		request::{self, Request},
+		Ipc,
+	},
+	utils,
 };
 
 pub struct HoverPlugin;
@@ -29,7 +32,7 @@ impl Plugin for HoverPlugin {
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
-	mut er_requests: EventReader<HoverRequest>,
+	mut er_requests: EventReader<request::Hover>,
 	q_docs: Query<(&WgslAst, &WgslTokens, &WgslScopes)>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {

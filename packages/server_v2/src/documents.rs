@@ -18,10 +18,7 @@ use lsp_types::Url;
 use parser_v2::{scopes::Scope, SyntaxTree, Token};
 use ropey::Rope;
 
-use crate::{
-	events::{DocumentChange, DocumentOpen},
-	utils,
-};
+use crate::{ipc::notify, utils};
 
 pub struct DocumentsPlugin;
 
@@ -41,7 +38,7 @@ impl Plugin for DocumentsPlugin {
 fn parse_documents(
 	mut cmd: Commands,
 	mut r_documents: ResMut<DocumentsMap>,
-	mut er_doc_open: EventReader<DocumentOpen>,
+	mut er_doc_open: EventReader<notify::DocumentOpen>,
 ) -> anyhow::Result<()> {
 	for event in er_doc_open.read() {
 		eprintln!("Parsing document: {}", &event.text_document.uri);
@@ -60,7 +57,7 @@ fn parse_documents(
 
 fn update_documents(
 	r_documents: Res<DocumentsMap>,
-	mut er_doc_change: EventReader<DocumentChange>,
+	mut er_doc_change: EventReader<notify::DocumentChange>,
 	mut q_ropes: Query<&mut WgslRope>,
 	mut q_parse_results: Query<(
 		&mut WgslAst,

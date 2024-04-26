@@ -12,8 +12,11 @@ use parser_v2::{utils::ToRange, Spanned};
 
 use crate::{
 	documents::{DocumentsMap, WgslAst, WgslScopes, WgslTokens},
-	events::{GotoDefinitionRequest, LspRequest},
-	utils, Ipc,
+	ipc::{
+		request::{self, Request},
+		Ipc,
+	},
+	utils,
 };
 
 pub struct GotoDefinitionPlugin;
@@ -27,7 +30,7 @@ impl Plugin for GotoDefinitionPlugin {
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
-	mut er_requests: EventReader<GotoDefinitionRequest>,
+	mut er_requests: EventReader<request::GotoDefinition>,
 	q_docs: Query<(&WgslAst, &WgslTokens, &WgslScopes)>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {

@@ -13,8 +13,11 @@ use parser_v2::{utils::ToRange, Spanned};
 
 use crate::{
 	documents::{DocumentsMap, WgslAst, WgslScopes, WgslTokens},
-	events::{LspRequest, ReferencesRequest},
-	utils, Ipc,
+	ipc::{
+		request::{self, Request},
+		Ipc,
+	},
+	utils,
 };
 
 pub struct ReferencesPlugin;
@@ -28,7 +31,7 @@ impl Plugin for ReferencesPlugin {
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
-	mut er_requests: EventReader<ReferencesRequest>,
+	mut er_requests: EventReader<request::References>,
 	q_docs: Query<(&WgslAst, &WgslScopes, &WgslTokens)>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {

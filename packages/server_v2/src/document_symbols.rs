@@ -17,8 +17,11 @@ use parser_v2::{
 
 use crate::{
 	documents::{DocumentsMap, WgslAst},
-	events::{DocumentSymbolsRequest, LspRequest},
-	utils, Ipc,
+	ipc::{
+		request::{self, Request},
+		Ipc,
+	},
+	utils,
 };
 
 pub struct DocumentSymbolsPlugin;
@@ -32,7 +35,7 @@ impl Plugin for DocumentSymbolsPlugin {
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
-	mut er_requests: EventReader<DocumentSymbolsRequest>,
+	mut er_requests: EventReader<request::DocumentSymbols>,
 	q_ast: Query<&WgslAst>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {

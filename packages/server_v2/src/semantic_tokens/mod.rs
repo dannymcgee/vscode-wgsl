@@ -20,8 +20,11 @@ use lsp_types::{SemanticToken, SemanticTokens};
 
 use crate::{
 	documents::{DocumentsMap, WgslAst, WgslScopes},
-	events::{LspRequest, SemanticTokensRequest},
-	utils, Ipc,
+	ipc::{
+		request::{self, Request},
+		Ipc,
+	},
+	utils,
 };
 
 use self::{
@@ -40,12 +43,12 @@ impl Plugin for SemanticTokensPlugin {
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
-	mut er_requests: EventReader<SemanticTokensRequest>,
+	mut er_requests: EventReader<request::SemanticTokens>,
 	q_docs: Query<(&WgslAst, &WgslScopes)>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let tokens = match request {
-			SemanticTokensRequest::Full(request) => {
+			request::SemanticTokens::Full(request) => {
 				let Some(&entity) = r_docs.get(&request.text_document.uri) else {
 					bail!(
 						"Failed to get document entity for URI: {}",
@@ -55,7 +58,7 @@ fn handle_requests(
 				let (ast, scopes) = q_docs.get(entity)?;
 				get_semantic_tokens(ast, scopes)
 			}
-			SemanticTokensRequest::Delta(request) => {
+			request::SemanticTokens::Delta(request) => {
 				let Some(&entity) = r_docs.get(&request.text_document.uri) else {
 					bail!(
 						"Failed to get document entity for URI: {}",
@@ -65,7 +68,7 @@ fn handle_requests(
 				let (ast, scopes) = q_docs.get(entity)?;
 				get_semantic_tokens(ast, scopes)
 			}
-			SemanticTokensRequest::Range(_) => unreachable!(),
+			request::SemanticTokens::Range(_) => unreachable!(),
 		};
 
 		let result = Some(serde_json::to_value(tokens)?);

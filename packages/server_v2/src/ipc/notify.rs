@@ -1,0 +1,85 @@
+use bevy::{
+	app::App,
+	ecs::{event::Event, world::World},
+	prelude::{Deref, DerefMut},
+};
+use lsp_server::{Notification, RequestId};
+use lsp_types::{
+	notification::{
+		Cancel, DidChangeConfiguration, DidChangeTextDocument, DidCloseTextDocument,
+		DidOpenTextDocument,
+	},
+	CancelParams, DidChangeConfigurationParams, DidChangeTextDocumentParams,
+	DidCloseTextDocumentParams, DidOpenTextDocumentParams, NumberOrString,
+};
+
+use super::GetUri;
+
+pub(super) fn register_events(app: &mut App) {
+	app.add_event::<DocumentOpen>()
+		.add_event::<DocumentChange>()
+		.add_event::<DocumentClose>()
+		.add_event::<ConfigChange>();
+}
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct DocumentOpen(pub DidOpenTextDocumentParams);
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct DocumentChange(pub DidChangeTextDocumentParams);
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct DocumentClose(pub DidCloseTextDocumentParams);
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct ConfigChange(pub DidChangeConfigurationParams);
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct CancelRequest(pub RequestId);
+
+pub(super) fn dispatch(world: &mut World, n: Notification) -> anyhow::Result<()> {
+	use lsp_types::notification::Notification as _;
+
+	if let Some(uri) = n.params.uri() {
+		eprintln!("[Notification] {} : {uri}", n.method);
+	} else {
+		eprintln!("[Notification] {}", n.method);
+	}
+
+	match &n.method[..] {
+		DidOpenTextDocument::METHOD => {
+			let params = n.extract(DidOpenTextDocument::METHOD)?;
+			world.send_event(DocumentOpen(params));
+		}
+		DidChangeTextDocument::METHOD => {
+			let params = n.extract(DidChangeTextDocument::METHOD)?;
+			world.send_event(DocumentChange(params));
+		}
+		DidCloseTextDocument::METHOD => {
+			let params = n.extract(DidCloseTextDocument::METHOD)?;
+			world.send_event(DocumentClose(params));
+		}
+		DidChangeConfiguration::METHOD => {
+			let params = n.extract(DidChangeConfiguration::METHOD)?;
+			world.send_event(ConfigChange(params));
+		}
+		Cancel::METHOD => {
+			let params = n.extract::<CancelParams>(Cancel::METHOD)?;
+			let id = match params.id {
+				NumberOrString::Number(n) => n.into(),
+				NumberOrString::String(s) => s.into(),
+			};
+			// TODO: Consider instead using the `&mut World` to try and find the
+			//       event with matching ID and remove it from the `Events`
+			//       resource if found. Tbh, it's probably not worth the CPU cycles
+			//       it would take to find the thing, but that could change if we
+			//       end up implementing longer-running request handlers.
+			world.send_event(CancelRequest(id));
+		}
+		other => {
+			return Err(anyhow::anyhow!("Notification method not handled: {other}"));
+		}
+	}
+
+	Ok(())
+}

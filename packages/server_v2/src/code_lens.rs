@@ -15,8 +15,11 @@ use parser_v2::{utils::ToRange, Spanned};
 
 use crate::{
 	documents::{DocumentsMap, WgslAst, WgslScopes, WgslTokens},
-	events::{CodeLensRequest, LspRequest},
-	references, utils, Ipc,
+	ipc::{
+		request::{self, Request},
+		Ipc,
+	},
+	references, utils,
 };
 
 pub struct CodeLensPlugin;
@@ -30,7 +33,7 @@ impl Plugin for CodeLensPlugin {
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
-	mut er_requests: EventReader<CodeLensRequest>,
+	mut er_requests: EventReader<request::CodeLens>,
 	q_docs: Query<(&WgslAst, &WgslScopes, &WgslTokens)>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {

@@ -14,8 +14,8 @@ use parser_v2::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-	diagnostics::builder::DiagnosticBuilder,
 	documents::{WgslAst, WgslScopes, WgslTokens},
+	validation::builder::DiagnosticBuilder,
 };
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]

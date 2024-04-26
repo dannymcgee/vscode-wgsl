@@ -1,9 +1,11 @@
 use bevy::{
 	app::{App, Plugin, PostUpdate},
 	ecs::{
+		component::Component,
+		entity::Entity,
 		query::Changed,
 		schedule::{common_conditions::resource_changed, IntoSystemConfigs},
-		system::{IntoSystem, Query, Res, ResMut, Resource},
+		system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
 	},
 	prelude::{Deref, DerefMut},
 	utils::HashMap,
@@ -22,7 +24,8 @@ use parser_v2::{
 
 use crate::{
 	documents::{DocumentUri, WgslAst, WgslScopes, WgslSource, WgslTokens},
-	utils, Ipc,
+	ipc::Ipc,
+	utils,
 };
 
 use self::{
@@ -52,11 +55,17 @@ impl Plugin for DiagnosticsPlugin {
 	}
 }
 
+#[derive(Component, Debug, Deref, DerefMut)]
+pub struct WgslModuleInfo(pub naga::valid::ModuleInfo);
+
+#[allow(clippy::type_complexity)]
 fn validate_documents(
+	mut cmd: Commands,
 	mut r_collection: ResMut<DiagnosticsCollection>,
 	mut r_validator: ResMut<Validator>,
 	q_documents: Query<
 		(
+			Entity,
 			&DocumentUri,
 			&WgslSource,
 			&WgslTokens,
@@ -66,7 +75,7 @@ fn validate_documents(
 		Changed<WgslSource>,
 	>,
 ) {
-	for (uri, source, tokens, ast, scopes) in q_documents.iter() {
+	for (entity, uri, source, tokens, ast, scopes) in q_documents.iter() {
 		let parse_errors = ParseErrors::collect(ast);
 		if !parse_errors.is_empty() {
 			let diags = parse_errors.into_diagnostics(ErrorKind::Parse, &());
@@ -81,10 +90,12 @@ fn validate_documents(
 
 		match naga::front::wgsl::parse_str(source) {
 			Ok(module) => match r_validator.validate(&module) {
-				Ok(_info) => {
+				Ok(info) => {
 					if let Some(entry) = r_collection.get_mut(&**uri) {
 						entry.clear();
 					}
+
+					cmd.entity(entity).insert(WgslModuleInfo(info));
 				}
 				Err(err) => {
 					let data = &(module, source.0.clone(), tokens, ast, scopes);

@@ -12,8 +12,11 @@ use parser_v2::Token;
 
 use crate::{
 	documents::{DocumentsMap, WgslAst, WgslTokens},
-	events::{DebugAstRequest, DebugTokensRequest, LspRequest},
-	utils, Ipc,
+	ipc::{
+		request::{self, Request},
+		Ipc,
+	},
+	utils,
 };
 
 pub struct DebugPlugin;
@@ -33,7 +36,7 @@ impl Plugin for DebugPlugin {
 fn handle_ast_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
-	mut er_requests: EventReader<DebugAstRequest>,
+	mut er_requests: EventReader<request::DebugAst>,
 	q_ast: Query<&WgslAst>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
@@ -59,7 +62,7 @@ fn handle_ast_requests(
 fn handle_tokens_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
-	mut er_requests: EventReader<DebugTokensRequest>,
+	mut er_requests: EventReader<request::DebugTokens>,
 	q_tokens: Query<&WgslTokens>,
 ) -> anyhow::Result<()> {
 	#[derive(DebugLisp)]
