@@ -26,6 +26,7 @@
 
 # misc
 /.sass-cache
+/benches
 /connect.lock
 /coverage
 /libpeerconnection.log
