@@ -29,8 +29,46 @@ export const preprocessor: TMGrammarScope = {
 			],
 		},
 		{
-			match: /#(else|endif)\b/,
-			name: "meta.preprocessor.conditional.wgsl keyword.control.directive.$1",
+			begin: /#else\b/,
+			beginCaptures: {
+				0: { name: "meta.preprocessor.conditional.wgsl keyword.control.directive.else.wgsl" },
+			},
+			end: /(?=$)/,
+			patterns: [
+				{
+					match: regex`/\b(ifn?def)\s+(${IDENT})/`,
+					captures: {
+						1: { name: "keyword.control.directive.$1.wgsl" },
+						2: { name: "entity.name.function.preprocessor.wgsl" },
+					},
+				},
+				{
+					begin: /\bif\b/,
+					beginCaptures: {
+						0: { name: "keyword.control.directive.if.wgsl" },
+					},
+					end: /(?=$)/,
+					patterns: [
+						{
+							match: /[_A-Z][_A-Z0-9]*/,
+							name: "entity.name.function.preprocessor.wgsl",
+						},
+						{
+							include: "source.wgsl",
+						},
+					],
+				},
+				{
+					include: "#comment",
+				},
+			],
+		},
+		{
+			name: "meta.preprocessor.conditional.wgsl",
+			match: /#endif\b/,
+			captures: {
+				0: { name: "keyword.control.directive.endif.wgsl" },
+			},
 		},
 		{
 			name: "meta.preprocessor.interpolation.wgsl",
