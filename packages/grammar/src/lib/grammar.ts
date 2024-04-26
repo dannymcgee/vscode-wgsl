@@ -8,7 +8,10 @@ import {
 	identifier,
 	keyword,
 	literal,
+	modules,
+	moduleImports,
 	operator,
+	preprocessor,
 	punctuation,
 } from "./repository";
 
@@ -39,6 +42,8 @@ export const grammar: TMGrammar = {
 			],
 		},
 		{ include: "#comment" },
+		{ include: "#modules" },
+		{ include: "#preprocessor" },
 		{ include: "#keyword" },
 		{ include: "#attribute" },
 		{ include: "#operator" },
@@ -53,7 +58,10 @@ export const grammar: TMGrammar = {
 		identifier,
 		keyword,
 		literal,
+		modules,
+		moduleImports,
 		operator,
+		preprocessor,
 		punctuation,
 	},
 };

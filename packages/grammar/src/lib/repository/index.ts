@@ -3,5 +3,7 @@ export * from "./comments";
 export * from "./identifiers";
 export * from "./keywords";
 export * from "./literals";
+export * from "./modules";
 export * from "./operators";
+export * from "./preprocessor";
 export * from "./punctuation";
