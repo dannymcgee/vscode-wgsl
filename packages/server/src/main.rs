@@ -1,7 +1,5 @@
-use bevy::{
-	app::App,
-	core::{TaskPoolPlugin, TypeRegistrationPlugin},
-};
+use bevy_app::App;
+use bevy_core::{TaskPoolPlugin, TypeRegistrationPlugin};
 use lsp_server::Connection;
 
 use crate::{

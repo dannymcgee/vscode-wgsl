@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use bevy::utils::HashMap;
+use bevy_utils::HashMap;
 use gramatika::Token as _;
 use parser::{
 	common::TypeDecl,

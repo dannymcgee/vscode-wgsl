@@ -1,10 +1,8 @@
 use std::sync::Mutex;
 
-use bevy::{
-	app::{App, Plugin},
-	ecs::system::Resource,
-	prelude::{Deref, DerefMut},
-};
+use bevy_app::{App, Plugin};
+use bevy_derive::{Deref, DerefMut};
+use bevy_ecs::system::Resource;
 
 use crossbeam::channel::{Receiver, Sender};
 use lsp_server::{Connection, IoThreads, Message};

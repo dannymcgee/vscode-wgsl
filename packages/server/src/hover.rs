@@ -1,12 +1,10 @@
 use std::fmt::Write;
 
 use anyhow::bail;
-use bevy::{
-	app::{App, Plugin, PostUpdate},
-	ecs::{
-		event::EventReader,
-		system::{IntoSystem, Query, Res},
-	},
+use bevy_app::{App, Plugin, PostUpdate};
+use bevy_ecs::{
+	event::EventReader,
+	system::{IntoSystem, Query, Res},
 };
 use lsp_server::{Message, Response};
 use lsp_types::{Hover, HoverContents, MarkedString};

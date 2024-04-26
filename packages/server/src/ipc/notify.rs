@@ -1,8 +1,6 @@
-use bevy::{
-	app::App,
-	ecs::{event::Event, world::World},
-	prelude::{Deref, DerefMut},
-};
+use bevy_app::App;
+use bevy_derive::{Deref, DerefMut};
+use bevy_ecs::{event::Event, world::World};
 use lsp_server::{Notification, RequestId};
 use lsp_types::{
 	notification::{
