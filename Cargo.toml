@@ -1,5 +1,14 @@
 [workspace]
+resolver = "2"
 members = [
 	"packages/parser",
-	"packages/server"
+	"packages/server",
+	"packages/utils",
 ]
+
+[profile.dev-custom]
+inherits = "dev"
+opt-level = 1
+
+[profile.dev-custom.package."*"]
+opt-level = 3

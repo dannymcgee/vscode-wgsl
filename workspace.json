@@ -9,13 +9,30 @@
 				"build": {
 					"executor": "@vscode-devkit/nx:build",
 					"options": {
-						"additionalTargets": ["grammar:build", "server:build"],
-						"assets": ["package.json", "README.md", "wgsl.config.json"],
+						"additionalTargets": [
+							"grammar:build",
+							"grammar-ast:build",
+							"server:build"
+						],
+						"assets": [
+							"package.json",
+							"README.md",
+							"wgsl.config.json"
+						],
 						"entryPoint": "src/index.ts",
 						"outputPath": "dist/vscode-wgsl",
 						"outputFile": "main.js",
 						"package": false,
 						"install": false
+					}
+				},
+				"lint": {
+					"executor": "@nrwl/linter:eslint",
+					"options": {
+						"lintFilePatterns": [
+							"packages/client/**/*.ts"
+						],
+						"maxWarnings": 0
 					}
 				}
 			}
@@ -36,15 +53,32 @@
 				"lint": {
 					"executor": "@nrwl/linter:eslint",
 					"options": {
-						"lintFilePatterns": ["packages/grammar/**/*.ts"]
+						"lintFilePatterns": [
+							"packages/grammar/**/*.ts"
+						]
+					}
+				}
+			}
+		},
+		"grammar-ast": {
+			"root": "packages/grammar-ast",
+			"sourceRoot": "packages/grammar-ast/src",
+			"projectType": "library",
+			"targets": {
+				"build": {
+					"executor": "@vscode-devkit/nx:grammar",
+					"options": {
+						"name": "wgsl-ast",
+						"entryPoint": "packages/grammar-ast/src/index.ts",
+						"outputPath": "dist/vscode-wgsl"
 					}
 				},
-				"test": {
-					"executor": "@nrwl/jest:jest",
-					"outputs": ["coverage/packages/grammar"],
+				"lint": {
+					"executor": "@nrwl/linter:eslint",
 					"options": {
-						"jestConfig": "packages/grammar/jest.config.js",
-						"passWithNoTests": true
+						"lintFilePatterns": [
+							"packages/grammar-ast/**/*.ts"
+						]
 					}
 				}
 			}
@@ -55,10 +89,16 @@
 			"sourceRoot": "packages/parser/src",
 			"targets": {
 				"test": {
-					"executor": "@nxrs/cargo:test"
+					"executor": "@nxrs/cargo:test",
+					"options": {}
 				},
 				"lint": {
-					"executor": "@nxrs/cargo:clippy"
+					"executor": "@nxrs/cargo:clippy",
+					"options": {
+						"fix": false,
+						"failOnWarnings": true,
+						"noDeps": true
+					}
 				}
 			}
 		},
@@ -71,20 +111,45 @@
 					"executor": "@nxrs/cargo:build",
 					"options": {
 						"outDir": "dist/vscode-wgsl",
-						"release": false
+						"profile": "dev-custom"
 					},
 					"configurations": {
 						"production": {
 							"outDir": "dist/vscode-wgsl",
-							"release": true
+							"profile": "release"
 						}
 					}
 				},
 				"test": {
-					"executor": "@nxrs/cargo:test"
+					"executor": "@nxrs/cargo:test",
+					"options": {}
 				},
 				"lint": {
-					"executor": "@nxrs/cargo:clippy"
+					"executor": "@nxrs/cargo:clippy",
+					"options": {
+						"fix": false,
+						"failOnWarnings": true,
+						"noDeps": true
+					}
+				}
+			}
+		},
+		"utils": {
+			"root": "packages/utils",
+			"projectType": "library",
+			"sourceRoot": "packages/utils/src",
+			"targets": {
+				"test": {
+					"executor": "@nxrs/cargo:test",
+					"options": {}
+				},
+				"lint": {
+					"executor": "@nxrs/cargo:clippy",
+					"options": {
+						"fix": false,
+						"failOnWarnings": true,
+						"noDeps": true
+					}
 				}
 			}
 		}

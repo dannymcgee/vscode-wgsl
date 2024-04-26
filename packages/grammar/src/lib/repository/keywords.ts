@@ -3,12 +3,17 @@ import { TMGrammarScope } from "@vscode-devkit/grammar";
 export const keyword: TMGrammarScope = {
 	patterns: [
 		{
-			match: /\b(if|else|loop|continu(?:e|ing)|break|return)\b/,
+			match:
+				/\b(break|case|continu(e|ing)|default|else|enable|fallthrough|for|if|import|loop|return|switch|from)\b/,
 			name: "keyword.control.$1.wgsl",
 		},
 		{
-			match: /\b(struct|fn|var|let|uniform|storage|type)\b/,
+			match: /\b(struct|fn|const|var|let|type)\b/,
 			name: "storage.type.$1.wgsl",
+		},
+		{
+			match: /\b(uniform|storage|export|read|write|read_write)\b/,
+			name: "storage.modifier.$1.wgsl",
 		},
 		{
 			match: /\b([fiu](?:8|16|32|64))\b/,
@@ -27,8 +32,12 @@ export const keyword: TMGrammarScope = {
 			name: "entity.name.type.wgsl",
 		},
 		{
-			match: /\b(sampler)\b/,
+			match: /\b(sampler|array)\b/,
 			name: "entity.name.type.wgsl",
+		},
+		{
+			match: /\b(true|false)\b/,
+			name: "constant.language.boolean.wgsl",
 		},
 	],
 };

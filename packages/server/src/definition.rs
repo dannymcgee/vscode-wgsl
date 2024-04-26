@@ -1,54 +1,70 @@
-use std::thread;
-
-use crossbeam::channel::Sender;
-use lsp_server::{Message, Response};
-use lsp_types::{
-	request::{GotoDefinition, Request},
-	GotoDefinitionParams, GotoDefinitionResponse, Location, Range,
+use anyhow::bail;
+use bevy::{
+	app::{App, Plugin, PostUpdate},
+	ecs::{
+		event::EventReader,
+		system::{IntoSystem, Query, Res},
+	},
 };
-use parser::{FlatTokens, GetRange, IsWithin};
-use serde_json as json;
+use lsp_server::{Message, Response};
+use lsp_types::{GotoDefinitionResponse, Location};
+use parser::{utils::ToRange, Spanned};
 
-use crate::documents;
+use crate::{
+	documents::{DocumentsMap, WgslAst, WgslScopes, WgslTokens},
+	ipc::{
+		request::{self, Request},
+		Ipc,
+	},
+	utils,
+};
 
-pub fn handle(req: lsp_server::Request, tx: Sender<Message>) {
-	thread::spawn(move || {
-		let (id, params) = req
-			.extract::<GotoDefinitionParams>(GotoDefinition::METHOD)
-			.unwrap();
+pub struct GotoDefinitionPlugin;
 
-		let uri = params.text_document_position_params.text_document.uri;
-		let pos = params.text_document_position_params.position;
-		let symbol_range = Range {
-			start: pos,
-			end: pos,
+impl Plugin for GotoDefinitionPlugin {
+	fn build(&self, app: &mut App) {
+		app.add_systems(PostUpdate, handle_requests.map(utils::log_error));
+	}
+}
+
+fn handle_requests(
+	r_ipc: Res<Ipc>,
+	r_docs: Res<DocumentsMap>,
+	mut er_requests: EventReader<request::GotoDefinition>,
+	q_docs: Query<(&WgslAst, &WgslTokens, &WgslScopes)>,
+) -> anyhow::Result<()> {
+	for request in er_requests.read() {
+		let uri = &request.text_document_position_params.text_document.uri;
+		let position = request.text_document_position_params.position;
+
+		let Some(&entity) = r_docs.get(uri) else {
+			bail!("Failed to find document entity for URI: {uri}");
 		};
+		let (ast, tokens, scopes) = q_docs.get(entity)?;
 
-		let result = documents::parse(&uri)
-			.and_then(|ast| {
-				let mut tokens = vec![];
-				ast.flat_tokens(&mut tokens);
-
-				tokens
-					.iter()
-					.find(|token| symbol_range.is_within(&token.range()))
-					.cloned()
+		let response = tokens
+			.iter()
+			.find(|token| {
+				let range = token.span().to_range();
+				position >= range.start && position <= range.end
 			})
-			.and_then(|token| documents::scopes(&uri).and_then(|scopes| scopes.find_decl(&token)))
-			.map(|decl| {
-				let result = GotoDefinitionResponse::Scalar(Location {
-					uri,
-					range: decl.ident().range(),
-				});
-
-				json::to_value(&result).unwrap()
+			.and_then(|needle| utils::find_decl(needle.clone(), ast, scopes))
+			.map(|found| {
+				GotoDefinitionResponse::Scalar(Location {
+					uri: uri.clone(),
+					range: found.decl.name().span().to_range(),
+				})
 			})
-			.or_else(|| Some(json::to_value(&GotoDefinitionResponse::Array(vec![])).unwrap()));
+			.unwrap_or_else(|| GotoDefinitionResponse::Array(vec![]));
 
-		let _ = tx.send(Message::Response(Response {
-			id,
+		let result = Some(serde_json::to_value(response)?);
+
+		r_ipc.send(Message::Response(Response {
+			id: request.id(),
 			result,
 			error: None,
-		}));
-	});
+		}))?;
+	}
+
+	Ok(())
 }

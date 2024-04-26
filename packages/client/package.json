@@ -8,7 +8,7 @@
 	"publisher": "dannymcgee",
 	"license": "MIT",
 	"engines": {
-		"vscode": "^1.52.0"
+		"vscode": "^1.61.0"
 	},
 	"repository": {
 		"types": "git",
@@ -26,6 +26,12 @@
 					".wgsl"
 				],
 				"configuration": "./wgsl.config.json"
+			},
+			{
+				"id": "wgsl-ast",
+				"extensions": [
+					".wgsl-ast"
+				]
 			}
 		],
 		"grammars": [
@@ -33,8 +39,65 @@
 				"language": "wgsl",
 				"scopeName": "source.wgsl",
 				"path": "./wgsl.tmLanguage.json"
+			},
+			{
+				"language": "wgsl-ast",
+				"scopeName": "source.wgsl-ast",
+				"path": "./wgsl-ast.tmLanguage.json"
 			}
-		]
+		],
+		"commands": [
+			{
+				"command": "wgsl.debugAst",
+				"title": "(debug) Show Syntax Tree",
+				"category": "WGSL"
+			},
+			{
+				"command": "wgsl.debugTokens",
+				"title": "(debug) Show Document Tokens",
+				"category": "WGSL"
+			},
+			{
+				"command": "wgsl.resolveLensReferences",
+				"title": "Resolve CodeLens References",
+				"enablement": "false",
+				"category": "WGSL"
+			}
+		],
+		"configuration": {
+			"title": "WGSL",
+			"type": "object",
+			"properties": {
+				"wgsl.preprocessor.includeKeyword": {
+					"title": "Include keyword",
+					"type": "string",
+					"default": ""
+				},
+				"wgsl.preprocessor.includePaths": {
+					"title": "Include paths",
+					"type": "array",
+					"items": {
+						"type": "string"
+					}
+				},
+				"wgsl.preprocessor.includeModuleAliases": {
+					"title": "Module aliases",
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"name": {
+								"type": "string"
+							},
+							"path": {
+								"type": "string"
+							}
+						},
+						"required": ["name", "path"]
+					}
+				}
+			}
+		}
 	},
 	"configurationDefaults": {
 		"[wgsl]": {

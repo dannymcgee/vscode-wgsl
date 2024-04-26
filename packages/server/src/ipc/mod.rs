@@ -1,0 +1,130 @@
+use std::sync::Mutex;
+
+use bevy::{
+	app::{App, Plugin},
+	ecs::system::Resource,
+	prelude::{Deref, DerefMut},
+};
+
+use crossbeam::channel::{Receiver, Sender};
+use lsp_server::{Connection, IoThreads, Message};
+use lsp_types::InitializeParams;
+use serde_json as json;
+
+use crate::{capabilities, workspace::Workspace};
+
+pub mod notify;
+pub mod request;
+
+#[derive(Resource, Clone, Deref, DerefMut)]
+pub struct Ipc(pub Sender<lsp_server::Message>);
+
+#[derive(Resource, Clone, Copy, Debug, Deref)]
+pub struct ClientProcess(pub u32);
+
+#[derive(Resource, Clone, Debug, Deref)]
+pub struct ClientCapabilities(pub lsp_types::ClientCapabilities);
+
+#[derive(Resource, Clone, Debug, Deref)]
+pub struct ClientInfo(pub lsp_types::ClientInfo);
+
+pub struct IpcPlugin {
+	connection: Mutex<Option<Connection>>,
+	io_threads: Mutex<Option<IoThreads>>,
+	init_params: Mutex<Option<InitializeParams>>,
+}
+
+impl IpcPlugin {
+	pub fn initialize(connection: Connection, io_threads: IoThreads) -> anyhow::Result<Self> {
+		let server_caps = capabilities::define();
+		eprintln!("{server_caps:#?}");
+
+		let init_params = connection.initialize(serde_json::to_value(server_caps)?)?;
+		let init_params = serde_json::from_value::<InitializeParams>(init_params)?;
+		eprintln!("{init_params:#?}");
+
+		Ok(Self {
+			connection: Mutex::new(Some(connection)),
+			io_threads: Mutex::new(Some(io_threads)),
+			init_params: Mutex::new(Some(init_params)),
+		})
+	}
+}
+
+impl Plugin for IpcPlugin {
+	fn build(&self, app: &mut App) {
+		request::register_events(app);
+		notify::register_events(app);
+
+		let mut init_params = self.init_params.lock().unwrap().take().unwrap();
+		app.insert_resource(Workspace::from(&mut init_params));
+		app.insert_resource(ClientCapabilities(init_params.capabilities));
+
+		if let Some(id) = init_params.process_id.take() {
+			app.insert_resource(ClientProcess(id));
+		}
+
+		if let Some(info) = init_params.client_info.take() {
+			app.insert_resource(ClientInfo(info));
+		}
+
+		let Connection { receiver, sender } = self.connection.lock().unwrap().take().unwrap();
+		let io_threads = self.io_threads.lock().unwrap().take().unwrap();
+		app.insert_resource(Ipc(sender));
+		app.set_runner(start_event_loop(receiver, io_threads));
+	}
+}
+
+fn start_event_loop(
+	receiver: Receiver<Message>,
+	io_threads: IoThreads,
+) -> impl FnOnce(App) + 'static + Send {
+	move |mut app: App| {
+		app.update();
+
+		for msg in &receiver {
+			match msg {
+				Message::Request(request) => {
+					if let Err(err) = request::dispatch(&mut app.world, request) {
+						eprintln!("{err}");
+					}
+				}
+				Message::Response(response) => {
+					eprintln!("Response: {response:#?}");
+				}
+				Message::Notification(notification) => {
+					if let Err(err) = notify::dispatch(&mut app.world, notification) {
+						eprintln!("{err}");
+					}
+				}
+			}
+
+			app.update();
+		}
+
+		io_threads.join().unwrap();
+	}
+}
+
+trait GetUri<'a> {
+	fn uri(&'a self) -> Option<&'a str>;
+}
+
+impl<'a> GetUri<'a> for json::Value {
+	fn uri(&'a self) -> Option<&'a str> {
+		let json::Value::Object(obj) = self else {
+			return None;
+		};
+		let Some(json::Value::Object(doc)) = obj.get("textDocument") else {
+			return None;
+		};
+
+		doc.get("uri").and_then(|uri| {
+			if let json::Value::String(uri) = uri {
+				Some(uri.as_str())
+			} else {
+				None
+			}
+		})
+	}
+}

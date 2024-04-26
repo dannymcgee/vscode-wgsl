@@ -20,6 +20,10 @@ export const punctuation: TMGrammarScope = {
 			name: "punctuation.separator.comma.wgsl",
 		},
 		{
+			match: /::/,
+			name: "punctuation.separator.scope.wgsl",
+		},
+		{
 			match: /:/,
 			name: "punctuation.separator.key-value.wgsl",
 		},

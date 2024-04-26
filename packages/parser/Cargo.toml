@@ -1,14 +1,38 @@
 [package]
 name = "parser"
 version = "0.1.0"
-edition = "2018"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+edition = "2021"
 
 [dependencies]
-anyhow = "1.0"
-derive_builder = "0.10"
-itertools = "0.10"
-lsp-types = "0.89"
-pest = "2.1"
-pest_derive = "2.1"
+itertools = "*"
+lazy_static = "*"
+lsp-types = "0.95"
+parking_lot = "0.12"
+
+[dependencies.gramatika]
+git = "https://github.com/dannymcgee/gramatika.git"
+branch = "main"
+
+[dev-dependencies]
+similar = "2.1"
+utils = { path = "../utils" }
+
+[dev-dependencies.criterion]
+version = "0.3"
+features = ["cargo_bench_support", "html_reports"]
+
+[[bench]]
+name = "lexer"
+harness = false
+
+[[bench]]
+name = "parsing"
+harness = false
+
+[[bench]]
+name = "traversal"
+harness = false
+
+[[bench]]
+name = "scopes"
+harness = false

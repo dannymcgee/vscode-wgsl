@@ -1,6 +1,6 @@
 import { TMGrammarScope, regex } from "@vscode-devkit/grammar";
 
-export const IDENT = /[a-zA-Z][_a-zA-Z0-9]*/;
+export const IDENT = /[_a-zA-Z][_a-zA-Z0-9]*/;
 
 export const identifier: TMGrammarScope = {
 	patterns: [
@@ -14,6 +14,18 @@ export const identifier: TMGrammarScope = {
 			match: regex`/(?<=\.)(${IDENT})/`,
 			captures: {
 				1: { name: "variable.other.property.wgsl" },
+			},
+		},
+		{
+			match: regex`/(?<=(?:enable|import))\s+(${IDENT})/`,
+			captures: {
+				1: { name: "entity.name.module.wgsl" },
+			},
+		},
+		{
+			match: regex`/(${IDENT})(?=::)/`,
+			captures: {
+				1: { name: "entity.name.namespace.wgsl" },
 			},
 		},
 		{

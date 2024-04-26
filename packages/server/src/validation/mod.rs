@@ -1,0 +1,189 @@
+use bevy::{
+	app::{App, Plugin, PostUpdate},
+	ecs::{
+		component::Component,
+		entity::Entity,
+		query::Changed,
+		schedule::{common_conditions::resource_changed, IntoSystemConfigs},
+		system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
+	},
+	prelude::{Deref, DerefMut},
+	utils::HashMap,
+};
+use gramatika::SpannedError;
+use lsp_server::{Message, Notification};
+use lsp_types::{
+	notification::{Notification as _, PublishDiagnostics},
+	Diagnostic, DiagnosticSeverity, PublishDiagnosticsParams, Url,
+};
+use naga::valid::{Capabilities, ValidationFlags, Validator as NagaValidator};
+use parser::{
+	traversal::{Visitor, Walk},
+	utils::ToRange,
+};
+
+use crate::{
+	documents::{DocumentUri, WgslAst, WgslScopes, WgslSource, WgslTokens},
+	ipc::Ipc,
+	utils,
+};
+
+use self::{
+	builder::DiagnosticBuilder,
+	conv::{ErrorKind, IntoDiagnostics},
+};
+
+mod builder;
+mod conv;
+
+pub struct DiagnosticsPlugin;
+
+impl Plugin for DiagnosticsPlugin {
+	fn build(&self, app: &mut App) {
+		app.insert_resource(DiagnosticsCollection::default())
+			.insert_resource(Validator::default())
+			.add_systems(
+				PostUpdate,
+				(
+					validate_documents,
+					publish_diagnostics
+						.map(utils::log_error)
+						.run_if(resource_changed::<DiagnosticsCollection>),
+				)
+					.chain(),
+			);
+	}
+}
+
+#[derive(Component, Debug, Deref, DerefMut)]
+pub struct WgslModuleInfo(pub naga::valid::ModuleInfo);
+
+#[allow(clippy::type_complexity)]
+fn validate_documents(
+	mut cmd: Commands,
+	mut r_collection: ResMut<DiagnosticsCollection>,
+	mut r_validator: ResMut<Validator>,
+	q_documents: Query<
+		(
+			Entity,
+			&DocumentUri,
+			&WgslSource,
+			&WgslTokens,
+			&WgslAst,
+			&WgslScopes,
+		),
+		Changed<WgslSource>,
+	>,
+) {
+	for (entity, uri, source, tokens, ast, scopes) in q_documents.iter() {
+		let parse_errors = ParseErrors::collect(ast);
+		if !parse_errors.is_empty() {
+			let diags = parse_errors.into_diagnostics(ErrorKind::Parse, &());
+			if let Some(entry) = r_collection.get_mut(&**uri) {
+				// TODO: Should this be `entry.extend(...)`?
+				*entry = diags;
+			} else {
+				r_collection.insert((**uri).clone(), diags);
+			}
+			continue;
+		}
+
+		match naga::front::wgsl::parse_str(source) {
+			Ok(module) => match r_validator.validate(&module) {
+				Ok(info) => {
+					if let Some(entry) = r_collection.get_mut(&**uri) {
+						entry.clear();
+					}
+
+					cmd.entity(entity).insert(WgslModuleInfo(info));
+				}
+				Err(err) => {
+					let data = &(module, source.0.clone(), tokens, ast, scopes);
+					let diags = err.into_diagnostics(ErrorKind::NagaValidation, data);
+					if let Some(entry) = r_collection.get_mut(&**uri) {
+						// TODO: Should this be `entry.extend(...)`?
+						*entry = diags;
+					} else {
+						r_collection.insert((**uri).clone(), diags);
+					}
+				}
+			},
+			Err(err) => {
+				let diags = err.into_diagnostics(ErrorKind::NagaParse, source);
+				if let Some(entry) = r_collection.get_mut(&**uri) {
+					// TODO: Should this be `entry.extend(...)`?
+					*entry = diags;
+				} else {
+					r_collection.insert((**uri).clone(), diags);
+				}
+			}
+		}
+	}
+}
+
+fn publish_diagnostics(
+	r_ipc: Res<Ipc>,
+	r_collection: Res<DiagnosticsCollection>,
+) -> anyhow::Result<()> {
+	for (uri, diags) in r_collection.iter() {
+		r_ipc.send(Message::Notification(Notification {
+			method: PublishDiagnostics::METHOD.into(),
+			params: serde_json::to_value(PublishDiagnosticsParams {
+				diagnostics: diags.clone(),
+				uri: uri.clone(),
+				version: None,
+			})?,
+		}))?;
+	}
+
+	Ok(())
+}
+
+#[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
+pub struct DiagnosticsCollection(pub HashMap<Url, Vec<Diagnostic>>);
+
+#[derive(Resource, Debug, Deref, DerefMut)]
+pub struct Validator(pub NagaValidator);
+
+impl Default for Validator {
+	fn default() -> Self {
+		Self(NagaValidator::new(
+			ValidationFlags::all(),
+			Capabilities::all(),
+		))
+	}
+}
+
+#[derive(Default, Deref, DerefMut)]
+struct ParseErrors(Vec<SpannedError>);
+
+impl ParseErrors {
+	fn collect(ast: &WgslAst) -> Self {
+		let mut visitor = Self::default();
+		ast.walk(&mut visitor);
+
+		visitor
+	}
+}
+
+impl Visitor for ParseErrors {
+	fn visit_error(&mut self, expr: &SpannedError) {
+		self.push(expr.clone());
+	}
+}
+
+impl<'a> IntoDiagnostics<'a> for ParseErrors {
+	type Data = ();
+
+	fn into_diagnostics(self, kind: ErrorKind, _: &'a ()) -> Vec<Diagnostic> {
+		self.iter()
+			.map(|err| {
+				DiagnosticBuilder::new(kind)
+					.range(err.span.unwrap_or_default().to_range())
+					.severity(DiagnosticSeverity::ERROR)
+					.message(format!("ParseError: {}", &err.message))
+					.build()
+			})
+			.collect()
+	}
+}

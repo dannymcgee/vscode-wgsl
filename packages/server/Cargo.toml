@@ -1,21 +1,20 @@
 [package]
 name = "server"
 version = "0.1.0"
-edition = "2018"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+edition = "2021"
 
 [dependencies]
 anyhow = "1.0"
+# TODO: Definitely don't need the whole kitchen sink package
+bevy = "0.13.2"
+bitflags = "2.5"
 crossbeam = "0.8"
-dashmap = "4"
-itertools = "*"
-lazy_static = "1.4"
-lsp-server = "0.5"
-lsp-types = "0.89"
-naga = { version = "0.5", features = ["wgsl-in"] }
+gramatika = { git = "https://github.com/dannymcgee/gramatika.git", branch = "main" }
+itertools = "0.12"
+lsp-server = "0.7"
+lsp-types = "0.95"
+naga = { version = "0.19", features = ["wgsl-in"] }
 parser = { path = "../parser" }
-pest = "*"
-ropey = "1.3"
-serde_json = "1"
+ropey = "1.5"
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"

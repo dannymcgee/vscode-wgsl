@@ -1,40 +1,27 @@
-import { ExtensionContext, workspace } from "vscode";
-import {
-	LanguageClient,
-	ProtocolRequestType,
-	TransportKind,
-} from "vscode-languageclient/node";
-import * as path from "path";
+import { ExtensionContext } from "vscode";
 
-let client: LanguageClient;
+import ctx from "./context";
+import client from "./client";
+import cmd, { debugAst, debugTokens, resolveLensReferences } from "./commands";
+import contentProviders, {
+	DebugAstProvider,
+	DebugTokensProvider,
+} from "./contentProviders";
 
-export function activate(_: ExtensionContext) {
+// prettier-ignore
+export function activate(context: ExtensionContext) {
 	console.log("WGSL Language Support activated");
 
-	let exePath = path.join(__dirname, "./server.exe");
-	console.log("exe path:", exePath);
+	ctx.bootstrap(context, client.create());
 
-	let exe = { command: exePath };
-	// prettier-ignore
-	client = new LanguageClient("WGSL Language Support", {
-		transport: TransportKind.stdio,
-		run: exe,
-		debug: exe,
-	}, {
-		documentSelector: [{ scheme: "file", language: "wgsl" }],
-		synchronize: {
-			fileEvents: workspace.createFileSystemWatcher("**/*.wgsl"),
-		},
-	});
+	contentProviders.register("wgsl-ast", DebugAstProvider);
+	contentProviders.register("wgsl-tokens", DebugTokensProvider);
 
-	client.start();
-	client.onReady().then(() => {
-		client.sendRequest(new ProtocolRequestType("initialize"), {});
-	});
+	cmd.register("debugAst", debugAst);
+	cmd.register("debugTokens", debugTokens);
+	cmd.register("resolveLensReferences", resolveLensReferences);
 }
 
 export function deactivate() {
-	if (!client) return;
-
-	return client.stop();
+	return ctx.get()?.client.stop();
 }

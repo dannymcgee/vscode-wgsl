@@ -1,100 +1,50 @@
-use lsp_server::{Connection, Message};
-use lsp_types::{
-	notification::{
-		DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument, Notification,
-	},
-	request::{
-		DocumentSymbolRequest, GotoDefinition, HoverRequest, Request, SemanticTokensFullRequest,
-	},
-	DidChangeTextDocumentParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams,
-	InitializeParams,
+use bevy::{
+	app::App,
+	core::{TaskPoolPlugin, TypeRegistrationPlugin},
 };
-use serde_json as json;
+use lsp_server::Connection;
 
-#[macro_use]
-extern crate lazy_static;
+use crate::{
+	code_lens::CodeLensPlugin, debug::DebugPlugin, definition::GotoDefinitionPlugin,
+	document_symbols::DocumentSymbolsPlugin, documents::DocumentsPlugin, hover::HoverPlugin,
+	ipc::IpcPlugin, references::ReferencesPlugin, semantic_tokens::SemanticTokensPlugin,
+	validation::DiagnosticsPlugin,
+};
 
 mod capabilities;
+mod code_lens;
+mod debug;
 mod definition;
-mod diagnostics;
-mod docsym;
+mod document_symbols;
 mod documents;
 mod hover;
-mod semtok;
+mod ipc;
+mod lsp_extensions;
+mod references;
+mod semantic_tokens;
+mod utils;
+mod validation;
+mod workspace;
 
-type Error = Box<dyn std::error::Error + Send + Sync>;
-
-fn main() -> Result<(), Error> {
+fn main() -> anyhow::Result<()> {
 	let (cx, io_threads) = Connection::stdio();
-	let capabilities = capabilities::define();
-	let init_params = cx.initialize(capabilities)?;
 
-	unsafe {
-		diagnostics::bootstrap(cx.sender.clone());
-	}
-	main_loop(&cx, init_params)?;
-
-	io_threads.join()?;
-
-	Ok(())
-}
-
-fn main_loop(cx: &Connection, params: json::Value) -> Result<(), Error> {
-	let _: InitializeParams = json::from_value(params).unwrap();
-
-	let rx = cx.receiver.clone();
-	let tx = cx.sender.clone();
-
-	for msg in rx {
-		match msg {
-			Message::Request(req) => {
-				eprintln!("[Request] {}", req.method);
-
-				if cx.handle_shutdown(&req)? {
-					return Ok(());
-				}
-
-				match &req.method[..] {
-					HoverRequest::METHOD => hover::handle(req, tx.clone()),
-					SemanticTokensFullRequest::METHOD => semtok::handle(req, tx.clone()),
-					DocumentSymbolRequest::METHOD => docsym::handle(req, tx.clone()),
-					GotoDefinition::METHOD => definition::handle(req, tx.clone()),
-					_ => {}
-				}
-			}
-			Message::Response(res) => {
-				eprintln!("{:?}", res);
-			}
-			Message::Notification(notif) => {
-				eprintln!("[Notification] {}", notif.method);
-
-				match &notif.method[..] {
-					DidOpenTextDocument::METHOD => {
-						let params = notif
-							.extract::<DidOpenTextDocumentParams>(DidOpenTextDocument::METHOD)
-							.unwrap();
-
-						documents::open(&params)?;
-					}
-					DidChangeTextDocument::METHOD => {
-						let params = notif
-							.extract::<DidChangeTextDocumentParams>(DidChangeTextDocument::METHOD)
-							.unwrap();
-
-						documents::update(&params)?;
-					}
-					DidCloseTextDocument::METHOD => {
-						let params = notif
-							.extract::<DidCloseTextDocumentParams>(DidCloseTextDocument::METHOD)
-							.unwrap();
-
-						documents::close(&params.text_document.uri);
-					}
-					_ => {}
-				}
-			}
-		}
-	}
+	App::new()
+		.add_plugins((
+			TaskPoolPlugin::default(),
+			TypeRegistrationPlugin,
+			IpcPlugin::initialize(cx, io_threads)?,
+			DocumentsPlugin,
+			DocumentSymbolsPlugin,
+			SemanticTokensPlugin,
+			DebugPlugin,
+			ReferencesPlugin,
+			GotoDefinitionPlugin,
+			DiagnosticsPlugin,
+			HoverPlugin,
+			CodeLensPlugin,
+		))
+		.run();
 
 	Ok(())
 }

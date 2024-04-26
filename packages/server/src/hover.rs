@@ -1,64 +1,139 @@
-use std::thread;
+use std::fmt::Write;
 
-use crossbeam::channel::Sender;
-use lsp_server::{Message, Response};
-use lsp_types::{
-	request::{HoverRequest, Request},
-	Hover, HoverContents, HoverParams, MarkupContent, MarkupKind, Range,
+use anyhow::bail;
+use bevy::{
+	app::{App, Plugin, PostUpdate},
+	ecs::{
+		event::EventReader,
+		system::{IntoSystem, Query, Res},
+	},
 };
-use parser::{GetRange, IsWithin};
-use serde_json as json;
+use lsp_server::{Message, Response};
+use lsp_types::{Hover, HoverContents, MarkedString};
+use parser::{decl::Decl, utils::ToRange, Spanned};
 
-use crate::documents;
+use crate::{
+	documents::{DocumentsMap, WgslAst, WgslScopes, WgslTokens},
+	ipc::{
+		request::{self, Request},
+		Ipc,
+	},
+	utils,
+};
 
-pub fn handle(req: lsp_server::Request, tx: Sender<Message>) {
-	thread::spawn(move || {
-		let (id, params) = req.extract::<HoverParams>(HoverRequest::METHOD).unwrap();
+pub struct HoverPlugin;
 
-		let uri = params.text_document_position_params.text_document.uri;
-		let pos = params.text_document_position_params.position;
-		let hover_range = Range {
-			start: pos,
-			end: pos,
+impl Plugin for HoverPlugin {
+	fn build(&self, app: &mut App) {
+		app.add_systems(PostUpdate, handle_requests.map(utils::log_error));
+	}
+}
+
+fn handle_requests(
+	r_ipc: Res<Ipc>,
+	r_docs: Res<DocumentsMap>,
+	mut er_requests: EventReader<request::Hover>,
+	q_docs: Query<(&WgslAst, &WgslTokens, &WgslScopes)>,
+) -> anyhow::Result<()> {
+	for request in er_requests.read() {
+		let uri = &request.text_document_position_params.text_document.uri;
+		let position = request.text_document_position_params.position;
+
+		let Some(&entity) = r_docs.get(uri) else {
+			bail!("Failed to find document entity for URI: {uri}");
 		};
-
-		let result = documents::tokens(&uri)
-			.and_then(|tokens| {
-				tokens
-					.iter()
-					.find(|token| hover_range.is_within(&token.range()))
-					.cloned()
+		let (ast, tokens, scopes) = q_docs.get(entity)?;
+		let result = tokens
+			.iter()
+			.find(|token| {
+				let range = token.span().to_range();
+				position >= range.start && position <= range.end
 			})
-			.and_then(|token| {
-				documents::scopes(&uri)
-					.and_then(|scopes| scopes.find_decl(&token))
-					.map(|decl| (token.range(), decl))
-			})
-			.map(|(range, decl)| {
-				let result = Hover {
-					contents: HoverContents::Markup(MarkupContent {
-						kind: MarkupKind::Markdown,
-						value: format!("```\n{}\n```", decl),
-					}),
-					range: Some(range),
-				};
-
-				json::to_value(&result).unwrap()
-			})
-			.or_else(|| {
-				Some(
-					json::to_value(&Hover {
-						contents: HoverContents::Array(vec![]),
-						range: None,
-					})
-					.unwrap(),
-				)
+			.cloned()
+			.and_then(|needle| {
+				utils::find_decl(needle.clone(), ast, scopes).map(|found| (needle, found))
 			});
 
-		let _ = tx.send(Message::Response(Response {
-			id,
-			result,
-			error: None,
-		}));
-	});
+		let message = match result {
+			Some((needle, found)) => {
+				let mut contents = vec![];
+
+				if let Some(module) = found.source_module {
+					contents.push(MarkedString::from_language_code(
+						"wgsl".into(),
+						format!("{}", module.as_ref()),
+					));
+				}
+
+				// TODO: Inferred types, doc comments
+				let main_content = match found.parent {
+					Some(inner) => match inner.as_ref() {
+						Decl::Struct(inner) => {
+							let mut f = String::new();
+
+							// `struct`
+							write!(&mut f, "{}", inner.storage)?;
+
+							if let Some(modifier) = &inner.storage_modifier {
+								// `struct<modifier>`
+								write!(&mut f, "<{}>", modifier)?;
+							}
+
+							let ellipsis = "\u{22ef}";
+
+							// `struct<modifier> Name {`
+							writeln!(&mut f, " {} {{", inner.name)?;
+
+							// Preceding ellipsis
+							if inner.body.fields.len() > 1
+								&& found.decl.span() != inner.body.fields[0].span()
+							{
+								writeln!(&mut f, "\t{ellipsis}")?;
+							}
+							// Field declaration
+							writeln!(&mut f, "\t{}", found.decl.as_ref())?;
+							// Following ellipsis
+							if inner.body.fields.len() > 1
+								&& found.decl.span() != inner.body.fields.last().unwrap().span()
+							{
+								writeln!(&mut f, "\t{ellipsis}")?;
+							}
+							// `}`
+							writeln!(&mut f, "}}")?;
+
+							f
+						}
+						_ => unreachable!(),
+					},
+					_ => format!("{}", found.decl.as_ref()),
+				};
+
+				contents.push(MarkedString::from_language_code(
+					"wgsl".into(),
+					main_content,
+				));
+
+				Message::Response(Response {
+					id: request.id(),
+					result: Some(serde_json::to_value(Hover {
+						contents: HoverContents::Array(contents),
+						range: Some(needle.span().to_range()),
+					})?),
+					error: None,
+				})
+			}
+			None => Message::Response(Response {
+				id: request.id(),
+				result: Some(serde_json::to_value(Hover {
+					contents: HoverContents::Array(vec![]),
+					range: None,
+				})?),
+				error: None,
+			}),
+		};
+
+		r_ipc.send(message)?;
+	}
+
+	Ok(())
 }
