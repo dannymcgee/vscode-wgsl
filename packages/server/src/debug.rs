@@ -8,7 +8,7 @@ use bevy::{
 };
 use gramatika::DebugLisp;
 use lsp_server::{Message, Response};
-use parser_v2::Token;
+use parser::Token;
 
 use crate::{
 	documents::{DocumentsMap, WgslAst, WgslTokens},

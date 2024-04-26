@@ -1,7 +1,7 @@
 use core::fmt;
 use std::sync::Arc;
 
-use parser_v2::{
+use parser::{
 	decl::{Decl, FieldDecl, StructDecl, VarDecl},
 	expr::{Expr, IdentExpr, PrimaryExpr},
 	scopes::Scope,

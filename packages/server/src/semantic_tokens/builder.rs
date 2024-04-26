@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use bevy::utils::HashMap;
 use gramatika::Token as _;
-use parser_v2::{
+use parser::{
 	common::TypeDecl,
 	decl::{Decl, VarDecl},
 	expr::{Accessor, Expr, FnCallExpr, IdentExpr, PostfixExpr},

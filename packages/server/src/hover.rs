@@ -10,7 +10,7 @@ use bevy::{
 };
 use lsp_server::{Message, Response};
 use lsp_types::{Hover, HoverContents, MarkedString};
-use parser_v2::{decl::Decl, utils::ToRange, Spanned};
+use parser::{decl::Decl, utils::ToRange, Spanned};
 
 use crate::{
 	documents::{DocumentsMap, WgslAst, WgslScopes, WgslTokens},

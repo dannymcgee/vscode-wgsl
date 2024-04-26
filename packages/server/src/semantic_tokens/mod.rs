@@ -8,7 +8,7 @@ use bevy::{
 };
 use gramatika::Token as _;
 use itertools::Itertools;
-use parser_v2::{traversal::Walk, Spanned};
+use parser::{traversal::Walk, Spanned};
 
 mod builder;
 mod deltas;

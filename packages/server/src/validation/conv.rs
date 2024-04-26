@@ -5,7 +5,7 @@ use naga::{
 	valid::{EntryPointError, FunctionError, ValidationError as NagaValidationError},
 	ShaderStage, WithSpan,
 };
-use parser_v2::{
+use parser::{
 	decl::{Decl, FunctionDecl},
 	traversal::{FlowControl, Visitor, Walk},
 	utils::ToRange,
@@ -325,11 +325,11 @@ impl Visitor for EntryPointFinder {
 		FlowControl::Break
 	}
 
-	fn visit_struct_decl(&mut self, _: &parser_v2::decl::StructDecl) -> FlowControl {
+	fn visit_struct_decl(&mut self, _: &parser::decl::StructDecl) -> FlowControl {
 		FlowControl::Break
 	}
 
-	fn visit_var_decl(&mut self, _: &parser_v2::decl::VarDecl) -> FlowControl {
+	fn visit_var_decl(&mut self, _: &parser::decl::VarDecl) -> FlowControl {
 		FlowControl::Break
 	}
 }

@@ -2887,12 +2887,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "parser_v2"
+name = "parser"
 version = "0.1.0"
 dependencies = [
  "criterion",
  "gramatika",
- "itertools 0.12.1",
+ "itertools 0.10.5",
  "lazy_static",
  "lsp-types",
  "parking_lot",
@@ -3297,7 +3297,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "server_v2"
+name = "server"
 version = "0.1.0"
 dependencies = [
  "anyhow",
@@ -3309,7 +3309,7 @@ dependencies = [
  "lsp-server",
  "lsp-types",
  "naga",
- "parser_v2",
+ "parser",
  "ropey",
  "serde",
  "serde_json",

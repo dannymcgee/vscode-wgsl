@@ -1,6 +1,6 @@
 use criterion::{criterion_group, criterion_main, BatchSize, BenchmarkId, Criterion};
 use gramatika::{ParseStream, ParseStreamer};
-use parser_v2::{
+use parser::{
 	common::{AttributeList, TypeDecl},
 	decl::*,
 	expr::*,

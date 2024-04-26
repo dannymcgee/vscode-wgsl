@@ -1,5 +1,5 @@
 use gramatika::Spanned;
-use parser_v2::Token;
+use parser::Token;
 
 #[derive(Debug)]
 pub struct TokenDelta {

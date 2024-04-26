@@ -1,6 +1,6 @@
 use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
 use gramatika::{ParseStream, ParseStreamer};
-use parser_v2::{scopes, SyntaxTree};
+use parser::{scopes, SyntaxTree};
 use utils::hashmap;
 
 criterion_group!(benches, scopes_builder);

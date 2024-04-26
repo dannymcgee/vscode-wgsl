@@ -9,7 +9,7 @@ use bevy::{
 use itertools::Itertools;
 use lsp_server::{Message, Response};
 use lsp_types::{DocumentSymbol, DocumentSymbolResponse, Range, SymbolKind, SymbolTag};
-use parser_v2::{
+use parser::{
 	decl::{Decl, FieldDecl, FunctionDecl, StructBody, StructDecl, VarDecl},
 	utils::ToRange,
 	Spanned, SyntaxTree,

@@ -17,7 +17,7 @@ use lsp_types::{
 	Diagnostic, DiagnosticSeverity, PublishDiagnosticsParams, Url,
 };
 use naga::valid::{Capabilities, ValidationFlags, Validator as NagaValidator};
-use parser_v2::{
+use parser::{
 	traversal::{Visitor, Walk},
 	utils::ToRange,
 };

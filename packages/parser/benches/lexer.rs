@@ -1,6 +1,6 @@
 use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
 use gramatika::Lexer as _;
-use parser_v2::token::Lexer;
+use parser::token::Lexer;
 use utils::hashmap;
 
 criterion_group!(benches, lexer);

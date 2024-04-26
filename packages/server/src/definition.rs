@@ -8,7 +8,7 @@ use bevy::{
 };
 use lsp_server::{Message, Response};
 use lsp_types::{GotoDefinitionResponse, Location};
-use parser_v2::{utils::ToRange, Spanned};
+use parser::{utils::ToRange, Spanned};
 
 use crate::{
 	documents::{DocumentsMap, WgslAst, WgslScopes, WgslTokens},

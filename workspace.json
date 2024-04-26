@@ -12,7 +12,7 @@
 						"additionalTargets": [
 							"grammar:build",
 							"grammar-ast:build",
-							"server_v2:build"
+							"server:build"
 						],
 						"assets": [
 							"package.json",
@@ -83,10 +83,10 @@
 				}
 			}
 		},
-		"parser_v2": {
-			"root": "packages/parser_v2",
+		"parser": {
+			"root": "packages/parser",
 			"projectType": "library",
-			"sourceRoot": "packages/parser_v2/src",
+			"sourceRoot": "packages/parser/src",
 			"targets": {
 				"test": {
 					"executor": "@nxrs/cargo:test",
@@ -102,10 +102,10 @@
 				}
 			}
 		},
-		"server_v2": {
-			"root": "packages/server_v2",
+		"server": {
+			"root": "packages/server",
 			"projectType": "application",
-			"sourceRoot": "packages/server_v2/src",
+			"sourceRoot": "packages/server/src",
 			"targets": {
 				"build": {
 					"executor": "@nxrs/cargo:build",

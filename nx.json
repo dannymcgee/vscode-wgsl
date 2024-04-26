@@ -14,7 +14,12 @@
 		"default": {
 			"runner": "@nrwl/workspace/tasks-runners/default",
 			"options": {
-				"cacheableOperations": ["build", "lint", "test", "e2e"]
+				"cacheableOperations": [
+					"build",
+					"lint",
+					"test",
+					"e2e"
+				]
 			}
 		}
 	},
@@ -32,7 +37,7 @@
 			"implicitDependencies": [
 				"grammar",
 				"grammar-ast",
-				"server_v2"
+				"server"
 			]
 		},
 		"grammar": {
@@ -41,10 +46,10 @@
 		"grammar-ast": {
 			"tags": []
 		},
-		"parser_v2": {
+		"parser": {
 			"tags": []
 		},
-		"server_v2": {
+		"server": {
 			"tags": []
 		},
 		"utils": {
@@ -55,5 +60,7 @@
 		"appsDir": "packages",
 		"libsDir": "packages"
 	},
-	"plugins": ["@nxrs/cargo"]
+	"plugins": [
+		"@nxrs/cargo"
+	]
 }

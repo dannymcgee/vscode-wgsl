@@ -15,7 +15,7 @@ use bevy::{
 };
 use gramatika::{ArcStr, ParseStream, ParseStreamer};
 use lsp_types::Url;
-use parser_v2::{scopes::Scope, SyntaxTree, Token};
+use parser::{scopes::Scope, SyntaxTree, Token};
 use ropey::Rope;
 
 use crate::{ipc::notify, utils};
@@ -97,7 +97,7 @@ fn update_documents(
 			q_parse_results.get_mut(entity)?;
 
 		let (ast, source, tokens) = parse(rope.to_string())?;
-		let scopes = parser_v2::scopes::build(&ast);
+		let scopes = parser::scopes::build(&ast);
 
 		*doc_ast = ast.into();
 		*doc_source = source.into();
@@ -145,7 +145,7 @@ impl WgslDocumentBundle {
 	pub fn new<S: Into<ArcStr>>(source: S, uri: Url) -> anyhow::Result<Self> {
 		let (ast, source, tokens) = parse(source)?;
 		let rope = Rope::from_str(&source);
-		let scopes = parser_v2::scopes::build(&ast);
+		let scopes = parser::scopes::build(&ast);
 
 		Ok(Self {
 			uri: uri.into(),
