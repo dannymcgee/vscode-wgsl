@@ -7,7 +7,7 @@ use crate::{
 	common::{AttributeList, TypeDecl},
 	expr::Expr,
 	stmt::BlockStmt,
-	token::{brace, keyword, operator, punct},
+	token::{brace, directive, keyword, operator, punct},
 	ParseStream, Token, TokenKind,
 };
 
@@ -21,6 +21,7 @@ pub enum Decl {
 	Function(FunctionDecl),
 	Param(ParamDecl),
 	Extension(ExtensionDecl),
+	ImportPath(ImportPathDecl),
 	Module(ModuleDecl),
 	Error(SpannedError),
 }
@@ -95,6 +96,12 @@ pub struct ExtensionDecl {
 }
 
 #[derive(Clone, DebugLisp)]
+pub struct ImportPathDecl {
+	pub keyword: Token,
+	pub path: Expr,
+}
+
+#[derive(Clone, DebugLisp)]
 pub struct ModuleDecl {
 	pub import_kw: Token,
 	pub name: Token,
@@ -118,6 +125,7 @@ impl Decl {
 			Decl::Function(decl) => &decl.name,
 			Decl::Param(decl) => &decl.name,
 			Decl::Extension(decl) => &decl.name,
+			Decl::ImportPath(_) => &ERR_TOKEN, // TODO
 			Decl::Module(decl) => &decl.name,
 			Decl::Error(_) => &ERR_TOKEN,
 		}
@@ -133,6 +141,7 @@ impl Decl {
 			Decl::Function(decl) => decl.attributes.as_ref(),
 			Decl::Param(decl) => decl.attributes.as_ref(),
 			Decl::Extension(_) => None,
+			Decl::ImportPath(_) => None,
 			Decl::Module(_) => None,
 			Decl::Error(_) => None,
 		}
@@ -180,6 +189,7 @@ impl Parse for Decl {
 				(Keyword, "struct", _) => Ok(Decl::Struct(input.parse()?)),
 				(Keyword, "fn", _) => Ok(Decl::Function(input.parse()?)),
 				(Keyword, "enable", _) => Ok(Decl::Extension(input.parse()?)),
+				(Directive, "#define_import_path", _) => Ok(Decl::ImportPath(input.parse()?)),
 				(Keyword, "import", _) => Ok(Decl::Module(input.parse()?)),
 				(_, _, span) => Err(SpannedError {
 					message: "Expected `var`, `let`, `const`, `type`, `struct`, `fn`, `enable`, or `import`"
@@ -210,6 +220,7 @@ impl Spanned for Decl {
 			Function(inner) => inner.span(),
 			Param(inner) => inner.span(),
 			Extension(inner) => inner.span(),
+			ImportPath(inner) => inner.span(),
 			Module(inner) => inner.span(),
 			Error(inner) => inner.span.unwrap_or_default(),
 		}
@@ -550,6 +561,23 @@ impl Parse for ExtensionDecl {
 impl Spanned for ExtensionDecl {
 	fn span(&self) -> Span {
 		self.keyword.span().through(self.name.span())
+	}
+}
+
+impl Parse for ImportPathDecl {
+	type Stream = ParseStream;
+
+	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
+		let keyword = input.consume(directive!["#define_import_path"])?;
+		let path = input.parse()?;
+
+		Ok(Self { keyword, path })
+	}
+}
+
+impl Spanned for ImportPathDecl {
+	fn span(&self) -> Span {
+		self.keyword.span().through(self.path.span())
 	}
 }
 

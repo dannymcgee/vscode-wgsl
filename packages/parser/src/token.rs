@@ -12,10 +12,6 @@ pub enum Token {
 	#[pattern = "//.*"]
 	Comment(Substr, Span),
 
-	#[discard]
-	#[pattern = "#.*"]
-	Pragma(Substr, Span),
-
 	#[subset_of(Ident)]
 	#[pattern = r"(array|atomic|bool|[fiu]32|mat[2-4]x[2-4][fh]?|ptr|sampler(_comparison)?|vec[2-4][iufh]?)"]
 	#[pattern = r"(texture_multisampled_2d)"]
@@ -24,6 +20,9 @@ pub enum Token {
 	#[pattern = r"(texture_(1d|2d(_array)?|3d|cube(_array)?))"]
 	#[pattern = r"(texture_storage_(1d|2d(_array)?|3d))"]
 	Type(Substr, Span),
+
+	#[pattern = r"#(define_import_path|import|if(n?def)?|else|endif)"]
+	Directive(Substr, Span),
 
 	#[subset_of(Ident)]
 	#[pattern = r"(const|fn|let|struct|type|var|export)"]

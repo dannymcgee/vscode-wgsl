@@ -3,8 +3,8 @@ use std::fmt;
 use itertools::Itertools;
 
 use crate::decl::{
-	Decl, ExtensionDecl, FieldDecl, FunctionDecl, ModuleDecl, ParamDecl, StructBody, StructDecl,
-	TypeAliasDecl, VarDecl,
+	Decl, ExtensionDecl, FieldDecl, FunctionDecl, ImportPathDecl, ModuleDecl, ParamDecl,
+	StructBody, StructDecl, TypeAliasDecl, VarDecl,
 };
 
 pub trait Tooltip {
@@ -23,6 +23,7 @@ impl Tooltip for Decl {
 			Function(inner) => Tooltip::fmt(inner, f),
 			Param(inner) => Tooltip::fmt(inner, f),
 			Extension(inner) => Tooltip::fmt(inner, f),
+			ImportPath(inner) => Tooltip::fmt(inner, f),
 			Module(inner) => Tooltip::fmt(inner, f),
 			Error(err) => fmt::Display::fmt(err, f),
 		}
@@ -133,6 +134,12 @@ impl Tooltip for ParamDecl {
 impl Tooltip for ExtensionDecl {
 	fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
 		write!(f, "TODO")
+	}
+}
+
+impl Tooltip for ImportPathDecl {
+	fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+		write!(f, "{} TODO", self.keyword)
 	}
 }
 

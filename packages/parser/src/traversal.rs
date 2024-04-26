@@ -3,8 +3,8 @@ use gramatika::{SpannedError, Token as _};
 use crate::{
 	common::{AttributeList, TypeDecl},
 	decl::{
-		Decl, ExtensionDecl, FieldDecl, FunctionDecl, ModuleDecl, ParamDecl, StructDecl,
-		TypeAliasDecl, VarDecl,
+		Decl, ExtensionDecl, FieldDecl, FunctionDecl, ImportPathDecl, ModuleDecl, ParamDecl,
+		StructDecl, TypeAliasDecl, VarDecl,
 	},
 	expr::{
 		BinaryExpr, BitcastExpr, Expr, FnCallExpr, GroupExpr, IdentExpr, PostfixExpr, PrimaryExpr,
@@ -39,6 +39,7 @@ pub trait Visitor {
 	#[must_use] fn visit_field_decl(&mut self, decl: &FieldDecl) -> FlowControl { FlowControl::Continue }
 	#[must_use] fn visit_func_decl(&mut self, decl: &FunctionDecl) -> FlowControl { FlowControl::Continue }
 	#[must_use] fn visit_param_decl(&mut self, decl: &ParamDecl) -> FlowControl { FlowControl::Continue }
+	#[must_use] fn visit_import_path_decl(&mut self, decl: &ImportPathDecl) -> FlowControl { FlowControl::Continue }
 	fn visit_extension_decl(&mut self, decl: &ExtensionDecl) {}
 	fn visit_module_decl(&mut self, decl: &ModuleDecl) {}
 
@@ -95,6 +96,7 @@ impl Walk for Decl {
 				Function(decl) => decl.walk(visitor),
 				Param(decl) => decl.walk(visitor),
 				Extension(decl) => decl.walk(visitor),
+				ImportPath(decl) => decl.walk(visitor),
 				Module(decl) => decl.walk(visitor),
 				Error(err) => visitor.visit_error(err),
 			}
@@ -173,6 +175,14 @@ impl Walk for ParamDecl {
 impl Walk for ExtensionDecl {
 	fn walk(&self, visitor: &mut dyn Visitor) {
 		visitor.visit_extension_decl(self);
+	}
+}
+
+impl Walk for ImportPathDecl {
+	fn walk(&self, visitor: &mut dyn Visitor) {
+		if visitor.visit_import_path_decl(self) == FlowControl::Continue {
+			self.path.walk(visitor);
+		}
 	}
 }
 

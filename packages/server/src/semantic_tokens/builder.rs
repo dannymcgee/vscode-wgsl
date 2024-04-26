@@ -42,6 +42,7 @@ impl Visitor for SemanticTokensBuilder {
 			Decl::Function(_) => Some((TokenType::Function, TokenMod::DECL)),
 			Decl::Param(_) => Some((TokenType::Parameter, TokenMod::DECL)),
 			Decl::Extension(_) => Some((TokenType::Namespace, TokenMod::DECL)),
+			Decl::ImportPath(_) => None, // TODO
 			Decl::Module(_) => Some((TokenType::Namespace, TokenMod::DECL)),
 			Decl::Error(_) => None,
 		} {
@@ -175,6 +176,7 @@ impl Visitor for SemanticTokensBuilder {
 					Decl::Const(_) => Some((TokenType::Variable, TokenMod::READONLY)),
 					Decl::Param(_) => Some((TokenType::Parameter, TokenMod::NONE)),
 					Decl::Extension(_) => Some((TokenType::Namespace, TokenMod::NONE)),
+					Decl::ImportPath(_) => None,
 					Decl::Module(_) => Some((TokenType::Namespace, TokenMod::NONE)),
 					Decl::Error(_) => None,
 					// Field declarations are not directly represented in the scope tree
