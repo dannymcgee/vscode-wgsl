@@ -183,7 +183,7 @@ impl Walk for ExtensionDecl {
 impl Walk for ImportPathDecl {
 	fn walk(&self, visitor: &mut dyn Visitor) {
 		if visitor.visit_import_path_decl(self) == FlowControl::Continue {
-			self.path.walk(visitor);
+			// TODO
 		}
 	}
 }

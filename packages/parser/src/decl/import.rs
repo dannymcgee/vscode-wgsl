@@ -3,7 +3,6 @@ use std::sync::Arc;
 use gramatika::{Parse, ParseStreamer, Span, Spanned, SpannedError, Token as _};
 
 use crate::{
-	expr::Expr,
 	token::{brace, directive, ident, punct, Token, TokenKind},
 	ParseStream,
 };
@@ -12,7 +11,7 @@ use crate::{
 #[derive(Clone, DebugLisp)]
 pub struct ImportPathDecl {
 	pub keyword: Token,
-	pub path: Expr,
+	pub path: ImportPath,
 }
 
 /// ```wgsl
@@ -61,6 +60,34 @@ impl Parse for ImportPathDecl {
 		let keyword = input.consume(directive!["#define_import_path"])?;
 		let path = input.parse()?;
 
+		// Return an error if any portion of the path is a block or has an `as` binding
+		let mut parsed_path = &path;
+		loop {
+			match parsed_path {
+				ImportPath::Namespaced(NamespacedImportPath { path, .. }) => {
+					parsed_path = path.as_ref();
+				}
+				ImportPath::Block(block) => {
+					return Err(SpannedError {
+						message: "Path blocks are not valid in `#define_import_path`".into(),
+						source: input.source(),
+						span: Some(block.span()),
+					});
+				}
+				ImportPath::Leaf(leaf) => {
+					if let Some(as_binding) = leaf.as_binding.as_ref() {
+						return Err(SpannedError {
+							message: "`as` bindings are not valid in `#define_import_path`".into(),
+							source: input.source(),
+							span: Some(as_binding.span()),
+						});
+					} else {
+						break;
+					}
+				}
+			}
+		}
+
 		Ok(Self { keyword, path })
 	}
 }
@@ -95,8 +122,10 @@ impl Parse for ImportPath {
 		use TokenKind::*;
 
 		match input.next() {
-			Some(next) => match next.as_matchable() {
+			Some(mut next) => match next.as_matchable() {
 				(Ident, _, _) => {
+					next = input.upgrade_last(TokenKind::Ident, Token::module)?;
+
 					if input.check(punct![::]) {
 						input.discard();
 
@@ -108,7 +137,7 @@ impl Parse for ImportPath {
 						let name = next;
 						let as_binding = if input.check(ident![as]) {
 							let _ = input.consume_as(TokenKind::Ident, Token::keyword)?;
-							Some(input.consume_kind(TokenKind::Ident)?)
+							Some(input.consume_as(TokenKind::Ident, Token::module)?)
 						} else {
 							None
 						};
@@ -157,9 +186,15 @@ impl Spanned for ImportPath {
 			ImportPath::Namespaced(NamespacedImportPath { namespace, path }) => {
 				namespace.span().through(path.span())
 			}
-			ImportPath::Block(inner) => inner.brace_open.span().through(inner.brace_close.span()),
+			ImportPath::Block(inner) => inner.span(),
 			ImportPath::Leaf(inner) => inner.span(),
 		}
+	}
+}
+
+impl Spanned for ImportPathBlock {
+	fn span(&self) -> Span {
+		self.brace_open.span().through(self.brace_close.span())
 	}
 }
 
