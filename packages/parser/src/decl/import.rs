@@ -4,7 +4,7 @@ use gramatika::{Parse, ParseStreamer, Span, Spanned, SpannedError, Token as _};
 
 use crate::{
 	expr::Expr,
-	token::{brace, directive, punct, Token, TokenKind},
+	token::{brace, directive, ident, punct, Token, TokenKind},
 	ParseStream,
 };
 
@@ -32,7 +32,7 @@ pub struct ImportDecl {
 pub enum ImportPath {
 	Namespaced(NamespacedImportPath),
 	Block(ImportPathBlock),
-	Leaf(Token),
+	Leaf(ImportPathLeaf),
 }
 
 #[derive(Clone, DebugLisp)]
@@ -46,6 +46,12 @@ pub struct ImportPathBlock {
 	pub brace_open: Token,
 	pub paths: Arc<[ImportPath]>,
 	pub brace_close: Token,
+}
+
+#[derive(Clone, DebugLisp)]
+pub struct ImportPathLeaf {
+	pub name: Token,
+	pub as_binding: Option<Token>,
 }
 
 impl Parse for ImportPathDecl {
@@ -99,7 +105,15 @@ impl Parse for ImportPath {
 							path: Arc::new(input.parse()?),
 						}))
 					} else {
-						Ok(ImportPath::Leaf(next))
+						let name = next;
+						let as_binding = if input.check(ident![as]) {
+							let _ = input.consume_as(TokenKind::Ident, Token::keyword)?;
+							Some(input.consume_kind(TokenKind::Ident)?)
+						} else {
+							None
+						};
+
+						Ok(ImportPath::Leaf(ImportPathLeaf { name, as_binding }))
 					}
 				}
 				(Brace, "{", _) => {
@@ -109,8 +123,8 @@ impl Parse for ImportPath {
 					while !input.check(brace!("}")) {
 						paths.push(input.parse()?);
 
-						if input.check(punct![,]) {
-							input.discard();
+						if !input.check(brace!("}")) {
+							input.consume(punct![,])?;
 						}
 					}
 
@@ -144,7 +158,17 @@ impl Spanned for ImportPath {
 				namespace.span().through(path.span())
 			}
 			ImportPath::Block(inner) => inner.brace_open.span().through(inner.brace_close.span()),
-			ImportPath::Leaf(token) => token.span(),
+			ImportPath::Leaf(inner) => inner.span(),
+		}
+	}
+}
+
+impl Spanned for ImportPathLeaf {
+	fn span(&self) -> Span {
+		if let Some(binding) = self.as_binding.as_ref() {
+			self.name.span().through(binding.span())
+		} else {
+			self.name.span()
 		}
 	}
 }
