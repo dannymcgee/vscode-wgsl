@@ -73,6 +73,7 @@ pub enum Token {
 	Param(Substr, Span),
 	Struct(Substr, Span),
 	Field(Substr, Span),
+	// TODO: Rename this to `Namespace`
 	Module(Substr, Span),
 }
 

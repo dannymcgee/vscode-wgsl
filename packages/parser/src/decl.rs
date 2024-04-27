@@ -22,6 +22,7 @@ pub enum Decl {
 	Param(ParamDecl),
 	Extension(ExtensionDecl),
 	ImportPath(ImportPathDecl),
+	Import(ImportDecl),
 	Module(ModuleDecl),
 	Error(SpannedError),
 }
@@ -102,6 +103,32 @@ pub struct ImportPathDecl {
 }
 
 #[derive(Clone, DebugLisp)]
+pub struct ImportDecl {
+	pub keyword: Token,
+	pub path: ImportPath,
+}
+
+#[derive(Clone, DebugLisp)]
+pub enum ImportPath {
+	Namespaced(NamespacedImportPath),
+	Block(ImportPathBlock),
+	Leaf(Token),
+}
+
+#[derive(Clone, DebugLisp)]
+pub struct NamespacedImportPath {
+	pub namespace: Token,
+	pub path: Arc<ImportPath>,
+}
+
+#[derive(Clone, DebugLisp)]
+pub struct ImportPathBlock {
+	pub brace_open: Token,
+	pub paths: Arc<[ImportPath]>,
+	pub brace_close: Token,
+}
+
+#[derive(Clone, DebugLisp)]
 pub struct ModuleDecl {
 	pub import_kw: Token,
 	pub name: Token,
@@ -126,6 +153,7 @@ impl Decl {
 			Decl::Param(decl) => &decl.name,
 			Decl::Extension(decl) => &decl.name,
 			Decl::ImportPath(_) => &ERR_TOKEN, // TODO
+			Decl::Import(_) => &ERR_TOKEN,     // TODO
 			Decl::Module(decl) => &decl.name,
 			Decl::Error(_) => &ERR_TOKEN,
 		}
@@ -142,6 +170,7 @@ impl Decl {
 			Decl::Param(decl) => decl.attributes.as_ref(),
 			Decl::Extension(_) => None,
 			Decl::ImportPath(_) => None,
+			Decl::Import(_) => None,
 			Decl::Module(_) => None,
 			Decl::Error(_) => None,
 		}
@@ -190,6 +219,7 @@ impl Parse for Decl {
 				(Keyword, "fn", _) => Ok(Decl::Function(input.parse()?)),
 				(Keyword, "enable", _) => Ok(Decl::Extension(input.parse()?)),
 				(Directive, "#define_import_path", _) => Ok(Decl::ImportPath(input.parse()?)),
+				(Directive, "#import", _) => Ok(Decl::Import(input.parse()?)),
 				(Keyword, "import", _) => Ok(Decl::Module(input.parse()?)),
 				(_, _, span) => Err(SpannedError {
 					message: "Expected `var`, `let`, `const`, `type`, `struct`, `fn`, `enable`, or `import`"
@@ -221,6 +251,7 @@ impl Spanned for Decl {
 			Param(inner) => inner.span(),
 			Extension(inner) => inner.span(),
 			ImportPath(inner) => inner.span(),
+			Import(inner) => inner.span(),
 			Module(inner) => inner.span(),
 			Error(inner) => inner.span.unwrap_or_default(),
 		}
@@ -578,6 +609,90 @@ impl Parse for ImportPathDecl {
 impl Spanned for ImportPathDecl {
 	fn span(&self) -> Span {
 		self.keyword.span().through(self.path.span())
+	}
+}
+
+impl Parse for ImportDecl {
+	type Stream = ParseStream;
+
+	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
+		let keyword = input.consume(directive!["#import"])?;
+		let path = input.parse()?;
+
+		Ok(Self { keyword, path })
+	}
+}
+
+impl Spanned for ImportDecl {
+	fn span(&self) -> Span {
+		self.keyword.span().through(self.path.span())
+	}
+}
+
+impl Parse for ImportPath {
+	type Stream = ParseStream;
+
+	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
+		use TokenKind::*;
+
+		match input.next() {
+			Some(next) => match next.as_matchable() {
+				(Ident, _, _) => {
+					if input.check(punct![::]) {
+						input.discard();
+
+						Ok(ImportPath::Namespaced(NamespacedImportPath {
+							namespace: next,
+							path: Arc::new(input.parse()?),
+						}))
+					} else {
+						Ok(ImportPath::Leaf(next))
+					}
+				}
+				(Brace, "{", _) => {
+					let brace_open = next;
+
+					let mut paths = vec![];
+					while !input.check(brace!("}")) {
+						paths.push(input.parse()?);
+
+						if input.check(punct![,]) {
+							input.discard();
+						}
+					}
+
+					let brace_close = input.consume(brace!("}"))?;
+
+					Ok(ImportPath::Block(ImportPathBlock {
+						brace_open,
+						paths: paths.into(),
+						brace_close,
+					}))
+				}
+				(_, _, span) => Err(SpannedError {
+					message: "Expected identifier or `{`".into(),
+					source: input.source(),
+					span: Some(span),
+				}),
+			},
+			None => Err(SpannedError {
+				message: "Unexpected end of input".into(),
+				source: input.source(),
+				span: None,
+			}),
+		}
+	}
+}
+
+impl Spanned for ImportPath {
+	fn span(&self) -> Span {
+		match self {
+			ImportPath::Namespaced(NamespacedImportPath { namespace, path }) => {
+				namespace.span().through(path.span())
+			}
+			ImportPath::Block(inner) => inner.brace_open.span().through(inner.brace_close.span()),
+			ImportPath::Leaf(token) => token.span(),
+		}
 	}
 }
 

@@ -97,6 +97,7 @@ impl Walk for Decl {
 				Param(decl) => decl.walk(visitor),
 				Extension(decl) => decl.walk(visitor),
 				ImportPath(decl) => decl.walk(visitor),
+				Import(decl) => {} // TODO
 				Module(decl) => decl.walk(visitor),
 				Error(err) => visitor.visit_error(err),
 			}
