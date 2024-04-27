@@ -137,12 +137,12 @@ impl Visitor for NodeCountVisitor {
 		Continue
 	}
 
-	fn visit_extension_decl(&mut self, decl: &ExtensionDecl) {
+	fn visit_extension_decl(&mut self, decl: &legacy::ExtensionDecl) {
 		criterion::black_box(decl);
 		self.count += 1;
 	}
 
-	fn visit_module_decl(&mut self, decl: &ModuleDecl) {
+	fn visit_module_decl(&mut self, decl: &legacy::ModuleDecl) {
 		criterion::black_box(decl);
 		self.count += 1;
 	}

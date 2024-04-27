@@ -3,8 +3,9 @@ use std::fmt;
 use itertools::Itertools;
 
 use crate::decl::{
-	Decl, ExtensionDecl, FieldDecl, FunctionDecl, ImportPathDecl, ModuleDecl, ParamDecl,
-	StructBody, StructDecl, TypeAliasDecl, VarDecl,
+	legacy::{ExtensionDecl, ModuleDecl},
+	Decl, FieldDecl, FunctionDecl, ImportPathDecl, ParamDecl, StructBody, StructDecl,
+	TypeAliasDecl, VarDecl,
 };
 
 pub trait Tooltip {

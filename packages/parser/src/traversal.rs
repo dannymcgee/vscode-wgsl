@@ -3,8 +3,9 @@ use gramatika::{SpannedError, Token as _};
 use crate::{
 	common::{AttributeList, TypeDecl},
 	decl::{
-		Decl, ExtensionDecl, FieldDecl, FunctionDecl, ImportPathDecl, ModuleDecl, ParamDecl,
-		StructDecl, TypeAliasDecl, VarDecl,
+		legacy::{ExtensionDecl, ModuleDecl},
+		Decl, FieldDecl, FunctionDecl, ImportPathDecl, ParamDecl, StructDecl, TypeAliasDecl,
+		VarDecl,
 	},
 	expr::{
 		BinaryExpr, BitcastExpr, Expr, FnCallExpr, GroupExpr, IdentExpr, PostfixExpr, PrimaryExpr,

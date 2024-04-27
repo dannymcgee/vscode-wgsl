@@ -5,7 +5,8 @@ use gramatika::{Position, Span, Spanned, Token as _};
 use super::Scope;
 use crate::{
 	decl::{
-		Decl, FieldDecl, FunctionDecl, ModuleDecl, ParamDecl, StructDecl, TypeAliasDecl, VarDecl,
+		legacy::ModuleDecl, Decl, FieldDecl, FunctionDecl, ParamDecl, StructDecl, TypeAliasDecl,
+		VarDecl,
 	},
 	stmt::{BlockStmt, CaseStmt, ContinuingStmt, ElseStmt, ForStmt, IfStmt, LoopStmt, Stmt},
 	traversal::{FlowControl, Visitor, Walk},
