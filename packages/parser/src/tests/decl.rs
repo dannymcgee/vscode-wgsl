@@ -1,4 +1,9 @@
-use crate::decl::{Decl, FunctionDecl, StructDecl, TypeAliasDecl, VarDecl};
+use gramatika::{span, ParseStream, ParseStreamer};
+
+use crate::{
+	decl::{Decl, FunctionDecl, StructDecl, TypeAliasDecl, VarDecl},
+	Token,
+};
 
 #[test]
 fn var_decl() {
@@ -146,6 +151,21 @@ ERROR: Path blocks are not valid in `#define_import_path`
 1 | #define_import_path foo::bar::{baz}
   |                               ^----
 		"#,
+	);
+
+	let decl = match ParseStream::from("#define_import_path foo::bar::baz").parse::<Decl>() {
+		Ok(Decl::ImportPath(decl)) => decl,
+		Ok(other) => panic!("Expected Decl::ImportPath(...), received: {other:#?}"),
+		Err(other) => panic!("{other}"),
+	};
+
+	assert_eq!(
+		decl.name(),
+		&Token::Module(literal_substr!("baz"), span![0:30...0:33])
+	);
+	assert_eq!(
+		decl.qualified_path(),
+		Token::Path(literal_substr!("foo::bar::baz"), span![0:20...0:33])
 	);
 }
 
