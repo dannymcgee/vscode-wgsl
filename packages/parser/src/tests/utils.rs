@@ -1,5 +1,5 @@
 use crate::{tests, utils, ParseStream, SyntaxTree};
-use gramatika::{span, ParseStreamer};
+use gramatika::{span, ParseStreamer, Span};
 
 const PROGRAM: &str = include_str!("../../test-files/shader.wgsl");
 
@@ -31,13 +31,9 @@ fn field_decl() {
 	name: `position` (Field (16:15...16:23)),
 	ty: (TypeDecl
 		annotator: `:` (Punct (16:23...16:24)),
-		name: (IdentExpr
-			name: `vec3` (Type (16:25...16:29)),
-		),
+		name: (IdentExpr::Leaf `vec3` (Type (16:25...16:29))),
 		child_ty: (TypeDecl
-			name: (IdentExpr
-				name: `f32` (Type (16:30...16:33)),
-			),
+			name: (IdentExpr::Leaf `f32` (Type (16:30...16:33))),
 		),
 	),
 	semicolon: `,` (Punct (16:34...16:35)),
@@ -56,12 +52,14 @@ fn ident_expr() {
 	// `matrix` on line 43
 	// Expecting to match the IdentExpr `model_matrix_1`
 	let target = span![42:17...42:23];
+	let line = get_line(target);
+	let slice = &line[target.start.character..target.end.character];
+	assert_eq!(slice, "matrix");
+
 	if let Some(node) = utils::find_parent(&tree, target) {
 		let found = format!("{:#?}", node);
 		let expected = r#"
-(SyntaxNode::Expr (Expr::Ident (IdentExpr
-	name: `model_matrix_1` (Field (43:12...43:26)),
-)))
+(SyntaxNode::Expr (Expr::Ident (IdentExpr::Leaf `model_matrix_1` (Field (43:12...43:26)))))
 		"#;
 		let expected = expected.trim().replace('\t', "  ");
 		assert_eq!(found, expected, "\n{}", tests::diff(&found, &expected));
@@ -76,29 +74,27 @@ fn binary_expr() {
 	// `*` on line 78
 	// Expecting to match the BinaryExpr `light.color * ambient_strength`
 	let target = span![77:33...77:34];
+	let line = get_line(target);
+	let slice = &line[target.start.character..target.end.character];
+	assert_eq!(slice, "*");
+
 	if let Some(node) = utils::find_parent(&tree, target) {
 		// FIXME: Use some sort of snapshot-testing library -- this is not sustainable
 		let found = format!("{:#?}", node);
 		let expected = r#"
 (SyntaxNode::Expr (Expr::Binary (BinaryExpr
 	lhs: (Expr::Primary (PrimaryExpr
-		expr: (Expr::Ident (IdentExpr
-			name: `light` (Ident (78:22...78:27)),
-		)),
+		expr: (Expr::Ident (IdentExpr::Leaf `light` (Ident (78:22...78:27)))),
 		postfix: (PostfixExpr
 			accessor: (Accessor::Dot `.` (Punct (78:27...78:28))),
 			expr: (Expr::Primary (PrimaryExpr
-				expr: (Expr::Ident (IdentExpr
-					name: `color` (Field (78:28...78:33)),
-				)),
+				expr: (Expr::Ident (IdentExpr::Leaf `color` (Field (78:28...78:33)))),
 			)),
 		),
 	)),
 	op: `*` (Operator (78:34...78:35)),
 	rhs: (Expr::Primary (PrimaryExpr
-		expr: (Expr::Ident (IdentExpr
-			name: `ambient_strength` (Ident (78:36...78:52)),
-		)),
+		expr: (Expr::Ident (IdentExpr::Leaf `ambient_strength` (Ident (78:36...78:52)))),
 	)),
 )))
 		"#;
@@ -117,4 +113,21 @@ fn parse() -> SyntaxTree {
 			panic!();
 		}
 	}
+}
+
+fn get_line(target: Span) -> &'static str {
+	let Some(line) = PROGRAM.lines().enumerate().find_map(|(idx, line)| {
+		if idx == target.start.line {
+			Some(line)
+		} else {
+			None
+		}
+	}) else {
+		panic!(
+			"Incorrect target span -- line {} does not exist in the source file",
+			target.start.line + 1,
+		);
+	};
+
+	line
 }

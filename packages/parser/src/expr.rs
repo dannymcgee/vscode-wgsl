@@ -70,9 +70,27 @@ pub struct BitcastExpr {
 }
 
 #[derive(Clone, DebugLisp)]
-pub struct IdentExpr {
-	pub namespace: Option<Token>,
-	pub name: Token,
+pub enum IdentExpr {
+	Namespaced(NamespacedIdent),
+	Leaf(Token),
+}
+
+#[derive(Clone, DebugLisp)]
+pub struct NamespacedIdent {
+	pub namespace: Token,
+	pub ident: Arc<IdentExpr>,
+}
+
+#[derive(Clone, DebugLisp)]
+pub enum IdentExprBuilder {
+	Namespaced(NamespacedIdentBuilder),
+	Leaf(Token),
+}
+
+#[derive(Clone, DebugLisp)]
+pub struct NamespacedIdentBuilder {
+	pub namespace: Token,
+	pub ident: Box<IdentExprBuilder>,
 }
 
 #[derive(Clone, DebugLisp)]
@@ -180,9 +198,11 @@ impl Spanned for PostfixExpr {
 
 impl Spanned for IdentExpr {
 	fn span(&self) -> Span {
-		match self.namespace {
-			Some(ref token) => token.span().through(self.name.span()),
-			None => self.name.span(),
+		match self {
+			IdentExpr::Leaf(name) => name.span(),
+			IdentExpr::Namespaced(NamespacedIdent { namespace, ident }) => {
+				namespace.span().through(ident.span())
+			}
 		}
 	}
 }
@@ -223,24 +243,29 @@ impl Parse for PrimaryExprBuilder {
 					Ok(Expr::Literal(token))
 				}
 				(Ident, _, _) => {
-					let mut ident = input.parse::<IdentExpr>()?;
+					let mut ident = input.parse::<IdentExprBuilder>()?;
 
 					if input.check(brace!["("]) {
-						ident.name = input.upgrade_last(TokenKind::Ident, Token::function)?;
+						let mut expr = &mut ident;
+						while let IdentExprBuilder::Namespaced(NamespacedIdentBuilder {
+							ident,
+							..
+						}) = expr
+						{
+							expr = ident.as_mut();
+						}
+						let IdentExprBuilder::Leaf(name) = expr else {
+							unreachable!();
+						};
+						*name = input.upgrade_last(TokenKind::Ident, Token::function)?;
 						let arguments = input.parse::<ArgumentList>()?;
 
-						Ok(Expr::FnCall(FnCallExpr { ident, arguments }))
-					// } else if matches!(
-					// 	input.peek().map(|t| t.as_matchable()),
-					// 	Some((TokenKind::Operator, "++" | "--", _))
-					// ) {
-					// 	let op = input.next().unwrap();
-					// 	Ok(Expr::UnaryPost(UnaryPostExpr {
-					// 		expr: Arc::new(Expr::Ident(ident)),
-					// 		op,
-					// 	}))
+						Ok(Expr::FnCall(FnCallExpr {
+							ident: ident.build(),
+							arguments,
+						}))
 					} else {
-						Ok(Expr::Ident(ident))
+						Ok(Expr::Ident(ident.build()))
 					}
 				}
 				(Comment, _, _) => {
@@ -259,10 +284,6 @@ impl Parse for PrimaryExprBuilder {
 				span: input.prev().map(|token| token.span()),
 			}),
 		}?;
-
-		// if let Some((Operator, "++" | "--", _)) = input.peek().map(|t| t.as_matchable()) {
-
-		// }
 
 		let postfix = match input.peek().map(|t| t.as_matchable()) {
 			Some((Punct, ".", _) | (Brace, "[", _)) => Some(input.parse::<PostfixExpr>()?),
@@ -289,11 +310,24 @@ impl Parse for FnCallExpr {
 	type Stream = ParseStream;
 
 	fn parse(input: &mut Self::Stream) -> Result<Self> {
-		let mut ident = input.parse::<IdentExpr>()?;
-		ident.name = input.upgrade_last(TokenKind::Ident, Token::function)?;
+		let mut ident = input.parse::<IdentExprBuilder>()?;
+
+		// TODO: Is this needed? We're already upgrading in `PrimaryExprBuilder::Parse`
+		let mut expr = &mut ident;
+		while let IdentExprBuilder::Namespaced(NamespacedIdentBuilder { ident, .. }) = expr {
+			expr = ident.as_mut();
+		}
+		let IdentExprBuilder::Leaf(name) = expr else {
+			unreachable!();
+		};
+		*name = input.upgrade_last(TokenKind::Ident, Token::function)?;
+
 		let arguments = input.parse::<ArgumentList>()?;
 
-		Ok(Self { ident, arguments })
+		Ok(Self {
+			ident: ident.build(),
+			arguments,
+		})
 	}
 }
 
@@ -338,7 +372,7 @@ impl Parse for BitcastExpr {
 	}
 }
 
-impl Parse for IdentExpr {
+impl Parse for IdentExprBuilder {
 	type Stream = ParseStream;
 
 	fn parse(input: &mut Self::Stream) -> Result<Self> {
@@ -347,18 +381,50 @@ impl Parse for IdentExpr {
 		if input.check(punct![::]) {
 			ident = input.upgrade_last(TokenKind::Ident, Token::module)?;
 			input.consume(punct![::])?;
-			let name = input.consume_kind(TokenKind::Ident)?;
 
-			Ok(Self {
-				namespace: Some(ident),
-				name,
-			})
+			Ok(Self::Namespaced(NamespacedIdentBuilder {
+				namespace: ident,
+				ident: Box::new(input.parse()?),
+			}))
 		} else {
-			Ok(Self {
-				namespace: None,
-				name: ident,
-			})
+			Ok(Self::Leaf(ident))
 		}
+	}
+}
+
+impl IdentExprBuilder {
+	pub fn build(&self) -> IdentExpr {
+		match self {
+			IdentExprBuilder::Leaf(name) => IdentExpr::Leaf(name.clone()),
+			IdentExprBuilder::Namespaced(NamespacedIdentBuilder { namespace, ident }) => {
+				IdentExpr::Namespaced(NamespacedIdent {
+					namespace: namespace.clone(),
+					ident: Arc::new(ident.build()),
+				})
+			}
+		}
+	}
+}
+
+impl From<&IdentExpr> for IdentExprBuilder {
+	fn from(value: &IdentExpr) -> Self {
+		match value {
+			IdentExpr::Leaf(name) => IdentExprBuilder::Leaf(name.clone()),
+			IdentExpr::Namespaced(NamespacedIdent { namespace, ident }) => {
+				IdentExprBuilder::Namespaced(NamespacedIdentBuilder {
+					namespace: namespace.clone(),
+					ident: Box::new(ident.as_ref().into()),
+				})
+			}
+		}
+	}
+}
+
+impl Parse for IdentExpr {
+	type Stream = ParseStream;
+
+	fn parse(input: &mut Self::Stream) -> Result<Self> {
+		Ok(input.parse::<IdentExprBuilder>()?.build())
 	}
 }
 
@@ -373,8 +439,25 @@ impl Parse for PostfixExpr {
 			let accessor = Accessor::Dot(dot);
 
 			let mut expr = input.parse::<PrimaryExprBuilder>()?;
-			if let Expr::Ident(IdentExpr { name, .. }) = expr.expr.as_mut() {
-				*name = input.upgrade(name.clone(), Token::field)?;
+			if let Expr::Ident(ident) = expr.expr.as_mut() {
+				if let IdentExpr::Leaf(name) = ident {
+					*name = input.upgrade(name.clone(), Token::field)?;
+				} else {
+					// FIXME: This is pretty wildly inefficient
+					let mut builder = IdentExprBuilder::from(&*ident);
+					let mut ident_expr = &mut builder;
+					while let IdentExprBuilder::Namespaced(NamespacedIdentBuilder {
+						ident, ..
+					}) = ident_expr
+					{
+						ident_expr = ident.as_mut();
+					}
+					let IdentExprBuilder::Leaf(name) = ident_expr else {
+						unreachable!();
+					};
+					*name = input.upgrade(name.clone(), Token::field)?;
+					*ident = builder.build();
+				}
 			}
 
 			let postfix = match input.peek().map(|t| t.as_matchable()) {

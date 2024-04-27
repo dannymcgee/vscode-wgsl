@@ -56,6 +56,24 @@ fn ident_expr() {
 }
 
 #[test]
+fn nested_namespaces() {
+	super::assert_matches::<Expr>(
+		"foo::bar::baz",
+		r#"
+(Expr::Primary (PrimaryExpr
+	expr: (Expr::Ident (IdentExpr::Namespaced (NamespacedIdent
+		namespace: `foo` (Module (1:1...1:4)),
+		ident: (IdentExpr::Namespaced (NamespacedIdent
+			namespace: `bar` (Module (1:6...1:9)),
+			ident: (IdentExpr::Leaf `baz` (Ident (1:11...1:14))),
+		)),
+	))),
+))
+		"#,
+	);
+}
+
+#[test]
 fn assignment_expr() {
 	super::parse::<Expr>("foo = 2");
 	super::parse::<Expr>("foo.bar = 2");
@@ -78,15 +96,184 @@ fn compound_assignment_expr() {
 
 #[test]
 fn fn_call_expr() {
-	super::parse::<Expr>("max(4, 2)");
-	super::parse::<Expr>("some::imported_fn(4, 2)");
+	super::assert_matches::<Expr>(
+		"max(4, 2)",
+		r#"
+(Expr::Primary (PrimaryExpr
+	expr: (Expr::FnCall (FnCallExpr
+		ident: (IdentExpr::Leaf `max` (Function (1:1...1:4))),
+		arguments: (ArgumentList
+			brace_open: `(` (Brace (1:4...1:5)),
+			arguments: [
+				(Expr::Primary (PrimaryExpr
+					expr: (Expr::Literal `4` (IntLiteral (1:5...1:6))),
+				)),
+				(Expr::Primary (PrimaryExpr
+					expr: (Expr::Literal `2` (IntLiteral (1:8...1:9))),
+				)),
+			],
+			brace_close: `)` (Brace (1:9...1:10)),
+		),
+	)),
+))
+		"#,
+	);
+
+	super::assert_matches::<Expr>(
+		"some::imported_fn(4, 2)",
+		r#"
+(Expr::Primary (PrimaryExpr
+	expr: (Expr::FnCall (FnCallExpr
+		ident: (IdentExpr::Namespaced (NamespacedIdent
+			namespace: `some` (Module (1:1...1:5)),
+			ident: (IdentExpr::Leaf `imported_fn` (Function (1:7...1:18))),
+		)),
+		arguments: (ArgumentList
+			brace_open: `(` (Brace (1:18...1:19)),
+			arguments: [
+				(Expr::Primary (PrimaryExpr
+					expr: (Expr::Literal `4` (IntLiteral (1:19...1:20))),
+				)),
+				(Expr::Primary (PrimaryExpr
+					expr: (Expr::Literal `2` (IntLiteral (1:22...1:23))),
+				)),
+			],
+			brace_close: `)` (Brace (1:23...1:24)),
+		),
+	)),
+))
+		"#,
+	);
 }
 
 #[test]
 fn primary_expr_postfixes() {
-	super::parse::<Expr>("foo.bar.baz");
-	super::parse::<Expr>("foo.bar[baz]");
-	super::parse::<Expr>("foo.bar(4).baz(2)[0]");
+	super::assert_matches::<Expr>(
+		"foo.bar.baz",
+		r#"
+(Expr::Primary (PrimaryExpr
+	expr: (Expr::Ident (IdentExpr::Leaf `foo` (Ident (1:1...1:4)))),
+	postfix: (PostfixExpr
+		accessor: (Accessor::Dot `.` (Punct (1:4...1:5))),
+		expr: (Expr::Primary (PrimaryExpr
+			expr: (Expr::Ident (IdentExpr::Leaf `bar` (Field (1:5...1:8)))),
+			postfix: (PostfixExpr
+				accessor: (Accessor::Dot `.` (Punct (1:8...1:9))),
+				expr: (Expr::Primary (PrimaryExpr
+					expr: (Expr::Ident (IdentExpr::Leaf `baz` (Field (1:9...1:12)))),
+				)),
+			),
+		)),
+	),
+))
+		"#,
+	);
+
+	super::assert_matches::<Expr>(
+		"foo.bar[baz]",
+		r#"
+(Expr::Primary (PrimaryExpr
+	expr: (Expr::Ident (IdentExpr::Leaf `foo` (Ident (1:1...1:4)))),
+	postfix: (PostfixExpr
+		accessor: (Accessor::Dot `.` (Punct (1:4...1:5))),
+		expr: (Expr::Primary (PrimaryExpr
+			expr: (Expr::Ident (IdentExpr::Leaf `bar` (Field (1:5...1:8)))),
+			postfix: (PostfixExpr
+				accessor: (Accessor::Index
+					`[` (Brace (1:8...1:9)),
+					`]` (Brace (1:12...1:13)),
+				),
+				expr: (Expr::Primary (PrimaryExpr
+					expr: (Expr::Ident (IdentExpr::Leaf `baz` (Ident (1:9...1:12)))),
+				)),
+			),
+		)),
+	),
+))
+		"#,
+	);
+
+	super::assert_matches::<Expr>(
+		"foo.bar(4).baz(2)[0]",
+		r#"
+(Expr::Primary (PrimaryExpr
+	expr: (Expr::Ident (IdentExpr::Leaf `foo` (Ident (1:1...1:4)))),
+	postfix: (PostfixExpr
+		accessor: (Accessor::Dot `.` (Punct (1:4...1:5))),
+		expr: (Expr::Primary (PrimaryExpr
+			expr: (Expr::FnCall (FnCallExpr
+				ident: (IdentExpr::Leaf `bar` (Function (1:5...1:8))),
+				arguments: (ArgumentList
+					brace_open: `(` (Brace (1:8...1:9)),
+					arguments: [
+						(Expr::Primary (PrimaryExpr
+							expr: (Expr::Literal `4` (IntLiteral (1:9...1:10))),
+						)),
+					],
+					brace_close: `)` (Brace (1:10...1:11)),
+				),
+			)),
+			postfix: (PostfixExpr
+				accessor: (Accessor::Dot `.` (Punct (1:11...1:12))),
+				expr: (Expr::Primary (PrimaryExpr
+					expr: (Expr::FnCall (FnCallExpr
+						ident: (IdentExpr::Leaf `baz` (Function (1:12...1:15))),
+						arguments: (ArgumentList
+							brace_open: `(` (Brace (1:15...1:16)),
+							arguments: [
+								(Expr::Primary (PrimaryExpr
+									expr: (Expr::Literal `2` (IntLiteral (1:16...1:17))),
+								)),
+							],
+							brace_close: `)` (Brace (1:17...1:18)),
+						),
+					)),
+					postfix: (PostfixExpr
+						accessor: (Accessor::Index
+							`[` (Brace (1:18...1:19)),
+							`]` (Brace (1:20...1:21)),
+						),
+						expr: (Expr::Primary (PrimaryExpr
+							expr: (Expr::Literal `0` (IntLiteral (1:19...1:20))),
+						)),
+					),
+				)),
+			),
+		)),
+	),
+))
+		"#,
+	);
+
+	super::assert_matches::<Expr>(
+		"foo.bar[0].xyz",
+		r#"
+(Expr::Primary (PrimaryExpr
+	expr: (Expr::Ident (IdentExpr::Leaf `foo` (Ident (1:1...1:4)))),
+	postfix: (PostfixExpr
+		accessor: (Accessor::Dot `.` (Punct (1:4...1:5))),
+		expr: (Expr::Primary (PrimaryExpr
+			expr: (Expr::Ident (IdentExpr::Leaf `bar` (Field (1:5...1:8)))),
+			postfix: (PostfixExpr
+				accessor: (Accessor::Index
+					`[` (Brace (1:8...1:9)),
+					`]` (Brace (1:10...1:11)),
+				),
+				expr: (Expr::Primary (PrimaryExpr
+					expr: (Expr::Literal `0` (IntLiteral (1:9...1:10))),
+				)),
+				postfix: (PostfixExpr
+					accessor: (Accessor::Dot `.` (Punct (1:11...1:12))),
+					expr: (Expr::Primary (PrimaryExpr
+						expr: (Expr::Ident (IdentExpr::Leaf `xyz` (Field (1:12...1:15)))),
+					)),
+				),
+			),
+		)),
+	),
+))
+		"#,
+	);
 }
 
 // --- Regressions -----------------------------------------------------------------------
@@ -102,23 +289,17 @@ fn limited_postfix_expr() {
 			let expected = r#"
 (Expr::Binary (BinaryExpr
 	lhs: (Expr::Primary (PrimaryExpr
-		expr: (Expr::Ident (IdentExpr
-			name: `light` (Ident (1:1...1:6)),
-		)),
+		expr: (Expr::Ident (IdentExpr::Leaf `light` (Ident (1:1...1:6)))),
 		postfix: (PostfixExpr
 			accessor: (Accessor::Dot `.` (Punct (1:6...1:7))),
 			expr: (Expr::Primary (PrimaryExpr
-				expr: (Expr::Ident (IdentExpr
-					name: `color` (Field (1:7...1:12)),
-				)),
+				expr: (Expr::Ident (IdentExpr::Leaf `color` (Field (1:7...1:12)))),
 			)),
 		),
 	)),
 	op: `*` (Operator (1:13...1:14)),
 	rhs: (Expr::Primary (PrimaryExpr
-		expr: (Expr::Ident (IdentExpr
-			name: `ambient_strength` (Ident (1:15...1:31)),
-		)),
+		expr: (Expr::Ident (IdentExpr::Leaf `ambient_strength` (Ident (1:15...1:31)))),
 	)),
 ))
 			"#;

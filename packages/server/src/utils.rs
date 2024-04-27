@@ -149,13 +149,11 @@ impl Visitor for DeclFinder {
 	fn visit_primary_expr(&mut self, expr: &PrimaryExpr) -> FlowControl {
 		// If this isn't an ident expression, or if it's a namespaced ident, return early
 		// for processing by other `visit` methods. Otherwise, capture the ident name.
-		let var_name = if let Expr::Ident(ref inner) = expr.expr.as_ref() {
-			if inner.namespace.is_some() {
+		let var_name = match expr.expr.as_ref() {
+			Expr::Ident(IdentExpr::Leaf(name)) => name.clone(),
+			_ => {
 				return FlowControl::Continue;
 			}
-			inner.name.clone()
-		} else {
-			return FlowControl::Continue;
 		};
 
 		#[allow(clippy::blocks_in_conditions)]
@@ -193,55 +191,58 @@ impl Visitor for DeclFinder {
 			None => return FlowControl::Continue,
 		};
 
-		if let Some(_namespace) = struct_name.namespace {
-			// TODO
-			// // Look up the module declaration for inclusion in the result
-			// let module = self
-			// 	.scope
-			// 	.find_decl(&namespace)
-			// 	.and_then(|decl| match decl.as_ref() {
-			// 		Decl::Module(_) => Some(decl),
-			// 		_ => None,
-			// 	});
+		match &struct_name {
+			IdentExpr::Namespaced(_namespaced) => {
+				// TODO
+				// // Look up the module declaration for inclusion in the result
+				// let module = self
+				// 	.scope
+				// 	.find_decl(&namespace)
+				// 	.and_then(|decl| match decl.as_ref() {
+				// 		Decl::Module(_) => Some(decl),
+				// 		_ => None,
+				// 	});
 
-			// // Look up the struct declaration
-			// let name = struct_name.name;
-			// if let Some(document) = self.deps.get(&namespace.lexeme()) {
-			// 	if let Some(struct_decl) = document
-			// 		.ast
-			// 		.inner
-			// 		.iter()
-			// 		.find(|decl| decl.name().lexeme() == name.lexeme())
-			// 	{
-			// 		// Look up the matching field name
-			// 		self.result = match struct_decl {
-			// 			Decl::Struct(inner) => inner
-			// 				.body
-			// 				.fields
-			// 				.iter()
-			// 				.find(|decl| decl.name().lexeme() == field_name.lexeme()),
-			// 			_ => None,
-			// 		}
-			// 		// Map to the final result
-			// 		.map(|field_decl| FindDeclResult {
-			// 			source_module: module,
-			// 			decl: Arc::new(field_decl.clone()),
-			// 			parent: Some(Arc::new(struct_decl.clone())),
-			// 		});
-			// 	}
-			// }
-		} else {
-			// The struct is local to this module, so we can look it up directly
-			let parent = self.scope.find_decl(&struct_name.name);
+				// // Look up the struct declaration
+				// let name = struct_name.name;
+				// if let Some(document) = self.deps.get(&namespace.lexeme()) {
+				// 	if let Some(struct_decl) = document
+				// 		.ast
+				// 		.inner
+				// 		.iter()
+				// 		.find(|decl| decl.name().lexeme() == name.lexeme())
+				// 	{
+				// 		// Look up the matching field name
+				// 		self.result = match struct_decl {
+				// 			Decl::Struct(inner) => inner
+				// 				.body
+				// 				.fields
+				// 				.iter()
+				// 				.find(|decl| decl.name().lexeme() == field_name.lexeme()),
+				// 			_ => None,
+				// 		}
+				// 		// Map to the final result
+				// 		.map(|field_decl| FindDeclResult {
+				// 			source_module: module,
+				// 			decl: Arc::new(field_decl.clone()),
+				// 			parent: Some(Arc::new(struct_decl.clone())),
+				// 		});
+				// 	}
+				// }
+			}
+			IdentExpr::Leaf(struct_name) => {
+				// The struct is local to this module, so we can look it up directly
+				let parent = self.scope.find_decl(struct_name);
 
-			self.result = self
-				.scope
-				.find_field_decl(&field_name, &struct_name.name)
-				.map(|decl| FindDeclResult {
-					source_module: None,
-					decl,
-					parent,
-				});
+				self.result = self
+					.scope
+					.find_field_decl(&field_name, struct_name)
+					.map(|decl| FindDeclResult {
+						source_module: None,
+						decl,
+						parent,
+					});
+			}
 		}
 
 		FlowControl::Break
@@ -253,54 +254,55 @@ impl Visitor for DeclFinder {
 			return;
 		}
 
-		// Handle namespaced idents
-		if let Some(ref _namespace) = expr.namespace {
-			// TODO
-			// // The namespace is the needle
-			// if namespace.span() == self.needle.span() {
-			// 	self.result = self.scope.find_decl(namespace).map(|decl| FindDeclResult {
-			// 		source_module: None,
-			// 		decl: Arc::clone(&decl),
-			// 		parent: None,
-			// 	});
-			// }
-			// // The name is the needle, so we need to look up the source module
-			// else if expr.name.span() == self.needle.span() {
-			// 	self.result = self.deps.get(&namespace.lexeme()).and_then(|document| {
-			// 		// Look up the matching declaration in the source module's AST
+		match expr {
+			// Handle namespaced idents
+			IdentExpr::Namespaced(_namespaced) => {
+				// TODO
+				// // The namespace is the needle
+				// if namespace.span() == self.needle.span() {
+				// 	self.result = self.scope.find_decl(namespace).map(|decl| FindDeclResult {
+				// 		source_module: None,
+				// 		decl: Arc::clone(&decl),
+				// 		parent: None,
+				// 	});
+				// }
+				// // The name is the needle, so we need to look up the source module
+				// else if expr.name.span() == self.needle.span() {
+				// 	self.result = self.deps.get(&namespace.lexeme()).and_then(|document| {
+				// 		// Look up the matching declaration in the source module's AST
 
-			// 		// NOTE: This will find the matching declaration even if it isn't `export`
-			// 		// -- this is probably desirable behavior for this module, but it does
-			// 		// represent an error in the user's code which should be flagged by
-			// 		// diagnostics
-			// 		document.ast.inner.iter().find_map(|decl| {
-			// 			if decl.name().lexeme() == self.needle.lexeme() {
-			// 				let module =
-			// 					self.scope.find_decl(namespace).and_then(|decl| {
-			// 						match decl.as_ref() {
-			// 							Decl::Module(_) => Some(decl),
-			// 							_ => None,
-			// 						}
-			// 					});
-			// 				Some(FindDeclResult {
-			// 					source_module: module,
-			// 					decl: Arc::new(decl.clone()),
-			// 					parent: None,
-			// 				})
-			// 			} else {
-			// 				None
-			// 			}
-			// 		})
-			// 	});
-			// }
-		}
-		// Happy path -- Look up the declaration and return it
-		else if expr.name.span() == self.needle.span() {
-			self.result = self.scope.find_decl(&expr.name).map(|decl| FindDeclResult {
-				source_module: None,
-				decl,
-				parent: None,
-			});
+				// 		// NOTE: This will find the matching declaration even if it isn't `export`
+				// 		// -- this is probably desirable behavior for this module, but it does
+				// 		// represent an error in the user's code which should be flagged by
+				// 		// diagnostics
+				// 		document.ast.inner.iter().find_map(|decl| {
+				// 			if decl.name().lexeme() == self.needle.lexeme() {
+				// 				let module =
+				// 					self.scope.find_decl(namespace).and_then(|decl| {
+				// 						match decl.as_ref() {
+				// 							Decl::Module(_) => Some(decl),
+				// 							_ => None,
+				// 						}
+				// 					});
+				// 				Some(FindDeclResult {
+				// 					source_module: module,
+				// 					decl: Arc::new(decl.clone()),
+				// 					parent: None,
+				// 				})
+				// 			} else {
+				// 				None
+				// 			}
+				// 		})
+				// 	});
+				// }
+			}
+			IdentExpr::Leaf(name) => {
+				self.result = self.scope.find_decl(name).map(|decl| FindDeclResult {
+					source_module: None,
+					decl,
+					parent: None,
+				});
+			}
 		}
 	}
 }

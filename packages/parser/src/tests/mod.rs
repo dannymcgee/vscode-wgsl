@@ -38,3 +38,16 @@ fn diff(a: &str, b: &str) -> String {
 			accum
 		})
 }
+
+fn assert_matches<P>(source: &str, expected: &str)
+where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
+	let result = match ParseStream::from(source).parse::<P>() {
+		Ok(node) => format!("{node:#?}"),
+		Err(err) => {
+			panic!("{err}");
+		}
+	};
+	let expected = expected.trim().replace('\t', "  ");
+
+	assert_eq!(result, expected, "\n{}", diff(&result, &expected));
+}

@@ -4,7 +4,7 @@ use gramatika::{ParseStreamer, Substr, Token as _};
 
 use crate::{
 	decl::VarDecl,
-	expr::IdentExpr,
+	expr::{IdentExpr, NamespacedIdent},
 	traversal::{FlowControl, Visitor, Walk},
 	ParseStream, SyntaxTree,
 };
@@ -31,8 +31,16 @@ impl Visitor for UnusedVarsVisitor {
 		FlowControl::Break
 	}
 
-	fn visit_ident_expr(&mut self, expr: &IdentExpr) {
-		if let Some(count) = self.counts.get_mut(&expr.name.lexeme()) {
+	fn visit_ident_expr(&mut self, mut expr: &IdentExpr) {
+		while let IdentExpr::Namespaced(NamespacedIdent { ident, .. }) = expr {
+			expr = ident.as_ref();
+		}
+
+		let IdentExpr::Leaf(name) = expr else {
+			unreachable!();
+		};
+
+		if let Some(count) = self.counts.get_mut(&name.lexeme()) {
 			*count += 1;
 		}
 	}

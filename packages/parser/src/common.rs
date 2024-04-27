@@ -205,10 +205,7 @@ impl Parse for TypeDecl {
 		if input.check_kind(TokenKind::Type) {
 			let name = input.next().unwrap();
 
-			builder.name(IdentExpr {
-				namespace: None,
-				name: name.clone(),
-			});
+			builder.name(IdentExpr::Leaf(name.clone()));
 
 			if input.check(operator![<]) {
 				input.consume(operator![<])?;

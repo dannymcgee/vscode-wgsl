@@ -5,17 +5,14 @@ use itertools::Itertools;
 use crate::{
 	common::{Attribute, AttributeList, TypeDecl},
 	decl::{Decl, FieldDecl},
-	expr::{Expr, IdentExpr, PrimaryExpr},
+	expr::{Expr, IdentExpr, NamespacedIdent, PrimaryExpr},
 };
 
 use super::Tooltip;
 
 impl fmt::Display for TypeDecl {
 	fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-		if let Some(ref namespace) = self.name.namespace {
-			write!(f, "{}::", namespace)?;
-		}
-		write!(f, "{}", self.name.name)?;
+		write!(f, "{}", self.name)?;
 
 		if let Some(ref child_ty) = self.child_ty {
 			write!(f, "<{}>", child_ty)?;
@@ -43,7 +40,7 @@ impl fmt::Display for Attribute {
 					postfix: None,
 				}) => match expr.as_ref() {
 					Expr::Literal(token) => Some(token),
-					Expr::Ident(ident) => Some(&ident.name),
+					Expr::Ident(IdentExpr::Leaf(name)) => Some(name),
 					_ => None,
 				},
 				_ => None,
@@ -91,9 +88,16 @@ impl fmt::Display for FieldDecl {
 
 impl fmt::Display for IdentExpr {
 	fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-		if let Some(ref namespace) = self.namespace {
-			write!(f, "{}::", namespace)?;
+		let mut this = self;
+		while let IdentExpr::Namespaced(NamespacedIdent { namespace, ident }) = this {
+			write!(f, "{namespace}::")?;
+			this = ident.as_ref();
 		}
-		write!(f, "{}", self.name)
+
+		let IdentExpr::Leaf(name) = this else {
+			unreachable!();
+		};
+
+		write!(f, "{name}")
 	}
 }
