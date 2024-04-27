@@ -53,6 +53,25 @@ pub struct ImportPathLeaf {
 	pub as_binding: Option<Token>,
 }
 
+impl ImportPathDecl {
+	pub fn name(&self) -> &Token {
+		let mut import_path = &self.path;
+		loop {
+			match import_path {
+				ImportPath::Namespaced(NamespacedImportPath { path, .. }) => {
+					import_path = path.as_ref();
+				}
+				ImportPath::Leaf(ImportPathLeaf { name, .. }) => {
+					break name;
+				}
+				ImportPath::Block(_) => {
+					unreachable!();
+				}
+			}
+		}
+	}
+}
+
 impl Parse for ImportPathDecl {
 	type Stream = ParseStream;
 
