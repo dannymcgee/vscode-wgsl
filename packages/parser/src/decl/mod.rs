@@ -3,7 +3,7 @@ use lazy_static::lazy_static;
 
 mod alias;
 mod func;
-mod import;
+pub mod import;
 pub mod legacy;
 mod struc;
 mod var;

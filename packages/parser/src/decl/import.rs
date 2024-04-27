@@ -4,6 +4,7 @@ use gramatika::{ArcStr, Parse, ParseStreamer, Span, Spanned, SpannedError, Subst
 
 use crate::{
 	token::{brace, directive, ident, punct, Token, TokenKind},
+	traversal::{FlowControl, Visitor, Walk},
 	ParseStream,
 };
 
@@ -271,6 +272,79 @@ impl Spanned for ImportPathLeaf {
 			self.name.span().through(binding.span())
 		} else {
 			self.name.span()
+		}
+	}
+}
+
+#[derive(Clone, DebugLisp, PartialEq, Eq, Hash)]
+pub struct ImportedSymbol {
+	pub qualified_path: String,
+	pub local_binding: Token,
+}
+
+impl ImportDecl {
+	pub fn build_imported_symbols(&self) -> Vec<ImportedSymbol> {
+		let mut builder = ImportedSymbolsBuilder::default();
+		self.walk(&mut builder);
+
+		builder.build()
+	}
+}
+
+#[derive(Default)]
+struct ImportedSymbolsBuilder {
+	path: String,
+	binding: Option<Token>,
+	forks: Vec<ImportedSymbolsBuilder>,
+}
+
+impl ImportedSymbolsBuilder {
+	fn build(self) -> Vec<ImportedSymbol> {
+		std::iter::once(ImportedSymbol {
+			qualified_path: self.path,
+			local_binding: self.binding.unwrap(),
+		})
+		.chain(self.forks.into_iter().flat_map(|builder| builder.build()))
+		.collect()
+	}
+
+	fn fork(&self) -> Self {
+		Self {
+			path: self.path.clone(),
+			binding: None,
+			forks: vec![],
+		}
+	}
+}
+
+impl Visitor for ImportedSymbolsBuilder {
+	fn visit_import_path(&mut self, path: &ImportPath) -> FlowControl {
+		match path {
+			ImportPath::Leaf(ImportPathLeaf { name, as_binding }) => {
+				self.path.push_str(name.lexeme().as_str());
+				self.binding = Some(as_binding.as_ref().cloned().unwrap_or(name.clone()));
+
+				FlowControl::Break
+			}
+			ImportPath::Namespaced(NamespacedImportPath { namespace, .. }) => {
+				self.path.push_str(namespace.lexeme().as_str());
+				self.path.push_str("::");
+
+				FlowControl::Continue
+			}
+			ImportPath::Block(ImportPathBlock { paths, .. }) => {
+				for (idx, path) in paths.iter().enumerate().rev() {
+					if idx == 0 {
+						path.walk(self);
+					} else {
+						let mut fork = self.fork();
+						path.walk(&mut fork);
+						self.forks.push(fork);
+					}
+				}
+
+				FlowControl::Break
+			}
 		}
 	}
 }

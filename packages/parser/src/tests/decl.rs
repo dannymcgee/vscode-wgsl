@@ -1,7 +1,9 @@
+use std::collections::HashSet;
+
 use gramatika::{span, ParseStream, ParseStreamer};
 
 use crate::{
-	decl::{Decl, FunctionDecl, StructDecl, TypeAliasDecl, VarDecl},
+	decl::{import::ImportedSymbol, Decl, FunctionDecl, StructDecl, TypeAliasDecl, VarDecl},
 	Token,
 };
 
@@ -235,15 +237,17 @@ fn import_decl() {
 		"#,
 	);
 
-	super::assert_matches::<Decl>(
-		r#"
+	let complex_import = r#"
 #import lorem::{
 	ipsum::{Dolor, SitAmet},
 	foo::bar::baz as foo_bar_baz,
 	foobar,
 	foobar::bazbar,
 }
-		"#,
+	"#;
+
+	super::assert_matches::<Decl>(
+		complex_import,
 		r#"
 (Decl::Import (ImportDecl
 	keyword: `#import` (Directive (2:1...2:8)),
@@ -293,4 +297,42 @@ fn import_decl() {
 ))
 		"#,
 	);
+
+	let decl = match ParseStream::from(complex_import).parse::<Decl>() {
+		Ok(Decl::Import(decl)) => decl,
+		Ok(other) => panic!("Expected Decl::Import(...), received: {other:#?}"),
+		Err(other) => panic!("{other}"),
+	};
+
+	let expected = [
+		ImportedSymbol {
+			qualified_path: "lorem::ipsum::Dolor".into(),
+			local_binding: Token::Module(literal_substr!("Dolor"), span![2:9...2:14]),
+		},
+		ImportedSymbol {
+			qualified_path: "lorem::ipsum::SitAmet".into(),
+			local_binding: Token::Module(literal_substr!("SitAmet"), span![2:16...2:23]),
+		},
+		ImportedSymbol {
+			qualified_path: "lorem::foo::bar::baz".into(),
+			local_binding: Token::Module(literal_substr!("foo_bar_baz"), span![3:18...3:29]),
+		},
+		ImportedSymbol {
+			qualified_path: "lorem::foobar".into(),
+			local_binding: Token::Module(literal_substr!("foobar"), span![4:1...4:7]),
+		},
+		ImportedSymbol {
+			qualified_path: "lorem::foobar::bazbar".into(),
+			local_binding: Token::Module(literal_substr!("bazbar"), span![5:9...5:15]),
+		},
+	]
+	.into_iter()
+	.collect::<HashSet<ImportedSymbol>>();
+
+	let imported_symbols = decl.build_imported_symbols();
+	assert_eq!(expected.len(), imported_symbols.len());
+
+	for symbol in imported_symbols.iter() {
+		assert!(expected.contains(symbol));
+	}
 }
