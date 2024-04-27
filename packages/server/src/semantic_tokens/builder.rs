@@ -198,7 +198,13 @@ impl Visitor for SemanticTokensBuilder {
 					let sem_tok = match name {
 						Token::Type(_, _) => Some((TokenType::Type, TokenMod::BUILTIN)),
 						Token::Attribute(_, _) => Some((TokenType::Macro, TokenMod::NONE)),
-						Token::Function(_, _) => Some((TokenType::Function, TokenMod::BUILTIN)),
+						Token::Function(_, _) => {
+							if self.scopes.find_decl(name).is_some() {
+								Some((TokenType::Function, TokenMod::NONE))
+							} else {
+								Some((TokenType::Function, TokenMod::BUILTIN))
+							}
+						}
 						Token::Field(_, _) => Some((TokenType::Property, TokenMod::NONE)),
 						_ => None,
 					};
