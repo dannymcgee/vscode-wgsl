@@ -13,7 +13,10 @@ use crate::{common::AttributeList, ParseStream, Token, TokenKind};
 pub use self::{
 	alias::TypeAliasDecl,
 	func::{FunctionDecl, ParamDecl},
-	import::{ImportDecl, ImportPath, ImportPathBlock, ImportPathDecl, NamespacedImportPath},
+	import::{
+		ImportDecl, ImportPath, ImportPathBlock, ImportPathDecl, ImportPathLeaf,
+		NamespacedImportPath,
+	},
 	struc::{FieldDecl, StructBody, StructDecl},
 	var::VarDecl,
 };

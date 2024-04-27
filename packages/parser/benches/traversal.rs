@@ -137,6 +137,27 @@ impl Visitor for NodeCountVisitor {
 		Continue
 	}
 
+	fn visit_import_path_decl(&mut self, decl: &ImportPathDecl) -> FlowControl {
+		criterion::black_box(decl);
+		self.count += 1;
+
+		Continue
+	}
+
+	fn visit_import_decl(&mut self, decl: &ImportDecl) -> FlowControl {
+		criterion::black_box(decl);
+		self.count += 1;
+
+		Continue
+	}
+
+	fn visit_import_path(&mut self, path: &ImportPath) -> FlowControl {
+		criterion::black_box(path);
+		self.count += 1;
+
+		Continue
+	}
+
 	fn visit_extension_decl(&mut self, decl: &legacy::ExtensionDecl) {
 		criterion::black_box(decl);
 		self.count += 1;
