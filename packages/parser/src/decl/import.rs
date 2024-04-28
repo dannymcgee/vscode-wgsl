@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use gramatika::{ArcStr, Parse, ParseStreamer, Span, Spanned, SpannedError, Substr, Token as _};
+use gramatika::{Parse, ParseStreamer, Span, Spanned, SpannedError, Substr, Token as _};
 
 use crate::{
 	token::{brace, directive, ident, punct, Token, TokenKind},
 	traversal::{FlowControl, Visitor, Walk},
-	ParseStream,
+	utils, ParseStream,
 };
 
 /// `#define_import_path my::shader::module`
@@ -100,7 +100,7 @@ impl ImportPathDecl {
 						(result, _) = namespace.as_inner();
 					} else {
 						let (next, _) = namespace.as_inner();
-						result = join_substrs_unchecked(&result, &next);
+						result = utils::join_substrs_unchecked(&result, &next);
 					}
 
 					import_path = path.as_ref();
@@ -110,7 +110,7 @@ impl ImportPathDecl {
 						(result, _) = name.as_inner();
 					} else {
 						let (next, _) = name.as_inner();
-						result = join_substrs_unchecked(&result, &next);
+						result = utils::join_substrs_unchecked(&result, &next);
 					}
 
 					break;
@@ -121,22 +121,6 @@ impl ImportPathDecl {
 
 		Token::Path(result, self.path.span())
 	}
-}
-
-/// # Panics
-///
-/// Panics if either of the following are true:
-///
-/// - `start` and `end` point to different `ArcStr` allocations
-/// - `end.range().end` is less than or equal to `start.range().start`
-fn join_substrs_unchecked(start: &Substr, end: &Substr) -> Substr {
-	assert!(ArcStr::ptr_eq(start.parent(), end.parent()));
-	assert!(end.range().end > start.range().start);
-
-	let source = start.parent().clone();
-	let range = start.range().start..end.range().end;
-
-	unsafe { Substr::from_parts_unchecked(source, range) }
 }
 
 impl Parse for ImportPathDecl {

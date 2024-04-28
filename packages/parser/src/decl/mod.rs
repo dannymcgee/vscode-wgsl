@@ -53,7 +53,7 @@ impl Decl {
 			Decl::Param(decl) => &decl.name,
 			Decl::Extension(decl) => &decl.name,
 			Decl::ImportPath(decl) => decl.name(),
-			Decl::Import(_) => &ERR_TOKEN, // TODO
+			Decl::Import(_) => &ERR_TOKEN,
 			Decl::Module(decl) => &decl.name,
 			Decl::Error(_) => &ERR_TOKEN,
 		}
