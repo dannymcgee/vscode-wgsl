@@ -8,13 +8,21 @@ use crate::{
 	utils, ParseStream,
 };
 
-/// `#define_import_path my::shader::module`
+/// Represents a `#define_import_path` statement like the ones supported by
+/// [`naga_oil`](https://github.com/bevyengine/naga_oil):
+///
+/// ```wgsl
+/// #define_import_path my::shader::module
+/// ```
 #[derive(Clone, DebugLisp)]
 pub struct ImportPathDecl {
 	pub keyword: Token,
 	pub path: ImportPath,
 }
 
+/// Represents an `#import` statement like the ones supported by
+/// [`naga_oil`](https://github.com/bevyengine/naga_oil):
+///
 /// ```wgsl
 /// #import my::shader::{
 ///     module_a,
@@ -56,6 +64,13 @@ pub struct ImportPathLeaf {
 }
 
 impl ImportPathDecl {
+	/// Returns the token at the leaf node of this declaration.
+	///
+	/// I.e., for the following import path declaration:
+	/// ```wgsl
+	/// #define_import_path foo::bar::baz
+	/// ```
+	/// This function will return the `bar` token at the end of the line.
 	pub fn name(&self) -> &Token {
 		let mut import_path = &self.path;
 		loop {
@@ -73,6 +88,14 @@ impl ImportPathDecl {
 		}
 	}
 
+	/// Returns the fully-qualified path defined by this declaration as an array
+	/// of tokens.
+	///
+	/// I.e., for the following import path declaration:
+	/// ```wgsl
+	/// #define_import_path foo::bar::baz
+	/// ```
+	/// This function will return the tokens `[foo, bar, baz]`.
 	pub fn qualified_path(&self) -> Arc<[Token]> {
 		let mut result = vec![];
 		let mut import_path = &self.path;
@@ -91,6 +114,19 @@ impl ImportPathDecl {
 		}
 	}
 
+	/// Returns an ad-hoc `Token::Path` that represents a combination of the
+	/// tokens that make up the path defined by this declaration.
+	///
+	/// I.e., for the following import path declaration:
+	/// ```wgsl
+	/// #define_import_path foo::bar::baz
+	/// ```
+	/// This function will return a `Token::Path("foo::bar::baz", (1:21..1:34))`.
+	///
+	/// The token returned by this function is _created by this function_ by
+	/// "joining" the tokens actually contained in the [`ImportPath`] into a
+	/// single token. This is in contrast to [`qualified_path`](Self::qualified_path),
+	/// which returns the actual sequence of tokens contained in the [`ImportPath`].
 	pub fn qualified_name(&self) -> Token {
 		let mut result = Substr::new();
 		let mut import_path = &self.path;
