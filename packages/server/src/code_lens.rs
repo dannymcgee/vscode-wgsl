@@ -9,10 +9,10 @@ use lsp_server::{Message, Response};
 use lsp_types::{
 	CodeLens, Command, Position, ReferenceContext, ReferenceParams, TextDocumentPositionParams,
 };
-use parser::{utils::ToRange, Spanned};
+use parser::{decl::Decl, utils::ToRange, Spanned};
 
 use crate::{
-	documents::{DocumentsMap, WgslAst, WgslScopes, WgslTokens},
+	documents::{DocumentsMap, ImportedSymbols, ModulePathsMap, WgslAst, WgslScopes, WgslTokens},
 	ipc::{
 		request::{self, Request},
 		Ipc,
@@ -31,20 +31,29 @@ impl Plugin for CodeLensPlugin {
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
+	r_module_paths: Res<ModulePathsMap>,
 	mut er_requests: EventReader<request::CodeLens>,
-	q_docs: Query<(&WgslAst, &WgslScopes, &WgslTokens)>,
+	q_docs: Query<(&WgslAst, &WgslScopes)>,
+	q_tokens: Query<&WgslTokens>,
+	q_imports: Query<&ImportedSymbols>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document.uri;
 		let Some(&entity) = r_docs.get(uri) else {
 			bail!("Failed to find document entity for URI: {uri}");
 		};
-		let (ast, _, _) = q_docs.get(entity)?;
+		let (ast, _) = q_docs.get(entity)?;
 
 		let lenses = ast
 			.inner
 			.iter()
 			.filter_map(|decl| -> Option<CodeLens> {
+				// TODO: It could actually be useful to collect references to the
+				//       import paths defined by `#define_import_path`
+				if matches!(decl, Decl::Import(_) | Decl::ImportPath(_) | Decl::Error(_)) {
+					return None;
+				}
+
 				if let Some(attributes) = decl.attributes() {
 					if attributes.attributes.iter().any(|attr| {
 						matches!(
@@ -62,7 +71,16 @@ fn handle_requests(
 					character: ident_span.start.character as u32,
 				};
 				const INCLUDE_DECLARATION: bool = false;
-				let refs = references::find_all(uri, &r_docs, &q_docs, pos, INCLUDE_DECLARATION)?;
+				let refs = references::find_all(
+					uri,
+					&r_docs,
+					&r_module_paths,
+					&q_docs,
+					&q_tokens,
+					&q_imports,
+					pos,
+					INCLUDE_DECLARATION,
+				)?;
 
 				let title = if refs.len() == 1 {
 					"1 Reference".to_string()

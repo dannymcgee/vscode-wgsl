@@ -9,7 +9,7 @@ use lsp_types::{GotoDefinitionResponse, Location};
 use parser::{utils::ToRange, Spanned};
 
 use crate::{
-	documents::{DocumentsMap, WgslAst, WgslScopes, WgslTokens},
+	documents::{DocumentsMap, ImportedSymbols, ModulePathsMap, WgslAst, WgslScopes, WgslTokens},
 	ipc::{
 		request::{self, Request},
 		Ipc,
@@ -28,8 +28,11 @@ impl Plugin for GotoDefinitionPlugin {
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
+	r_module_paths: Res<ModulePathsMap>,
 	mut er_requests: EventReader<request::GotoDefinition>,
-	q_docs: Query<(&WgslAst, &WgslTokens, &WgslScopes)>,
+	q_docs: Query<(&WgslAst, &WgslScopes)>,
+	q_tokens: Query<&WgslTokens>,
+	q_imports: Query<&ImportedSymbols>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document_position_params.text_document.uri;
@@ -38,7 +41,7 @@ fn handle_requests(
 		let Some(&entity) = r_docs.get(uri) else {
 			bail!("Failed to find document entity for URI: {uri}");
 		};
-		let (ast, tokens, scopes) = q_docs.get(entity)?;
+		let tokens = q_tokens.get(entity)?;
 
 		let response = tokens
 			.iter()
@@ -46,7 +49,17 @@ fn handle_requests(
 				let range = token.span().to_range();
 				position >= range.start && position <= range.end
 			})
-			.and_then(|needle| utils::find_decl(needle.clone(), ast, scopes))
+			.and_then(|needle| {
+				utils::find_decl(
+					needle,
+					uri,
+					&r_docs,
+					&r_module_paths,
+					&q_docs,
+					&q_imports,
+					false,
+				)
+			})
 			.map(|found| {
 				GotoDefinitionResponse::Scalar(Location {
 					uri: uri.clone(),

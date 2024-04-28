@@ -77,7 +77,7 @@ impl<'a> IntoDiagnostics<'a> for WithSpan<NagaValidationError> {
 						&& token.lexeme() == func_name
 				});
 				let func_decl = func_ident
-					.and_then(|token| scopes.find_decl(token))
+					.and_then(|token| scopes.find_decl(token, true, false))
 					.and_then(|decl| {
 						let Decl::Function(func_decl) = decl.as_ref() else {
 							return None;

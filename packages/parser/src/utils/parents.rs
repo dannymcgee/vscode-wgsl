@@ -41,7 +41,9 @@ impl ParentFinder {
 
 impl Visitor for ParentFinder {
 	fn visit_decl(&mut self, decl: &Decl) -> FlowControl {
-		if decl.span().contains(self.target) {
+		let span = decl.span();
+
+		if span != self.target && span.contains(self.target) {
 			self.parents.push(SyntaxNode::Decl(decl.clone()));
 
 			FlowControl::Continue
@@ -51,7 +53,9 @@ impl Visitor for ParentFinder {
 	}
 
 	fn visit_stmt(&mut self, stmt: &Stmt) -> FlowControl {
-		if stmt.span().contains(self.target) {
+		let span = stmt.span();
+
+		if span != self.target && span.contains(self.target) {
 			self.parents.push(SyntaxNode::Stmt(stmt.clone()));
 
 			FlowControl::Continue
@@ -61,7 +65,9 @@ impl Visitor for ParentFinder {
 	}
 
 	fn visit_expr(&mut self, expr: &Expr) -> FlowControl {
-		if expr.span().contains(self.target) {
+		let span = expr.span();
+
+		if span != self.target && span.contains(self.target) {
 			self.parents.push(SyntaxNode::Expr(expr.clone()));
 
 			FlowControl::Continue

@@ -174,24 +174,23 @@ impl Visitor for SemanticTokensBuilder {
 			}
 			IdentExpr::Leaf(name) => {
 				if name.kind() == TokenKind::Ident {
-					let sem_tok =
-						self.scopes
-							.find_decl(name)
-							.and_then(|decl| match decl.as_ref() {
-								Decl::Struct(_) => Some((TokenType::Struct, TokenMod::NONE)),
-								Decl::TypeAlias(_) => Some((TokenType::Type, TokenMod::NONE)),
-								Decl::Function(_) => Some((TokenType::Function, TokenMod::NONE)),
-								Decl::Var(_) => Some((TokenType::Variable, TokenMod::NONE)),
-								Decl::Const(_) => Some((TokenType::Variable, TokenMod::READONLY)),
-								Decl::Param(_) => Some((TokenType::Parameter, TokenMod::NONE)),
-								Decl::Extension(_) => Some((TokenType::Namespace, TokenMod::NONE)),
-								Decl::ImportPath(_) => None,
-								Decl::Import(_) => None, // TODO
-								Decl::Module(_) => Some((TokenType::Namespace, TokenMod::NONE)),
-								Decl::Error(_) => None,
-								// Field declarations are not directly represented in the scope tree
-								Decl::Field(_) => unreachable!(),
-							});
+					let sem_tok = self.scopes.find_decl(name, true, false).and_then(|decl| {
+						match decl.as_ref() {
+							Decl::Struct(_) => Some((TokenType::Struct, TokenMod::NONE)),
+							Decl::TypeAlias(_) => Some((TokenType::Type, TokenMod::NONE)),
+							Decl::Function(_) => Some((TokenType::Function, TokenMod::NONE)),
+							Decl::Var(_) => Some((TokenType::Variable, TokenMod::NONE)),
+							Decl::Const(_) => Some((TokenType::Variable, TokenMod::READONLY)),
+							Decl::Param(_) => Some((TokenType::Parameter, TokenMod::NONE)),
+							Decl::Extension(_) => Some((TokenType::Namespace, TokenMod::NONE)),
+							Decl::ImportPath(_) => None,
+							Decl::Import(_) => None, // TODO
+							Decl::Module(_) => Some((TokenType::Namespace, TokenMod::NONE)),
+							Decl::Error(_) => None,
+							// Field declarations are not directly represented in the scope tree
+							Decl::Field(_) => unreachable!(),
+						}
+					});
 
 					if let Some((ttype, tmod)) = sem_tok {
 						self.result.insert(name.clone(), (ttype, tmod));
@@ -201,7 +200,7 @@ impl Visitor for SemanticTokensBuilder {
 						Token::Type(_, _) => Some((TokenType::Type, TokenMod::BUILTIN)),
 						Token::Attribute(_, _) => Some((TokenType::Macro, TokenMod::NONE)),
 						Token::Function(_, _) => {
-							if self.scopes.find_decl(name).is_some() {
+							if self.scopes.find_decl(name, true, false).is_some() {
 								Some((TokenType::Function, TokenMod::NONE))
 							} else {
 								Some((TokenType::Function, TokenMod::BUILTIN))
