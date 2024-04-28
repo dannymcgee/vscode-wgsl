@@ -1,7 +1,7 @@
-use std::sync::Arc;
+use std::{path::Path, sync::Arc};
 
-use anyhow::bail;
-use bevy_app::{App, Plugin, Update};
+use anyhow::{anyhow, bail};
+use bevy_app::{App, Plugin, Startup, Update};
 use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::{
 	bundle::Bundle,
@@ -12,7 +12,8 @@ use bevy_ecs::{
 };
 use bevy_utils::HashMap;
 use gramatika::{ArcStr, ParseStream, ParseStreamer, Substr};
-use lsp_types::Url;
+use lsp_server::{Message, Notification};
+use lsp_types::{notification::Notification as _, Url};
 use parser::{
 	decl::{Decl, ImportPathDecl},
 	scopes::Scope,
@@ -20,7 +21,12 @@ use parser::{
 };
 use ropey::Rope;
 
-use crate::{ipc::notify, utils};
+use crate::{
+	ipc::{notify, Ipc},
+	lsp_extensions::{UnreadDependency, UnreadDependencyParams},
+	utils,
+	workspace::Workspace,
+};
 
 pub struct DocumentsPlugin;
 
@@ -28,6 +34,8 @@ impl Plugin for DocumentsPlugin {
 	fn build(&self, app: &mut App) {
 		app.insert_resource(DocumentsMap::default())
 			.insert_resource(ModulePathsMap::default());
+
+		app.add_systems(Startup, request_all_docs_in_workspace.map(utils::log_error));
 
 		app.add_systems(
 			Update,
@@ -37,6 +45,74 @@ impl Plugin for DocumentsPlugin {
 			),
 		);
 	}
+}
+
+fn request_all_docs_in_workspace(
+	r_workspace: Res<Workspace>,
+	r_ipc: Res<Ipc>,
+) -> anyhow::Result<()> {
+	match &*r_workspace {
+		Workspace::Folders(folders) => {
+			for folder in folders.iter() {
+				if folder.uri.scheme() == "file" {
+					let path = folder.uri.to_file_path().map_err(|_| {
+						anyhow!("Failed to create URI from file path '{:?}'", folder.uri)
+					})?;
+
+					request_docs_in_folder(&r_ipc, path)?;
+				}
+			}
+		}
+		Workspace::RootUri(uri) => {
+			if uri.scheme() == "file" {
+				let path = uri
+					.to_file_path()
+					.map_err(|_| anyhow!("Failed to create URI from file path '{:?}'", uri))?;
+
+				request_docs_in_folder(&r_ipc, path)?;
+			}
+		}
+		Workspace::RootPath(path) => {
+			request_docs_in_folder(&r_ipc, path)?;
+		}
+	}
+
+	Ok(())
+}
+
+fn request_docs_in_folder<P: AsRef<Path>>(ipc: &Ipc, path: P) -> anyhow::Result<()> {
+	for entry in path.as_ref().read_dir()? {
+		let entry = entry?;
+		let meta = entry.metadata()?;
+
+		if meta.is_file() {
+			let path = entry.path();
+			let Some(ext) = path.extension() else {
+				continue;
+			};
+			let Some(ext) = ext.to_str() else {
+				continue;
+			};
+
+			if ext == "wgsl" {
+				let uri = Url::from_file_path(&path)
+					.map_err(|_| anyhow!("Failed to create URI from file path '{path:?}'"))?;
+
+				ipc.send(Message::Notification(Notification {
+					method: UnreadDependency::METHOD.into(),
+					params: serde_json::to_value(UnreadDependencyParams {
+						dependency: uri.clone(),
+						// FIXME: This is silly and unnecessary -- this field not used for anything
+						dependant: uri,
+					})?,
+				}))?;
+			}
+		} else if meta.is_dir() {
+			request_docs_in_folder(ipc, entry.path())?;
+		}
+	}
+
+	Ok(())
 }
 
 fn parse_documents(
