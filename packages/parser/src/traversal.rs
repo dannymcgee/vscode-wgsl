@@ -3,8 +3,9 @@ use gramatika::{SpannedError, Token as _};
 use crate::{
 	common::{AttributeList, TypeDecl},
 	decl::{
-		Decl, ExtensionDecl, FieldDecl, FunctionDecl, ModuleDecl, ParamDecl, StructDecl,
-		TypeAliasDecl, VarDecl,
+		legacy::{ExtensionDecl, ModuleDecl},
+		Decl, FieldDecl, FunctionDecl, ImportDecl, ImportPath, ImportPathBlock, ImportPathDecl,
+		NamespacedImportPath, ParamDecl, StructDecl, TypeAliasDecl, VarDecl,
 	},
 	expr::{
 		BinaryExpr, BitcastExpr, Expr, FnCallExpr, GroupExpr, IdentExpr, PostfixExpr, PrimaryExpr,
@@ -39,6 +40,9 @@ pub trait Visitor {
 	#[must_use] fn visit_field_decl(&mut self, decl: &FieldDecl) -> FlowControl { FlowControl::Continue }
 	#[must_use] fn visit_func_decl(&mut self, decl: &FunctionDecl) -> FlowControl { FlowControl::Continue }
 	#[must_use] fn visit_param_decl(&mut self, decl: &ParamDecl) -> FlowControl { FlowControl::Continue }
+	#[must_use] fn visit_import_path_decl(&mut self, decl: &ImportPathDecl) -> FlowControl { FlowControl::Continue }
+	#[must_use] fn visit_import_decl(&mut self, decl: &ImportDecl) -> FlowControl { FlowControl::Continue }
+	#[must_use] fn visit_import_path(&mut self, path: &ImportPath) -> FlowControl { FlowControl::Continue }
 	fn visit_extension_decl(&mut self, decl: &ExtensionDecl) {}
 	fn visit_module_decl(&mut self, decl: &ModuleDecl) {}
 
@@ -95,6 +99,8 @@ impl Walk for Decl {
 				Function(decl) => decl.walk(visitor),
 				Param(decl) => decl.walk(visitor),
 				Extension(decl) => decl.walk(visitor),
+				ImportPath(decl) => decl.walk(visitor),
+				Import(decl) => decl.walk(visitor),
 				Module(decl) => decl.walk(visitor),
 				Error(err) => visitor.visit_error(err),
 			}
@@ -173,6 +179,40 @@ impl Walk for ParamDecl {
 impl Walk for ExtensionDecl {
 	fn walk(&self, visitor: &mut dyn Visitor) {
 		visitor.visit_extension_decl(self);
+	}
+}
+
+impl Walk for ImportPathDecl {
+	fn walk(&self, visitor: &mut dyn Visitor) {
+		if visitor.visit_import_path_decl(self) == FlowControl::Continue {
+			self.path.walk(visitor);
+		}
+	}
+}
+
+impl Walk for ImportDecl {
+	fn walk(&self, visitor: &mut dyn Visitor) {
+		if visitor.visit_import_decl(self) == FlowControl::Continue {
+			self.path.walk(visitor);
+		}
+	}
+}
+
+impl Walk for ImportPath {
+	fn walk(&self, visitor: &mut dyn Visitor) {
+		if visitor.visit_import_path(self) == FlowControl::Continue {
+			match self {
+				ImportPath::Namespaced(NamespacedImportPath { path, .. }) => {
+					path.walk(visitor);
+				}
+				ImportPath::Block(ImportPathBlock { paths, .. }) => {
+					for path in paths.iter() {
+						path.walk(visitor);
+					}
+				}
+				ImportPath::Leaf(_) => {}
+			}
+		}
 	}
 }
 

@@ -2,7 +2,7 @@ use crate::{decl::Decl, expr::Expr, stmt::Stmt};
 
 mod parents;
 
-use gramatika::{Span, Spanned};
+use gramatika::{ArcStr, Span, Spanned, Substr};
 use lsp_types::{Position, Range};
 pub use parents::{find_parent, find_parents};
 
@@ -40,4 +40,20 @@ impl ToRange for Span {
 			},
 		}
 	}
+}
+
+/// # Panics
+///
+/// Panics if either of the following are true:
+///
+/// - `start` and `end` point to different `ArcStr` allocations
+/// - `end.range().end` is less than or equal to `start.range().start`
+pub(crate) fn join_substrs_unchecked(start: &Substr, end: &Substr) -> Substr {
+	assert!(ArcStr::ptr_eq(start.parent(), end.parent()));
+	assert!(end.range().end > start.range().start);
+
+	let source = start.parent().clone();
+	let range = start.range().start..end.range().end;
+
+	unsafe { Substr::from_parts_unchecked(source, range) }
 }

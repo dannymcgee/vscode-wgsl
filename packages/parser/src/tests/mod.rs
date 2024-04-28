@@ -38,3 +38,42 @@ fn diff(a: &str, b: &str) -> String {
 			accum
 		})
 }
+
+fn assert_matches<P>(source: &str, expected: &str)
+where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
+	let result = match ParseStream::from(source).parse::<P>() {
+		Ok(node) => format!("{node:#?}"),
+		Err(err) => {
+			panic!("{err}");
+		}
+	};
+	let expected = expected.trim().replace('\t', "  ");
+
+	assert_eq!(result, expected, "\n{}", diff(&result, &expected));
+}
+
+fn expect_error<P>(source: &str, expected: &str)
+where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
+	let result = match ParseStream::from(source).parse::<P>() {
+		Ok(node) => format!("{node:#?}"),
+		Err(err) => format!("{err}"),
+	};
+	let result = result.trim();
+	let expected = expected.trim();
+
+	assert_eq!(result, expected, "\n{}", diff(result, expected));
+}
+
+macro_rules! token {
+	($Variant:ident $lexeme:literal $($span:tt)+) => {
+		$crate::token::Token::$Variant(
+			::gramatika::literal_substr!($lexeme),
+			token!($($span)+),
+		)
+	};
+	(($start_line:literal : $start_char:literal .. $end_line:literal : $end_char:literal)) => {
+		::gramatika::Span::new(($start_line-1, $start_char-1), ($end_line-1, $end_char-1))
+	};
+}
+
+use token;

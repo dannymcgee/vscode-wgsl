@@ -3,7 +3,8 @@ use std::fmt;
 use itertools::Itertools;
 
 use crate::decl::{
-	Decl, ExtensionDecl, FieldDecl, FunctionDecl, ModuleDecl, ParamDecl, StructBody, StructDecl,
+	legacy::{ExtensionDecl, ModuleDecl},
+	Decl, FieldDecl, FunctionDecl, ImportPathDecl, ParamDecl, StructBody, StructDecl,
 	TypeAliasDecl, VarDecl,
 };
 
@@ -23,6 +24,13 @@ impl Tooltip for Decl {
 			Function(inner) => Tooltip::fmt(inner, f),
 			Param(inner) => Tooltip::fmt(inner, f),
 			Extension(inner) => Tooltip::fmt(inner, f),
+			ImportPath(inner) => Tooltip::fmt(inner, f),
+			Import(_) => {
+				eprintln!(
+					"WARNING: Tooltip-formatting `#import` declarations is not currently supported"
+				);
+				Ok(())
+			}
 			Module(inner) => Tooltip::fmt(inner, f),
 			Error(err) => fmt::Display::fmt(err, f),
 		}
@@ -133,6 +141,12 @@ impl Tooltip for ParamDecl {
 impl Tooltip for ExtensionDecl {
 	fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
 		write!(f, "TODO")
+	}
+}
+
+impl Tooltip for ImportPathDecl {
+	fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+		write!(f, "{} {}", self.keyword, self.qualified_name())
 	}
 }
 
