@@ -11,7 +11,7 @@ use lsp_types::{Hover, HoverContents, MarkedString};
 use parser::{decl::Decl, utils::ToRange, Spanned};
 
 use crate::{
-	documents::{DocumentsMap, WgslAst, WgslScopes, WgslTokens},
+	documents::{DocumentsMap, ImportedSymbols, ModulePathsMap, WgslAst, WgslScopes, WgslTokens},
 	ipc::{
 		request::{self, Request},
 		Ipc,
@@ -30,8 +30,11 @@ impl Plugin for HoverPlugin {
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
+	r_module_paths: Res<ModulePathsMap>,
 	mut er_requests: EventReader<request::Hover>,
-	q_docs: Query<(&WgslAst, &WgslTokens, &WgslScopes)>,
+	q_docs: Query<(&WgslAst, &WgslScopes)>,
+	q_tokens: Query<&WgslTokens>,
+	q_imports: Query<&ImportedSymbols>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document_position_params.text_document.uri;
@@ -40,7 +43,7 @@ fn handle_requests(
 		let Some(&entity) = r_docs.get(uri) else {
 			bail!("Failed to find document entity for URI: {uri}");
 		};
-		let (ast, tokens, scopes) = q_docs.get(entity)?;
+		let tokens = q_tokens.get(entity)?;
 		let result = tokens
 			.iter()
 			.find(|token| {
@@ -49,7 +52,17 @@ fn handle_requests(
 			})
 			.cloned()
 			.and_then(|needle| {
-				utils::find_decl(needle.clone(), ast, scopes).map(|found| (needle, found))
+				eprintln!("hover {needle:?}");
+				utils::find_decl(
+					&needle,
+					uri,
+					&r_docs,
+					&r_module_paths,
+					&q_docs,
+					&q_imports,
+					true,
+				)
+				.map(|found| (needle, found))
 			});
 
 		let message = match result {

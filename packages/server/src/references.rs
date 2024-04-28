@@ -10,7 +10,7 @@ use lsp_types::{Location, Position, Url};
 use parser::{utils::ToRange, Spanned};
 
 use crate::{
-	documents::{DocumentsMap, WgslAst, WgslScopes, WgslTokens},
+	documents::{DocumentsMap, ImportedSymbols, ModulePathsMap, WgslAst, WgslScopes, WgslTokens},
 	ipc::{
 		request::{self, Request},
 		Ipc,
@@ -29,15 +29,28 @@ impl Plugin for ReferencesPlugin {
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
+	r_module_paths: Res<ModulePathsMap>,
 	mut er_requests: EventReader<request::References>,
-	q_docs: Query<(&WgslAst, &WgslScopes, &WgslTokens)>,
+	q_docs: Query<(&WgslAst, &WgslScopes)>,
+	q_tokens: Query<&WgslTokens>,
+	q_imports: Query<&ImportedSymbols>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document_position.text_document.uri;
 		let pos = request.text_document_position.position;
 		let include_decl = request.context.include_declaration;
 
-		let result = find_all(uri, &r_docs, &q_docs, pos, include_decl).unwrap_or_default();
+		let result = find_all(
+			uri,
+			&r_docs,
+			&r_module_paths,
+			&q_docs,
+			&q_tokens,
+			&q_imports,
+			pos,
+			include_decl,
+		)
+		.unwrap_or_default();
 		let result = Some(serde_json::to_value(result)?);
 
 		r_ipc.send(Message::Response(Response {
@@ -50,22 +63,27 @@ fn handle_requests(
 	Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn find_all(
 	uri: &Url,
 	docs: &DocumentsMap,
-	query: &Query<(&WgslAst, &WgslScopes, &WgslTokens)>,
+	module_paths: &ModulePathsMap,
+	q_docs: &Query<(&WgslAst, &WgslScopes)>,
+	q_tokens: &Query<&WgslTokens>,
+	q_imports: &Query<&ImportedSymbols>,
 	position: Position,
 	include_declaration: bool,
 ) -> Option<Vec<Location>> {
 	let entity = *docs.get(uri)?;
-	let (ast, scopes, tokens) = query.get(entity).ok()?;
+	let tokens = q_tokens.get(entity).ok()?;
+	let (_, scopes) = q_docs.get(entity).ok()?;
 
 	let needle = tokens.iter().find(|token| {
 		let range = token.span().to_range();
 		position >= range.start && position <= range.end
 	})?;
 
-	let found = utils::find_decl(needle.clone(), ast, scopes)?;
+	let found = utils::find_decl(needle, uri, docs, module_paths, q_docs, q_imports, false)?;
 	let needle_decl = found.decl;
 
 	// TODO: External references
@@ -85,16 +103,29 @@ pub fn find_all(
 				};
 			}
 
-			if token.lexeme() == needle.lexeme()
-				&& scope.span().contains(token.span())
-				&& match utils::find_decl(token.clone(), ast, scopes) {
+			let matches_needle = token.lexeme() == needle.lexeme();
+			let decl_in_scope = scope.span().contains(token.span());
+
+			if matches_needle && decl_in_scope {
+				let is_reference = match utils::find_decl(
+					token,
+					uri,
+					docs,
+					module_paths,
+					q_docs,
+					q_imports,
+					false,
+				) {
 					Some(found) => found.decl.span() == needle_decl.span(),
 					None => false,
-				} {
-				return Some(Location {
-					uri: uri.clone(),
-					range: token.span().to_range(),
-				});
+				};
+
+				if is_reference {
+					return Some(Location {
+						uri: uri.clone(),
+						range: token.span().to_range(),
+					});
+				}
 			}
 
 			None

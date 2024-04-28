@@ -11,15 +11,12 @@
 //!    following an `if` statement's condition expression) spawn a new child scope from
 //!    the end of the opening brace to the start of the closing brace
 //!
-//! There are a few special cases to be aware of:
+//! There are a couple special cases to be aware of:
 //!
 //!  * Parameter bindings are valid within their function body, but don't spawn new scopes
 //!    of their own
 //!  * Bindings declared in the initializer of a `for` statement are valid within the
 //!    statement's body, and within the condition and increment expressions
-//!  * Struct fields can only be accessed through a `dot` postfix attached to an
-//!    identifier that binds to an instance of the struct, so their declarations are not
-//!    directly represented in the scopes tree
 //!
 //! Once the `Scopes` object has been constructed, the declaration for any given
 //! identifier binding can be found by querying the `Scopes` instance for the identifier's
@@ -57,11 +54,13 @@ impl Spanned for Scope {
 }
 
 trait PrintKeys {
-	fn print_keys(&self) -> Result<String, fmt::Error>;
+	fn print_keys(&self, indent: usize) -> Result<String, fmt::Error>;
 }
 
 impl PrintKeys for Bindings {
-	fn print_keys(&self) -> Result<String, fmt::Error> {
+	fn print_keys(&self, indent: usize) -> Result<String, fmt::Error> {
+		let spacing = "  ".repeat(indent);
+
 		let mut out = String::new();
 		let f = &mut out;
 
@@ -70,6 +69,13 @@ impl PrintKeys for Bindings {
 		}
 		out.pop();
 		out.pop();
+
+		if out.is_empty() {
+			return Ok(out);
+		}
+
+		out = out.replace(", ", &format!("\n  {spacing}"));
+		out = std::format!("\n  {spacing}{out}");
 
 		Ok(out)
 	}
@@ -113,20 +119,35 @@ impl Scope {
 		self.parent.as_ref().and_then(|env| env.upgrade())
 	}
 
-	pub fn find_decl(&self, token: &Token) -> Option<Arc<Decl>> {
+	pub fn find_decl(
+		&self,
+		token: &Token,
+		check_span: bool,
+		debug: bool, // TODO
+	) -> Option<Arc<Decl>> {
 		let (lexeme, span) = token.as_inner();
 		let kind = token.kind();
 
-		if !self.span.contains(span) {
+		if check_span && !self.span.contains(span) {
 			None
-		} else if self.bindings.read().contains_key(&(lexeme.clone(), kind)) {
-			self.bindings.read().get(&(lexeme, kind)).cloned()
 		} else {
-			self.children
-				.read()
-				.iter()
-				.find_map(|env| env.find_decl(token))
-				.clone()
+			if debug {
+				eprintln!(
+					"Looking for `{lexeme}` ({kind:?}) ({span:?}) in scope:\n  ({:?}){}",
+					self.span(),
+					self.bindings.read().print_keys(1).unwrap(),
+				);
+			}
+
+			if self.bindings.read().contains_key(&(lexeme.clone(), kind)) {
+				self.bindings.read().get(&(lexeme, kind)).cloned()
+			} else {
+				self.children
+					.read()
+					.iter()
+					.find_map(|env| env.find_decl(token, check_span, debug))
+					.clone()
+			}
 		}
 	}
 
@@ -184,14 +205,13 @@ impl Scope {
 
 	fn print(&self, indent: usize) -> Result<String, fmt::Error> {
 		let mut out = String::new();
-		let spacing = "   ".repeat(indent);
+		let spacing = "  ".repeat(indent);
 
 		writeln!(
 			&mut out,
-			"{}({:?}) {}",
-			spacing,
+			"{spacing}({:?}) {}",
 			self.span,
-			self.bindings.read().print_keys()?
+			self.bindings.read().print_keys(indent)?
 		)?;
 
 		for child in self.children.read().iter() {
