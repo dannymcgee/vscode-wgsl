@@ -63,3 +63,17 @@ where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
 
 	assert_eq!(result, expected, "\n{}", diff(result, expected));
 }
+
+macro_rules! token {
+	($Variant:ident $lexeme:literal $($span:tt)+) => {
+		$crate::token::Token::$Variant(
+			::gramatika::literal_substr!($lexeme),
+			token!($($span)+),
+		)
+	};
+	(($start_line:literal : $start_char:literal .. $end_line:literal : $end_char:literal)) => {
+		::gramatika::Span::new(($start_line-1, $start_char-1), ($end_line-1, $end_char-1))
+	};
+}
+
+use token;

@@ -1,11 +1,10 @@
-use std::collections::HashSet;
+use std::sync::Arc;
 
-use gramatika::{span, ParseStream, ParseStreamer};
+use gramatika::{ParseStream, ParseStreamer};
 
-use crate::{
-	decl::{import::ImportedSymbol, Decl, FunctionDecl, StructDecl, TypeAliasDecl, VarDecl},
-	Token,
-};
+use super::token;
+
+use crate::decl::{import::ImportedSymbol, Decl, FunctionDecl, StructDecl, TypeAliasDecl, VarDecl};
 
 #[test]
 fn var_decl() {
@@ -154,22 +153,55 @@ ERROR: Path blocks are not valid in `#define_import_path`
   |                               ^----
 		"#,
 	);
+}
 
+#[test]
+fn import_path_decl_names() {
 	let decl = match ParseStream::from("#define_import_path foo::bar::baz").parse::<Decl>() {
 		Ok(Decl::ImportPath(decl)) => decl,
 		Ok(other) => panic!("Expected Decl::ImportPath(...), received: {other:#?}"),
 		Err(other) => panic!("{other}"),
 	};
 
+	let name = decl.name();
+	let expected_name = token!(Module "baz" (1:31..1:34));
 	assert_eq!(
-		decl.name(),
-		&Token::Module(literal_substr!("baz"), span![0:30...0:33])
+		name,
+		&expected_name,
+		"\n{}",
+		super::diff(&format!("{name:#?}"), &format!("{expected_name:#?}"))
 	);
+
+	let qualified_name = decl.qualified_name();
+	let expected_qualified_name = token!(Path "foo::bar::baz" (1:21..1:34));
 	assert_eq!(
-		decl.qualified_path(),
-		Token::Path(literal_substr!("foo::bar::baz"), span![0:20...0:33])
+		&qualified_name,
+		&expected_qualified_name,
+		"\n{}",
+		super::diff(
+			&format!("{qualified_name:#?}"),
+			&format!("{expected_qualified_name:#?}")
+		),
 	);
+
+	let qualified_path = decl.qualified_path();
+	let expected_path = Arc::new([
+		token!(Module "foo" (1:21..1:24)),
+		token!(Module "bar" (1:26..1:29)),
+		token!(Module "baz" (1:31..1:34)),
+	]);
+
+	assert_eq!(&*qualified_path, &*expected_path);
 }
+
+const COMPLEX_IMPORT: &str = r#"
+#import lorem::{
+	ipsum::{Dolor, SitAmet},
+	foo::bar::baz as foo_bar_baz,
+	foobar,
+	foobar::bazbar,
+}
+"#;
 
 #[test]
 fn import_decl() {
@@ -237,17 +269,8 @@ fn import_decl() {
 		"#,
 	);
 
-	let complex_import = r#"
-#import lorem::{
-	ipsum::{Dolor, SitAmet},
-	foo::bar::baz as foo_bar_baz,
-	foobar,
-	foobar::bazbar,
-}
-	"#;
-
 	super::assert_matches::<Decl>(
-		complex_import,
+		COMPLEX_IMPORT,
 		r#"
 (Decl::Import (ImportDecl
 	keyword: `#import` (Directive (2:1...2:8)),
@@ -297,42 +320,64 @@ fn import_decl() {
 ))
 		"#,
 	);
+}
 
-	let decl = match ParseStream::from(complex_import).parse::<Decl>() {
+#[test]
+fn imported_symbols() {
+	let decl = match ParseStream::from(COMPLEX_IMPORT).parse::<Decl>() {
 		Ok(Decl::Import(decl)) => decl,
 		Ok(other) => panic!("Expected Decl::Import(...), received: {other:#?}"),
 		Err(other) => panic!("{other}"),
 	};
 
-	let expected = [
+	let expected = vec![
 		ImportedSymbol {
-			qualified_path: "lorem::ipsum::Dolor".into(),
-			local_binding: Token::Module(literal_substr!("Dolor"), span![2:9...2:14]),
+			qualified_path: Arc::new([
+				token!(Module "lorem" (2:9..2:14)),
+				token!(Module "ipsum" (3:2..3:7)),
+				token!(Module "Dolor" (3:10..3:15)),
+			]),
+			local_binding: token!(Module "Dolor" (3:10..3:15)),
 		},
 		ImportedSymbol {
-			qualified_path: "lorem::ipsum::SitAmet".into(),
-			local_binding: Token::Module(literal_substr!("SitAmet"), span![2:16...2:23]),
+			qualified_path: Arc::new([
+				token!(Module "lorem" (2:9..2:14)),
+				token!(Module "ipsum" (3:2..3:7)),
+				token!(Module "SitAmet" (3:17..3:24)),
+			]),
+			local_binding: token!(Module "SitAmet" (3:17..3:24)),
 		},
 		ImportedSymbol {
-			qualified_path: "lorem::foo::bar::baz".into(),
-			local_binding: Token::Module(literal_substr!("foo_bar_baz"), span![3:18...3:29]),
+			qualified_path: Arc::new([
+				token!(Module "lorem" (2:9..2:14)),
+				token!(Module "foo" (4:2..4:5)),
+				token!(Module "bar" (4:7..4:10)),
+				token!(Module "baz" (4:12..4:15)),
+			]),
+			local_binding: token!(Module "foo_bar_baz" (4:19..4:30)),
 		},
 		ImportedSymbol {
-			qualified_path: "lorem::foobar".into(),
-			local_binding: Token::Module(literal_substr!("foobar"), span![4:1...4:7]),
+			qualified_path: Arc::new([
+				token!(Module "lorem" (2:9..2:14)),
+				token!(Module "foobar" (5:2..5:8)),
+			]),
+			local_binding: token!(Module "foobar" (5:2..5:8)),
 		},
 		ImportedSymbol {
-			qualified_path: "lorem::foobar::bazbar".into(),
-			local_binding: Token::Module(literal_substr!("bazbar"), span![5:9...5:15]),
+			qualified_path: Arc::new([
+				token!(Module "lorem" (2:9..2:14)),
+				token!(Module "foobar" (6:2..6:8)),
+				token!(Module "bazbar" (6:10..6:16)),
+			]),
+			local_binding: token!(Module "bazbar" (6:10..6:16)),
 		},
-	]
-	.into_iter()
-	.collect::<HashSet<ImportedSymbol>>();
+	];
 
 	let imported_symbols = decl.build_imported_symbols();
-	assert_eq!(expected.len(), imported_symbols.len());
-
-	for symbol in imported_symbols.iter() {
-		assert!(expected.contains(symbol));
-	}
+	assert_eq!(
+		&imported_symbols,
+		&expected,
+		"\n{}",
+		super::diff(&format!("{imported_symbols:#?}"), &format!("{expected:#?}"),),
+	);
 }

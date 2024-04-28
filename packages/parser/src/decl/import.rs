@@ -72,7 +72,25 @@ impl ImportPathDecl {
 		}
 	}
 
-	pub fn qualified_path(&self) -> Token {
+	pub fn qualified_path(&self) -> Arc<[Token]> {
+		let mut result = vec![];
+		let mut import_path = &self.path;
+		loop {
+			match import_path {
+				ImportPath::Namespaced(NamespacedImportPath { namespace, path }) => {
+					result.push(namespace.clone());
+					import_path = path.as_ref();
+				}
+				ImportPath::Leaf(ImportPathLeaf { name, .. }) => {
+					result.push(name.clone());
+					break result.into();
+				}
+				ImportPath::Block(_) => unreachable!(),
+			}
+		}
+	}
+
+	pub fn qualified_name(&self) -> Token {
 		let mut result = Substr::new();
 		let mut import_path = &self.path;
 		loop {
@@ -278,7 +296,7 @@ impl Spanned for ImportPathLeaf {
 
 #[derive(Clone, DebugLisp, PartialEq, Eq, Hash)]
 pub struct ImportedSymbol {
-	pub qualified_path: String,
+	pub qualified_path: Arc<[Token]>,
 	pub local_binding: Token,
 }
 
@@ -287,13 +305,16 @@ impl ImportDecl {
 		let mut builder = ImportedSymbolsBuilder::default();
 		self.walk(&mut builder);
 
-		builder.build()
+		let mut result = builder.build();
+		result.sort_unstable_by_key(|sym| sym.local_binding.span());
+
+		result
 	}
 }
 
 #[derive(Default)]
 struct ImportedSymbolsBuilder {
-	path: String,
+	path: Vec<Token>,
 	binding: Option<Token>,
 	forks: Vec<ImportedSymbolsBuilder>,
 }
@@ -301,7 +322,7 @@ struct ImportedSymbolsBuilder {
 impl ImportedSymbolsBuilder {
 	fn build(self) -> Vec<ImportedSymbol> {
 		std::iter::once(ImportedSymbol {
-			qualified_path: self.path,
+			qualified_path: self.path.into(),
 			local_binding: self.binding.unwrap(),
 		})
 		.chain(self.forks.into_iter().flat_map(|builder| builder.build()))
@@ -321,14 +342,13 @@ impl Visitor for ImportedSymbolsBuilder {
 	fn visit_import_path(&mut self, path: &ImportPath) -> FlowControl {
 		match path {
 			ImportPath::Leaf(ImportPathLeaf { name, as_binding }) => {
-				self.path.push_str(name.lexeme().as_str());
+				self.path.push(name.clone());
 				self.binding = Some(as_binding.as_ref().cloned().unwrap_or(name.clone()));
 
 				FlowControl::Break
 			}
 			ImportPath::Namespaced(NamespacedImportPath { namespace, .. }) => {
-				self.path.push_str(namespace.lexeme().as_str());
-				self.path.push_str("::");
+				self.path.push(namespace.clone());
 
 				FlowControl::Continue
 			}
