@@ -33,6 +33,9 @@ pub enum Token {
 	// #[pattern = r"#(if(n?def)?|else|endif)"] // TODO
 	Directive(Substr, Span),
 
+	#[pattern = r"#\{.+?\}"]
+	PreprocessorInsertion(Substr, Span),
+
 	#[discard] // TODO
 	#[pattern = r"#.*"]
 	Pragma(Substr, Span),
