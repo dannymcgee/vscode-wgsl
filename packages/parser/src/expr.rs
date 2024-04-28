@@ -217,10 +217,7 @@ impl Parse for Expr {
 	type Stream = ParseStream;
 
 	fn parse(input: &mut Self::Stream) -> Result<Self> {
-		match input.assignment() {
-			Ok(expr) => Ok(expr),
-			Err(err) => Ok(Expr::Error(err)),
-		}
+		input.assignment()
 	}
 }
 
