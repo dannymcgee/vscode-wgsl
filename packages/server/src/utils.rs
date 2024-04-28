@@ -296,13 +296,14 @@ impl Visitor for DeclFinder {
 				// 	});
 				// }
 			}
-			IdentExpr::Leaf(name) => {
+			IdentExpr::Leaf(name) if name.span() == self.needle.span() => {
 				self.result = self.scope.find_decl(name).map(|decl| FindDeclResult {
 					source_module: None,
 					decl,
 					parent: None,
 				});
 			}
+			_ => {}
 		}
 	}
 }
