@@ -11,9 +11,13 @@ use bevy_ecs::{
 	system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
 };
 use bevy_utils::HashMap;
-use gramatika::{ArcStr, ParseStream, ParseStreamer};
+use gramatika::{ArcStr, ParseStream, ParseStreamer, Substr};
 use lsp_types::Url;
-use parser::{scopes::Scope, SyntaxTree, Token};
+use parser::{
+	decl::{Decl, ImportPathDecl},
+	scopes::Scope,
+	SyntaxTree, Token,
+};
 use ropey::Rope;
 
 use crate::{ipc::notify, utils};
@@ -22,7 +26,9 @@ pub struct DocumentsPlugin;
 
 impl Plugin for DocumentsPlugin {
 	fn build(&self, app: &mut App) {
-		app.insert_resource(DocumentsMap::default());
+		app.insert_resource(DocumentsMap::default())
+			.insert_resource(ModulePathsMap::default());
+
 		app.add_systems(
 			Update,
 			(
@@ -36,6 +42,7 @@ impl Plugin for DocumentsPlugin {
 fn parse_documents(
 	mut cmd: Commands,
 	mut r_documents: ResMut<DocumentsMap>,
+	mut r_module_paths: ResMut<ModulePathsMap>,
 	mut er_doc_open: EventReader<notify::DocumentOpen>,
 ) -> anyhow::Result<()> {
 	for event in er_doc_open.read() {
@@ -43,10 +50,13 @@ fn parse_documents(
 
 		let source = &event.text_document.text;
 		let uri = event.text_document.uri.clone();
-		let entity = cmd
-			.spawn(WgslDocumentBundle::new(source, uri.clone())?)
-			.id();
 
+		let bundle = WgslDocumentBundle::new(source, uri.clone())?;
+		if let Some(import_path_decl) = find_import_path_decl(&bundle.ast) {
+			register_module_path(&mut r_module_paths, import_path_decl, &uri);
+		}
+
+		let entity = cmd.spawn(bundle).id();
 		r_documents.insert(uri, entity);
 	}
 
@@ -106,8 +116,37 @@ fn update_documents(
 	Ok(())
 }
 
+fn find_import_path_decl(ast: &WgslAst) -> Option<&ImportPathDecl> {
+	ast.inner.iter().find_map(|decl| match decl {
+		Decl::ImportPath(decl) => Some(decl),
+		_ => None,
+	})
+}
+
+fn register_module_path(map: &mut ModulePathsMap, import_path_decl: &ImportPathDecl, uri: &Url) {
+	let module_path = import_path_decl
+		.qualified_path()
+		.iter()
+		.map(|token| {
+			let (substr, _) = token.as_inner();
+			substr
+		})
+		.collect();
+
+	map.insert(module_path, uri.clone());
+
+	eprintln!(
+		"Module paths updated: `{}` -> {}",
+		import_path_decl.qualified_name(),
+		uri
+	);
+}
+
 #[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
 pub struct DocumentsMap(pub HashMap<Url, Entity>);
+
+#[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
+pub struct ModulePathsMap(pub HashMap<Arc<[Substr]>, Url>);
 
 #[derive(Component, Clone, Debug, Deref, DerefMut, Hash)]
 pub struct DocumentUri(pub Url);
