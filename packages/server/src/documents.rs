@@ -11,7 +11,7 @@ use bevy_ecs::{
 	system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
 };
 use bevy_utils::HashMap;
-use gramatika::{ArcStr, ParseStream, ParseStreamer, Substr};
+use gramatika::{ArcStr, ParseStream, ParseStreamer, Substr, Token as _};
 use lsp_server::{Message, Notification};
 use lsp_types::{notification::Notification as _, Url};
 use parser::{
@@ -128,11 +128,16 @@ fn parse_documents(
 		let uri = event.text_document.uri.clone();
 
 		let bundle = WgslDocumentBundle::new(source, uri.clone())?;
+
 		if let Some(import_path_decl) = find_import_path_decl(&bundle.ast) {
 			register_module_path(&mut r_module_paths, import_path_decl, &uri);
 		}
 
-		let entity = cmd.spawn(bundle).id();
+		let entity = match collect_imported_symbols(&bundle.ast) {
+			Some(symbols) => cmd.spawn((bundle, ImportedSymbols(symbols))).id(),
+			None => cmd.spawn(bundle).id(),
+		};
+
 		r_documents.insert(uri, entity);
 	}
 
@@ -242,7 +247,8 @@ pub struct WgslRope(pub Rope);
 #[derive(Component, Clone, Debug, Deref, DerefMut)]
 pub struct WgslScopes(pub Arc<Scope>);
 
-// TODO: Dependencies & Status
+#[derive(Component, Clone, Debug, Deref, DerefMut)]
+pub struct ImportedSymbols(pub HashMap<Substr, Arc<[Substr]>>);
 
 #[derive(Bundle)]
 pub struct WgslDocumentBundle {
@@ -279,6 +285,35 @@ fn parse<S: Into<ArcStr>>(source: S) -> anyhow::Result<(SyntaxTree, ArcStr, Vec<
 	Ok((ast, source, tokens))
 }
 
+fn collect_imported_symbols(ast: &WgslAst) -> Option<HashMap<Substr, Arc<[Substr]>>> {
+	let result = ast
+		.inner
+		.iter()
+		.filter_map(|decl| match decl {
+			Decl::Import(decl) => Some(decl),
+			_ => None,
+		})
+		.flat_map(|decl| {
+			decl.build_imported_symbols().into_iter().map(|symbol| {
+				let key = symbol.local_binding.lexeme();
+				let value = symbol
+					.qualified_path
+					.iter()
+					.map(|token| token.lexeme())
+					.collect::<Arc<[Substr]>>();
+
+				(key, value)
+			})
+		})
+		.collect::<HashMap<_, _>>();
+
+	if result.is_empty() {
+		None
+	} else {
+		Some(result)
+	}
+}
+
 impl From<Url> for DocumentUri {
 	fn from(value: Url) -> Self {
 		Self(value)
@@ -311,6 +346,12 @@ impl From<Rope> for WgslRope {
 
 impl From<Arc<Scope>> for WgslScopes {
 	fn from(value: Arc<Scope>) -> Self {
+		Self(value)
+	}
+}
+
+impl From<HashMap<Substr, Arc<[Substr]>>> for ImportedSymbols {
+	fn from(value: HashMap<Substr, Arc<[Substr]>>) -> Self {
 		Self(value)
 	}
 }
