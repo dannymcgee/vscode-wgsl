@@ -20,6 +20,7 @@ pub struct ImportPathDecl {
 ///     module_a,
 ///     module_b::{TypeA, TypeB},
 ///     module_c::function,
+///     module_d::function as d_function,
 /// }
 /// ```
 #[derive(Clone, DebugLisp)]
