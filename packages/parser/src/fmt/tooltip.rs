@@ -25,7 +25,12 @@ impl Tooltip for Decl {
 			Param(inner) => Tooltip::fmt(inner, f),
 			Extension(inner) => Tooltip::fmt(inner, f),
 			ImportPath(inner) => Tooltip::fmt(inner, f),
-			Import(inner) => todo!(),
+			Import(_) => {
+				eprintln!(
+					"WARNING: Tooltip-formatting `#import` declarations is not currently supported"
+				);
+				Ok(())
+			}
 			Module(inner) => Tooltip::fmt(inner, f),
 			Error(err) => fmt::Display::fmt(err, f),
 		}
@@ -141,7 +146,7 @@ impl Tooltip for ExtensionDecl {
 
 impl Tooltip for ImportPathDecl {
 	fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-		write!(f, "{} TODO", self.keyword)
+		write!(f, "{} {}", self.keyword, self.qualified_name())
 	}
 }
 
