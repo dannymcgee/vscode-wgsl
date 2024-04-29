@@ -37,6 +37,9 @@ pub fn find_decl(
 	let imports = q_imports.get(entity).ok()?;
 
 	if let Some(qualified_path) = imports.get(&needle.lexeme()) {
+		if debug {
+			eprintln!("Found import: {qualified_path:?}");
+		}
 		return match needle.kind() {
 			TokenKind::Module => {
 				let module_uri = module_paths.get(qualified_path)?;
@@ -64,74 +67,87 @@ pub fn find_decl(
 		};
 	}
 
-	// TODO: Field access on idents declared as imported types, e.g.:
-	//       ```
-	//       #import bevy_pbr::forward_io::Veretx
-	//
-	//       fn foo(in: Vertex) {
-	//           let bar = in.position;
-	//                        ^^^^^^^^
-	//       }
-	//       ```
-
-	// TODO: Fully-qualified namespaced idents where no part of the namespace is
-	//       actually imported, e.g.:
-	//       ```
-	//       fn foo() {
-	//           let bar = bevy_pbr::morph::layer_count();
-	//                     ^^^^^^^^^^^^^^^ where this is registered as an import path
-	//       }
-	//       ```
-
 	let parent_expr = parser::utils::find_parent::<Expr>(tree, needle.span())?;
+	if let Expr::Primary(primary_expr) = &parent_expr {
+		if primary_expr.postfix.is_some()
+			&& primary_expr
+				.postfix
+				.as_ref()
+				.unwrap()
+				.span()
+				.contains(needle.span())
+		{
+			return find_field_of_imported_type();
+		}
+	}
+
 	let ident = find_ident_expr(&parent_expr, debug)?;
+
 	if debug {
 		eprintln!("Found: {ident:#?}");
 	}
 
-	let mut namespace_path = vec![];
-	let mut ident_expr = ident;
-	while let IdentExpr::Namespaced(NamespacedIdent { namespace, ident }) = ident_expr {
-		namespace_path.push(namespace.lexeme());
-		ident_expr = ident.as_ref();
+	let (namespace_tokens, leaf) = decompose_ident_expr(ident);
+	if debug {
+		eprintln!("Decomposed...");
+		eprintln!("  namespace: {namespace_tokens:?}");
+		eprintln!("  leaf: {leaf:?}");
 	}
 
-	let qualified_path = imports.get(namespace_path.last()?)?;
-	let module_uri = module_paths.get(qualified_path)?;
-	let IdentExpr::Leaf(needle) = ident_expr else {
-		unreachable!();
-	};
+	if let Some(result) = find_symbol_for_imported_namespace(
+		needle,
+		&namespace_tokens,
+		&leaf,
+		imports,
+		documents,
+		module_paths,
+		q_docs,
+		debug,
+	) {
+		return Some(result);
+	}
+
+	// Fully-qualified namespaced idents where no part of the namespace is
+	// actually imported, e.g.:
+	//
+	// ```wgsl
+	// fn foo() {
+	//     let bar = bevy_pbr::morph::layer_count();
+	//               ^^^^^^^^^^^^^^^ where this is registered as an import path
+	// }
+	// ```
+	let namespace_path = namespace_tokens
+		.iter()
+		.map(|token| token.lexeme())
+		.collect::<Vec<_>>();
+
+	let module_uri = module_paths.get(&namespace_path[..])?;
 
 	let &entity = documents.get(module_uri)?;
 	let (tree, scopes) = q_docs.get(entity).ok()?;
 
-	match needle.kind() {
-		TokenKind::Module => {
-			let decl = tree.inner.iter().find_map(|decl| match decl {
-				Decl::ImportPath(_) => Some(Arc::new(decl.clone())),
-				_ => None,
-			})?;
+	let source_module = tree.inner.iter().find_map(|decl| match decl {
+		Decl::ImportPath(_) => Some(Arc::new(decl.clone())),
+		_ => None,
+	});
 
-			Some(FindDeclResult {
-				decl: decl.clone(),
-				parent: None,
-				source_module: Some((module_uri.clone(), decl)),
-			})
-		}
-		_ => {
-			let decl = scopes.find_decl(needle, false, debug)?;
-			let parent = parser::utils::find_parent::<Decl>(tree, decl.span());
-			let source_module = tree.inner.iter().find_map(|decl| match decl {
-				Decl::ImportPath(_) => Some(Arc::new(decl.clone())),
-				_ => None,
-			});
+	if needle == &leaf {
+		let decl = scopes.find_decl(needle, false, debug)?;
+		let parent = parser::utils::find_parent::<Decl>(tree, decl.span());
 
-			Some(FindDeclResult {
-				decl,
-				parent,
-				source_module: source_module.map(|decl| (module_uri.clone(), decl)),
-			})
-		}
+		Some(FindDeclResult {
+			decl,
+			parent,
+			source_module: source_module.map(|decl| (module_uri.clone(), decl)),
+		})
+	} else {
+		let decl = source_module?;
+
+		Some(FindDeclResult {
+			decl: decl.clone(),
+			parent: None,
+			source_module: Some((module_uri.clone(), decl)),
+		})
 	}
 }
 
@@ -192,6 +208,106 @@ fn find_directly_imported(
 	})
 }
 
+fn find_field_of_imported_type() -> Option<FindDeclResult> {
+	// TODO: Field access on idents declared as imported types, e.g.:
+	//       ```
+	//       #import bevy_pbr::forward_io::Veretx
+	//
+	//       fn foo(in: Vertex) {
+	//           let bar = in.position;
+	//                        ^^^^^^^^
+	//       }
+	//       ```
+	None
+}
+
+/// Namespaced idents where the namespace itself is imported, e.g.:
+///
+/// ```wgsl
+/// #import bevy_pbr::mesh_functions
+///
+/// fn foo() {
+///     let bar = mesh_functions::get_model_matrix(...)
+/// }
+/// ```
+#[allow(clippy::too_many_arguments)]
+fn find_symbol_for_imported_namespace(
+	needle: &Token,
+	namespace_tokens: &[Token],
+	leaf: &Token,
+	imports: &ImportedSymbols,
+	documents: &DocumentsMap,
+	module_paths: &ModulePathsMap,
+	q_docs: &Query<(&WgslAst, &WgslScopes)>,
+	debug: bool,
+) -> Option<FindDeclResult> {
+	if debug {
+		eprintln!("find_symbol_for_imported_namespace {needle:?}");
+	}
+
+	let [namespace] = &namespace_tokens else {
+		return None;
+	};
+	let qualified_path = imports.get(&namespace.lexeme())?;
+	if debug {
+		eprintln!("import: {qualified_path:?}");
+	}
+
+	let module_uri = module_paths.get(qualified_path)?;
+	if debug {
+		eprintln!("Module URI: {module_uri}");
+	}
+
+	let &entity = documents.get(module_uri)?;
+	let (tree, scopes) = q_docs.get(entity).ok()?;
+
+	if needle == leaf {
+		// The needle is some member of the imported module:
+		//
+		// ```wgsl
+		// #import bevy_pbr::mesh_functions
+		//
+		// fn foo() {
+		//     let bar = mesh_functions::get_model_matrix(...)
+		//                               ^^^^^^^^^^^^^^^^
+		// }
+		// ```
+		let decl = scopes.find_decl(needle, false, debug)?;
+		let parent = parser::utils::find_parent::<Decl>(tree, decl.span());
+		let source_module = tree.inner.iter().find_map(|decl| match decl {
+			Decl::ImportPath(_) => Some(Arc::new(decl.clone())),
+			_ => None,
+		});
+
+		Some(FindDeclResult {
+			decl,
+			parent,
+			source_module: source_module.map(|decl| (module_uri.clone(), decl)),
+		})
+	} else {
+		// The namespace itself is the needle:
+		//
+		// ```wgsl
+		// #import bevy_pbr::mesh_functions
+		//
+		// fn foo() {
+		//     let bar = mesh_functions::get_model_matrix(...)
+		//               ^^^^^^^^^^^^^^
+		// }
+		// ```
+		let decl = tree.inner.iter().find_map(|decl| match decl {
+			Decl::ImportPath(_) => Some(Arc::new(decl.clone())),
+			_ => None,
+		})?;
+
+		Some(FindDeclResult {
+			decl: decl.clone(),
+			parent: None,
+			source_module: Some((module_uri.clone(), decl)),
+		})
+	}
+}
+
 fn find_ident_expr(expr: &Expr, debug: bool) -> Option<&IdentExpr> {
 	if debug {
 		eprintln!("find_ident_expr {expr:#?}");
@@ -203,6 +319,28 @@ fn find_ident_expr(expr: &Expr, debug: bool) -> Option<&IdentExpr> {
 		Expr::FnCall(inner) => Some(&inner.ident),
 		_ => None,
 	}
+}
+
+/// Returns the namespace path and the leaf identifier from an `IdentExpr`.
+///
+/// E.g., given the following `IdentExpr`:
+/// ```wgsl
+/// bevy_pbr::morph::layer_count
+/// ```
+/// The return value will be `([bevy_pbr, morph], layer_count)`
+fn decompose_ident_expr(expr: &IdentExpr) -> (Vec<Token>, Token) {
+	let mut namespace_path = vec![];
+	let mut ident_expr = expr;
+	while let IdentExpr::Namespaced(NamespacedIdent { namespace, ident }) = ident_expr {
+		namespace_path.push(namespace.clone());
+		ident_expr = ident.as_ref();
+	}
+
+	let IdentExpr::Leaf(leaf) = ident_expr else {
+		unreachable!();
+	};
+
+	(namespace_path, leaf.clone())
 }
 
 pub struct FindDeclResult {
