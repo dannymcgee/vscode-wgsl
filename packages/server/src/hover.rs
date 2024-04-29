@@ -69,53 +69,52 @@ fn handle_requests(
 			Some((needle, found)) => {
 				let mut contents = vec![];
 
-				if let Some(module) = found.source_module {
-					contents.push(MarkedString::from_language_code(
-						"wgsl".into(),
-						format!("{}", module.as_ref()),
-					));
+				if let Some((_, module)) = found.source_module {
+					if module.span() != found.decl.span() {
+						contents.push(MarkedString::from_language_code(
+							"wgsl".into(),
+							format!("{}", module.as_ref()),
+						));
+					}
 				}
 
 				// TODO: Inferred types, doc comments
 				let main_content = match found.parent {
-					Some(inner) => match inner.as_ref() {
-						Decl::Struct(inner) => {
-							let mut f = String::new();
+					Some(Decl::Struct(inner)) => {
+						let mut f = String::new();
 
-							// `struct`
-							write!(&mut f, "{}", inner.storage)?;
+						// `struct`
+						write!(&mut f, "{}", inner.storage)?;
 
-							if let Some(modifier) = &inner.storage_modifier {
-								// `struct<modifier>`
-								write!(&mut f, "<{}>", modifier)?;
-							}
-
-							let ellipsis = "\u{22ef}";
-
-							// `struct<modifier> Name {`
-							writeln!(&mut f, " {} {{", inner.name)?;
-
-							// Preceding ellipsis
-							if inner.body.fields.len() > 1
-								&& found.decl.span() != inner.body.fields[0].span()
-							{
-								writeln!(&mut f, "\t{ellipsis}")?;
-							}
-							// Field declaration
-							writeln!(&mut f, "\t{}", found.decl.as_ref())?;
-							// Following ellipsis
-							if inner.body.fields.len() > 1
-								&& found.decl.span() != inner.body.fields.last().unwrap().span()
-							{
-								writeln!(&mut f, "\t{ellipsis}")?;
-							}
-							// `}`
-							writeln!(&mut f, "}}")?;
-
-							f
+						if let Some(modifier) = &inner.storage_modifier {
+							// `struct<modifier>`
+							write!(&mut f, "<{}>", modifier)?;
 						}
-						_ => unreachable!(),
-					},
+
+						let ellipsis = "\u{22ef}";
+
+						// `struct<modifier> Name {`
+						writeln!(&mut f, " {} {{", inner.name)?;
+
+						// Preceding ellipsis
+						if inner.body.fields.len() > 1
+							&& found.decl.span() != inner.body.fields[0].span()
+						{
+							writeln!(&mut f, "\t{ellipsis}")?;
+						}
+						// Field declaration
+						writeln!(&mut f, "\t{}", found.decl.as_ref())?;
+						// Following ellipsis
+						if inner.body.fields.len() > 1
+							&& found.decl.span() != inner.body.fields.last().unwrap().span()
+						{
+							writeln!(&mut f, "\t{ellipsis}")?;
+						}
+						// `}`
+						writeln!(&mut f, "}}")?;
+
+						f
+					}
 					_ => format!("{}", found.decl.as_ref()),
 				};
 

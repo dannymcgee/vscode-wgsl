@@ -6,6 +6,9 @@ members = [
 	"packages/utils",
 ]
 
+[workspace.dependencies]
+bitflags = "2.5"
+
 [profile.dev-custom]
 inherits = "dev"
 opt-level = 1
