@@ -28,6 +28,8 @@ use crate::{
 	workspace::Workspace,
 };
 
+// --- Plugin ------------------------------------------------------------------
+
 pub struct DocumentsPlugin;
 
 impl Plugin for DocumentsPlugin {
@@ -46,6 +48,68 @@ impl Plugin for DocumentsPlugin {
 		);
 	}
 }
+
+// --- Resources ---------------------------------------------------------------
+
+#[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
+pub struct DocumentsMap(pub HashMap<Url, Entity>);
+
+#[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
+pub struct ModulePathsMap(pub HashMap<Arc<[Substr]>, Url>);
+
+// --- Components --------------------------------------------------------------
+
+#[derive(Component, Clone, Debug, Deref, DerefMut, Hash)]
+pub struct DocumentUri(pub Url);
+
+#[derive(Component, Clone, Debug, Deref, DerefMut)]
+pub struct WgslSource(pub ArcStr);
+
+#[derive(Component, Clone, Debug, Deref, DerefMut)]
+pub struct WgslTokens(pub Vec<Token>);
+
+#[derive(Component, Debug, Deref, DerefMut)]
+pub struct WgslAst(pub SyntaxTree);
+
+#[derive(Component, Clone, Debug, Deref, DerefMut)]
+pub struct WgslRope(pub Rope);
+
+#[derive(Component, Clone, Debug, Deref, DerefMut)]
+pub struct WgslScopes(pub Arc<Scope>);
+
+#[derive(Component, Clone, Debug, Deref, DerefMut)]
+pub struct ImportedSymbols(pub HashMap<Substr, Arc<[Substr]>>);
+
+// --- Bundle ------------------------------------------------------------------
+
+#[derive(Bundle)]
+pub struct WgslDocumentBundle {
+	pub uri: DocumentUri,
+	pub source: WgslSource,
+	pub tokens: WgslTokens,
+	pub ast: WgslAst,
+	pub rope: WgslRope,
+	pub scopes: WgslScopes,
+}
+
+impl WgslDocumentBundle {
+	pub fn new<S: Into<ArcStr>>(source: S, uri: Url) -> anyhow::Result<Self> {
+		let (ast, source, tokens) = parse(source)?;
+		let rope = Rope::from_str(&source);
+		let scopes = parser::scopes::build(&ast);
+
+		Ok(Self {
+			uri: uri.into(),
+			source: source.into(),
+			tokens: tokens.into(),
+			ast: ast.into(),
+			rope: rope.into(),
+			scopes: scopes.into(),
+		})
+	}
+}
+
+// --- Systems -----------------------------------------------------------------
 
 fn request_all_docs_in_workspace(
 	r_workspace: Res<Workspace>,
@@ -74,41 +138,6 @@ fn request_all_docs_in_workspace(
 		}
 		Workspace::RootPath(path) => {
 			request_docs_in_folder(&r_ipc, path)?;
-		}
-	}
-
-	Ok(())
-}
-
-fn request_docs_in_folder<P: AsRef<Path>>(ipc: &Ipc, path: P) -> anyhow::Result<()> {
-	for entry in path.as_ref().read_dir()? {
-		let entry = entry?;
-		let meta = entry.metadata()?;
-
-		if meta.is_file() {
-			let path = entry.path();
-			let Some(ext) = path.extension() else {
-				continue;
-			};
-			let Some(ext) = ext.to_str() else {
-				continue;
-			};
-
-			if ext == "wgsl" {
-				let uri = Url::from_file_path(&path)
-					.map_err(|_| anyhow!("Failed to create URI from file path '{path:?}'"))?;
-
-				ipc.send(Message::Notification(Notification {
-					method: UnreadDependency::METHOD.into(),
-					params: serde_json::to_value(UnreadDependencyParams {
-						dependency: uri.clone(),
-						// FIXME: This is silly and unnecessary -- this field not used for anything
-						dependant: uri,
-					})?,
-				}))?;
-			}
-		} else if meta.is_dir() {
-			request_docs_in_folder(ipc, entry.path())?;
 		}
 	}
 
@@ -197,6 +226,43 @@ fn update_documents(
 	Ok(())
 }
 
+// --- Helpers -----------------------------------------------------------------
+
+fn request_docs_in_folder<P: AsRef<Path>>(ipc: &Ipc, path: P) -> anyhow::Result<()> {
+	for entry in path.as_ref().read_dir()? {
+		let entry = entry?;
+		let meta = entry.metadata()?;
+
+		if meta.is_file() {
+			let path = entry.path();
+			let Some(ext) = path.extension() else {
+				continue;
+			};
+			let Some(ext) = ext.to_str() else {
+				continue;
+			};
+
+			if ext == "wgsl" {
+				let uri = Url::from_file_path(&path)
+					.map_err(|_| anyhow!("Failed to create URI from file path '{path:?}'"))?;
+
+				ipc.send(Message::Notification(Notification {
+					method: UnreadDependency::METHOD.into(),
+					params: serde_json::to_value(UnreadDependencyParams {
+						dependency: uri.clone(),
+						// FIXME: This is silly and unnecessary -- this field not used for anything
+						dependant: uri,
+					})?,
+				}))?;
+			}
+		} else if meta.is_dir() {
+			request_docs_in_folder(ipc, entry.path())?;
+		}
+	}
+
+	Ok(())
+}
+
 fn find_import_path_decl(ast: &WgslAst) -> Option<&ImportPathDecl> {
 	ast.inner.iter().find_map(|decl| match decl {
 		Decl::ImportPath(decl) => Some(decl),
@@ -221,60 +287,6 @@ fn register_module_path(map: &mut ModulePathsMap, import_path_decl: &ImportPathD
 		import_path_decl.qualified_name(),
 		uri
 	);
-}
-
-#[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
-pub struct DocumentsMap(pub HashMap<Url, Entity>);
-
-#[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
-pub struct ModulePathsMap(pub HashMap<Arc<[Substr]>, Url>);
-
-#[derive(Component, Clone, Debug, Deref, DerefMut, Hash)]
-pub struct DocumentUri(pub Url);
-
-#[derive(Component, Clone, Debug, Deref, DerefMut)]
-pub struct WgslSource(pub ArcStr);
-
-#[derive(Component, Clone, Debug, Deref, DerefMut)]
-pub struct WgslTokens(pub Vec<Token>);
-
-#[derive(Component, Debug, Deref, DerefMut)]
-pub struct WgslAst(pub SyntaxTree);
-
-#[derive(Component, Clone, Debug, Deref, DerefMut)]
-pub struct WgslRope(pub Rope);
-
-#[derive(Component, Clone, Debug, Deref, DerefMut)]
-pub struct WgslScopes(pub Arc<Scope>);
-
-#[derive(Component, Clone, Debug, Deref, DerefMut)]
-pub struct ImportedSymbols(pub HashMap<Substr, Arc<[Substr]>>);
-
-#[derive(Bundle)]
-pub struct WgslDocumentBundle {
-	pub uri: DocumentUri,
-	pub source: WgslSource,
-	pub tokens: WgslTokens,
-	pub ast: WgslAst,
-	pub rope: WgslRope,
-	pub scopes: WgslScopes,
-}
-
-impl WgslDocumentBundle {
-	pub fn new<S: Into<ArcStr>>(source: S, uri: Url) -> anyhow::Result<Self> {
-		let (ast, source, tokens) = parse(source)?;
-		let rope = Rope::from_str(&source);
-		let scopes = parser::scopes::build(&ast);
-
-		Ok(Self {
-			uri: uri.into(),
-			source: source.into(),
-			tokens: tokens.into(),
-			ast: ast.into(),
-			rope: rope.into(),
-			scopes: scopes.into(),
-		})
-	}
 }
 
 fn parse<S: Into<ArcStr>>(source: S) -> anyhow::Result<(SyntaxTree, ArcStr, Vec<Token>)> {
