@@ -10,32 +10,32 @@ use crate::{
 
 use super::{GetSyntaxKind, SyntaxKind, SyntaxNode};
 
-pub fn find_parent<Filter>(tree: &SyntaxTree, target: Span) -> Option<Filter>
-where Filter: GetSyntaxKind + Clone {
-	let mut finder = ParentFinder::<Filter>::new(target);
+pub fn find_parent<T>(tree: &SyntaxTree, target: Span) -> Option<T>
+where T: GetSyntaxKind + Clone {
+	let mut finder = ParentFinder::<T>::new(target);
 	tree.walk(&mut finder);
 
 	finder.parents.pop()
 }
 
-pub fn find_parents<Filter>(tree: &SyntaxTree, target: Span) -> Vec<Filter>
-where Filter: GetSyntaxKind + Clone {
-	let mut finder = ParentFinder::<Filter>::new(target);
+pub fn find_parents<T>(tree: &SyntaxTree, target: Span) -> Vec<T>
+where T: GetSyntaxKind + Clone {
+	let mut finder = ParentFinder::<T>::new(target);
 	tree.walk(&mut finder);
 
 	finder.parents.reverse();
 	finder.parents
 }
 
-struct ParentFinder<Filter>
-where Filter: GetSyntaxKind + Clone
+struct ParentFinder<T>
+where T: GetSyntaxKind + Clone
 {
 	target: Span,
-	parents: Vec<Filter>,
+	parents: Vec<T>,
 }
 
-impl<Filter> ParentFinder<Filter>
-where Filter: GetSyntaxKind + Clone
+impl<T> ParentFinder<T>
+where T: GetSyntaxKind + Clone
 {
 	fn new(target: Span) -> Self {
 		Self {
@@ -45,17 +45,15 @@ where Filter: GetSyntaxKind + Clone
 	}
 }
 
-impl<Filter> Visitor for ParentFinder<Filter>
-where Filter: GetSyntaxKind + Clone
+impl<T> Visitor for ParentFinder<T>
+where T: GetSyntaxKind + Clone
 {
 	fn visit_decl(&mut self, decl: &Decl) -> FlowControl {
 		let span = decl.span();
 
 		if span != self.target && span.contains(self.target) {
-			if !Filter::KIND.contains(Decl::KIND) {
-				if Filter::KIND.contains(SyntaxKind::STMT)
-					|| Filter::KIND.contains(SyntaxKind::EXPR)
-				{
+			if !T::KIND.contains(Decl::KIND) {
+				if T::KIND.contains(SyntaxKind::STMT) || T::KIND.contains(SyntaxKind::EXPR) {
 					return FlowControl::Continue;
 				} else {
 					return FlowControl::Break;
@@ -68,14 +66,14 @@ where Filter: GetSyntaxKind + Clone
 			//       sure if there's a better way to do this, but worth
 			//       investigating.
 			let node = unsafe {
-				if Filter::KIND == Decl::KIND {
+				if T::KIND == Decl::KIND {
 					let ptr = decl as *const _;
-					let borrow = &(*(ptr as *const Filter));
+					let borrow = &(*(ptr as *const T));
 					borrow.clone()
 				} else {
 					let node = &SyntaxNode::Decl(decl.clone());
 					let ptr = node as *const _;
-					let borrow = &*(ptr as *const Filter);
+					let borrow = &*(ptr as *const T);
 					borrow.clone()
 				}
 			};
@@ -91,8 +89,8 @@ where Filter: GetSyntaxKind + Clone
 		let span = stmt.span();
 
 		if span != self.target && span.contains(self.target) {
-			if !Filter::KIND.contains(Stmt::KIND) {
-				if Filter::KIND.contains(Expr::KIND) {
+			if !T::KIND.contains(Stmt::KIND) {
+				if T::KIND.contains(Expr::KIND) {
 					return FlowControl::Continue;
 				} else {
 					return FlowControl::Break;
@@ -100,14 +98,14 @@ where Filter: GetSyntaxKind + Clone
 			}
 
 			let node = unsafe {
-				if Filter::KIND == Stmt::KIND {
+				if T::KIND == Stmt::KIND {
 					let ptr = stmt as *const _;
-					let borrow = &*(ptr as *const Filter);
+					let borrow = &*(ptr as *const T);
 					borrow.clone()
 				} else {
 					let node = &SyntaxNode::Stmt(stmt.clone());
 					let ptr = node as *const _;
-					let borrow = &*(ptr as *const Filter);
+					let borrow = &*(ptr as *const T);
 					borrow.clone()
 				}
 			};
@@ -120,7 +118,7 @@ where Filter: GetSyntaxKind + Clone
 	}
 
 	fn visit_expr(&mut self, expr: &Expr) -> FlowControl {
-		if !Filter::KIND.contains(Expr::KIND) {
+		if !T::KIND.contains(Expr::KIND) {
 			return FlowControl::Break;
 		}
 
@@ -128,14 +126,14 @@ where Filter: GetSyntaxKind + Clone
 
 		if span != self.target && span.contains(self.target) {
 			let node = unsafe {
-				if Filter::KIND == Expr::KIND {
+				if T::KIND == Expr::KIND {
 					let ptr = expr as *const _;
-					let borrow = &*(ptr as *const Filter);
+					let borrow = &*(ptr as *const T);
 					borrow.clone()
 				} else {
 					let node = &SyntaxNode::Expr(expr.clone());
 					let ptr = node as *const _;
-					let borrow = &*(ptr as *const Filter);
+					let borrow = &*(ptr as *const T);
 					borrow.clone()
 				}
 			};
