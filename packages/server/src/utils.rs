@@ -7,7 +7,7 @@ use lsp_types::Url;
 use parser::{
 	decl::Decl,
 	expr::{Expr, IdentExpr, NamespacedIdent},
-	Spanned, Token, TokenKind,
+	Spanned, Token,
 };
 
 use crate::documents::{DocumentsMap, ImportedSymbols, ModulePathsMap, WgslAst, WgslScopes};
@@ -36,38 +36,21 @@ pub fn find_decl(
 
 	let imports = q_imports.get(entity).ok()?;
 
-	if let Some(qualified_path) = imports.get(&needle.lexeme()) {
+	let Some(parent_expr) = parser::utils::find_parent::<Expr>(tree, needle.span()) else {
+		let qualified_path = imports.get(&needle.lexeme())?;
 		if debug {
 			eprintln!("Found import: {qualified_path:?}");
 		}
-		return match needle.kind() {
-			TokenKind::Module => {
-				let module_uri = module_paths.get(qualified_path)?;
-				let &entity = documents.get(module_uri)?;
-				let (tree, _) = q_docs.get(entity).ok()?;
-				let decl = tree.inner.iter().find_map(|decl| match decl {
-					Decl::ImportPath(_) => Some(Arc::new(decl.clone())),
-					_ => None,
-				})?;
+		return find_directly_imported(
+			needle,
+			qualified_path,
+			documents,
+			module_paths,
+			q_docs,
+			debug,
+		);
+	};
 
-				Some(FindDeclResult {
-					decl: decl.clone(),
-					parent: None,
-					source_module: Some((module_uri.clone(), decl)),
-				})
-			}
-			_ => find_directly_imported(
-				needle,
-				qualified_path,
-				documents,
-				module_paths,
-				q_docs,
-				debug,
-			),
-		};
-	}
-
-	let parent_expr = parser::utils::find_parent::<Expr>(tree, needle.span())?;
 	if let Expr::Primary(primary_expr) = &parent_expr {
 		if primary_expr.postfix.is_some()
 			&& primary_expr
@@ -83,8 +66,16 @@ pub fn find_decl(
 
 	let ident = find_ident_expr(&parent_expr, debug)?;
 
-	if debug {
-		eprintln!("Found: {ident:#?}");
+	if let IdentExpr::Leaf(_) = ident {
+		let qualified_path = imports.get(&needle.lexeme())?;
+		return find_directly_imported(
+			needle,
+			qualified_path,
+			documents,
+			module_paths,
+			q_docs,
+			debug,
+		);
 	}
 
 	let (namespace_tokens, leaf) = decompose_ident_expr(ident);
@@ -94,7 +85,7 @@ pub fn find_decl(
 		eprintln!("  leaf: {leaf:?}");
 	}
 
-	if let Some(result) = find_symbol_for_imported_namespace(
+	if let Some(result) = find_for_imported_namespace(
 		needle,
 		&namespace_tokens,
 		&leaf,
@@ -107,48 +98,15 @@ pub fn find_decl(
 		return Some(result);
 	}
 
-	// Fully-qualified namespaced idents where no part of the namespace is
-	// actually imported, e.g.:
-	//
-	// ```wgsl
-	// fn foo() {
-	//     let bar = bevy_pbr::morph::layer_count();
-	//               ^^^^^^^^^^^^^^^ where this is registered as an import path
-	// }
-	// ```
-	let namespace_path = namespace_tokens
-		.iter()
-		.map(|token| token.lexeme())
-		.collect::<Vec<_>>();
-
-	let module_uri = module_paths.get(&namespace_path[..])?;
-
-	let &entity = documents.get(module_uri)?;
-	let (tree, scopes) = q_docs.get(entity).ok()?;
-
-	let source_module = tree.inner.iter().find_map(|decl| match decl {
-		Decl::ImportPath(_) => Some(Arc::new(decl.clone())),
-		_ => None,
-	});
-
-	if needle == &leaf {
-		let decl = scopes.find_decl(needle, false, debug)?;
-		let parent = parser::utils::find_parent::<Decl>(tree, decl.span());
-
-		Some(FindDeclResult {
-			decl,
-			parent,
-			source_module: source_module.map(|decl| (module_uri.clone(), decl)),
-		})
-	} else {
-		let decl = source_module?;
-
-		Some(FindDeclResult {
-			decl: decl.clone(),
-			parent: None,
-			source_module: Some((module_uri.clone(), decl)),
-		})
-	}
+	find_for_fully_qualified_ident(
+		needle,
+		&namespace_tokens,
+		&leaf,
+		documents,
+		module_paths,
+		q_docs,
+		debug,
+	)
 }
 
 fn find_in_document(
@@ -231,7 +189,7 @@ fn find_field_of_imported_type() -> Option<FindDeclResult> {
 /// }
 /// ```
 #[allow(clippy::too_many_arguments)]
-fn find_symbol_for_imported_namespace(
+fn find_for_imported_namespace(
 	needle: &Token,
 	namespace_tokens: &[Token],
 	leaf: &Token,
@@ -299,6 +257,59 @@ fn find_symbol_for_imported_namespace(
 			Decl::ImportPath(_) => Some(Arc::new(decl.clone())),
 			_ => None,
 		})?;
+
+		Some(FindDeclResult {
+			decl: decl.clone(),
+			parent: None,
+			source_module: Some((module_uri.clone(), decl)),
+		})
+	}
+}
+
+/// Fully-qualified namespaced idents where no part of the namespace is
+/// actually imported, e.g.:
+///
+/// ```wgsl
+/// fn foo() {
+///     let bar = bevy_pbr::morph::layer_count();
+///               ^^^^^^^^^^^^^^^ where this is registered as an import path
+/// }
+/// ```
+fn find_for_fully_qualified_ident(
+	needle: &Token,
+	namespace_tokens: &[Token],
+	leaf: &Token,
+	documents: &DocumentsMap,
+	module_paths: &ModulePathsMap,
+	q_docs: &Query<(&WgslAst, &WgslScopes)>,
+	debug: bool,
+) -> Option<FindDeclResult> {
+	let namespace_path = namespace_tokens
+		.iter()
+		.map(|token| token.lexeme())
+		.collect::<Vec<_>>();
+
+	let module_uri = module_paths.get(&namespace_path[..])?;
+
+	let &entity = documents.get(module_uri)?;
+	let (tree, scopes) = q_docs.get(entity).ok()?;
+
+	let source_module = tree.inner.iter().find_map(|decl| match decl {
+		Decl::ImportPath(_) => Some(Arc::new(decl.clone())),
+		_ => None,
+	});
+
+	if needle == leaf {
+		let decl = scopes.find_decl(needle, false, debug)?;
+		let parent = parser::utils::find_parent::<Decl>(tree, decl.span());
+
+		Some(FindDeclResult {
+			decl,
+			parent,
+			source_module: source_module.map(|decl| (module_uri.clone(), decl)),
+		})
+	} else {
+		let decl = source_module?;
 
 		Some(FindDeclResult {
 			decl: decl.clone(),
