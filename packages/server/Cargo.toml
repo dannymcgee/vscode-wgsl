@@ -11,7 +11,7 @@ bevy_core = "0.13.2"
 bevy_derive = "0.13.2"
 bevy_ecs = "0.13.2"
 bevy_utils = "0.13.2"
-bitflags = "2.5"
+bitflags = { workspace = true }
 crossbeam = "0.8"
 gramatika = { workspace = true }
 itertools = "0.12"

@@ -839,6 +839,7 @@ dependencies = [
 name = "parser"
 version = "0.1.0"
 dependencies = [
+ "bitflags 2.5.0",
  "criterion",
  "gramatika",
  "itertools 0.12.1",

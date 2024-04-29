@@ -61,8 +61,13 @@ fn handle_requests(
 				)
 			})
 			.map(|found| {
+				let source_uri = found
+					.source_module
+					.map(|(uri, _)| uri)
+					.unwrap_or_else(|| uri.clone());
+
 				GotoDefinitionResponse::Scalar(Location {
-					uri: uri.clone(),
+					uri: source_uri,
 					range: found.decl.name().span().to_range(),
 				})
 			})
