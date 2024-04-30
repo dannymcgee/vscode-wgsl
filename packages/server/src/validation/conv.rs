@@ -43,8 +43,6 @@ impl<'a> IntoDiagnostics<'a> for WithSpan<NagaValidationError> {
 	fn into_diagnostics(self, kind: ErrorKind, data: &'a Self::Data) -> Vec<Diagnostic> {
 		use NagaValidationError::*;
 
-		eprintln!("Converting naga validation error: {self:#?}");
-
 		let (module, src, tokens, ast, scopes) = data;
 
 		let outer_range = self
