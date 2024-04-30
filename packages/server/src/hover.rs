@@ -17,6 +17,7 @@ use crate::{
 		Ipc,
 	},
 	utils,
+	validation::NagaModule,
 };
 
 pub struct HoverPlugin;
@@ -27,6 +28,7 @@ impl Plugin for HoverPlugin {
 	}
 }
 
+#[allow(clippy::too_many_arguments)]
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
@@ -35,6 +37,7 @@ fn handle_requests(
 	q_docs: Query<(&WgslAst, &WgslScopes)>,
 	q_tokens: Query<&WgslTokens>,
 	q_imports: Query<&ImportedSymbols>,
+	q_modules: Query<&NagaModule>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document_position_params.text_document.uri;
@@ -60,6 +63,7 @@ fn handle_requests(
 					&r_module_paths,
 					&q_docs,
 					&q_imports,
+					&q_modules,
 					true,
 				)
 				.map(|found| (needle, found))

@@ -16,6 +16,7 @@ use crate::{
 		Ipc,
 	},
 	utils,
+	validation::NagaModule,
 };
 
 pub struct ReferencesPlugin;
@@ -26,6 +27,7 @@ impl Plugin for ReferencesPlugin {
 	}
 }
 
+#[allow(clippy::too_many_arguments)]
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
@@ -34,6 +36,7 @@ fn handle_requests(
 	q_docs: Query<(&WgslAst, &WgslScopes)>,
 	q_tokens: Query<&WgslTokens>,
 	q_imports: Query<&ImportedSymbols>,
+	q_modules: Query<&NagaModule>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document_position.text_document.uri;
@@ -47,6 +50,7 @@ fn handle_requests(
 			&q_docs,
 			&q_tokens,
 			&q_imports,
+			&q_modules,
 			pos,
 			include_decl,
 		)
@@ -71,6 +75,7 @@ pub fn find_all(
 	q_docs: &Query<(&WgslAst, &WgslScopes)>,
 	q_tokens: &Query<&WgslTokens>,
 	q_imports: &Query<&ImportedSymbols>,
+	q_modules: &Query<&NagaModule>,
 	position: Position,
 	include_declaration: bool,
 ) -> Option<Vec<Location>> {
@@ -83,7 +88,16 @@ pub fn find_all(
 		position >= range.start && position <= range.end
 	})?;
 
-	let found = utils::find_decl(needle, uri, docs, module_paths, q_docs, q_imports, false)?;
+	let found = utils::find_decl(
+		needle,
+		uri,
+		docs,
+		module_paths,
+		q_docs,
+		q_imports,
+		q_modules,
+		false,
+	)?;
 	let needle_decl = found.decl;
 
 	// TODO: External references
@@ -114,6 +128,7 @@ pub fn find_all(
 					module_paths,
 					q_docs,
 					q_imports,
+					q_modules,
 					false,
 				) {
 					Some(found) => found.decl.span() == needle_decl.span(),

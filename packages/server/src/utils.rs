@@ -7,10 +7,13 @@ use lsp_types::Url;
 use parser::{
 	decl::Decl,
 	expr::{Expr, IdentExpr, NamespacedIdent},
-	Spanned, Token,
+	Span, Spanned, Token, TokenKind,
 };
 
-use crate::documents::{DocumentsMap, ImportedSymbols, ModulePathsMap, WgslAst, WgslScopes};
+use crate::{
+	documents::{DocumentsMap, ImportedSymbols, ModulePathsMap, WgslAst, WgslScopes},
+	validation::NagaModule,
+};
 
 pub fn log_error<E: fmt::Display>(result: Result<(), E>) {
 	if let Err(err) = result {
@@ -18,6 +21,7 @@ pub fn log_error<E: fmt::Display>(result: Result<(), E>) {
 	}
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn find_decl(
 	needle: &Token,
 	uri: &Url,
@@ -25,19 +29,25 @@ pub fn find_decl(
 	module_paths: &ModulePathsMap,
 	q_docs: &Query<(&WgslAst, &WgslScopes)>,
 	q_imports: &Query<&ImportedSymbols>,
+	q_modules: &Query<&NagaModule>,
 	debug: bool, // TODO
 ) -> Option<FindDeclResult> {
 	let &entity = documents.get(uri)?;
 	let (tree, scopes) = q_docs.get(entity).ok()?;
 
-	if let Some(result) = find_in_document(needle, tree, scopes, debug) {
-		return Some(result);
+	if needle.kind() != TokenKind::Field {
+		if let Some(result) = find_in_document(needle, tree, scopes, debug) {
+			return Some(result);
+		}
 	}
 
-	let imports = q_imports.get(entity).ok()?;
+	let imports = q_imports.get(entity).ok();
 
 	let Some(parent_expr) = parser::utils::find_parent::<Expr>(tree, needle.span()) else {
-		let qualified_path = imports.get(&needle.lexeme())?;
+		if debug {
+			eprintln!("Failed to find parent expression for needle");
+		}
+		let qualified_path = imports?.get(&needle.lexeme())?;
 		if debug {
 			eprintln!("Found import: {qualified_path:?}");
 		}
@@ -51,23 +61,19 @@ pub fn find_decl(
 		);
 	};
 
-	if let Expr::Primary(primary_expr) = &parent_expr {
-		if primary_expr.postfix.is_some()
-			&& primary_expr
-				.postfix
-				.as_ref()
-				.unwrap()
-				.span()
-				.contains(needle.span())
-		{
-			return find_field_of_imported_type();
-		}
+	if debug {
+		eprintln!("Parent expression: {parent_expr:#?}");
+	}
+
+	if needle.kind() == TokenKind::Field {
+		let module = q_modules.get(entity).ok()?;
+		return find_for_field_access(needle, &parent_expr, tree, scopes, module, debug);
 	}
 
 	let ident = find_ident_expr(&parent_expr, debug)?;
 
 	if let IdentExpr::Leaf(_) = ident {
-		let qualified_path = imports.get(&needle.lexeme())?;
+		let qualified_path = imports?.get(&needle.lexeme())?;
 		return find_directly_imported(
 			needle,
 			qualified_path,
@@ -89,7 +95,7 @@ pub fn find_decl(
 		needle,
 		&namespace_tokens,
 		&leaf,
-		imports,
+		imports?,
 		documents,
 		module_paths,
 		q_docs,
@@ -166,17 +172,152 @@ fn find_directly_imported(
 	})
 }
 
-fn find_field_of_imported_type() -> Option<FindDeclResult> {
-	// TODO: Field access on idents declared as imported types, e.g.:
-	//       ```
-	//       #import bevy_pbr::forward_io::Veretx
-	//
-	//       fn foo(in: Vertex) {
-	//           let bar = in.position;
-	//                        ^^^^^^^^
-	//       }
-	//       ```
-	None
+fn find_for_field_access(
+	needle: &Token,
+	parent_expr: &Expr,
+	tree: &WgslAst,
+	scopes: &WgslScopes,
+	module: &NagaModule,
+	debug: bool,
+) -> Option<FindDeclResult> {
+	let mut parent_expr = Box::new(parent_expr.clone());
+	let Expr::Primary(primary_expr) = parent_expr.as_ref() else {
+		if debug {
+			eprintln!("Failed to convert parent expression to primary expression");
+		}
+		return None;
+	};
+
+	let mut primary_expr = primary_expr;
+	while !primary_expr
+		.postfix
+		.as_ref()?
+		.span()
+		.contains(needle.span())
+	{
+		*parent_expr.as_mut() = parser::utils::find_parent::<Expr>(tree, primary_expr.span())?;
+		let Expr::Primary(primary) = parent_expr.as_ref() else {
+			return None;
+		};
+		primary_expr = primary;
+	}
+
+	if debug {
+		eprintln!("Processing: {primary_expr:#?}");
+	}
+
+	let lhs_ident = match primary_expr.expr.as_ref() {
+		Expr::Ident(IdentExpr::Leaf(ident)) => ident.clone(),
+		_ => {
+			if debug {
+				eprintln!("NOT FOUND: Failed to convert primary expression LHS to identifier");
+			}
+			return None;
+		}
+	};
+
+	let Some(parent_func) = parser::utils::find_parents::<Decl>(tree, primary_expr.span())
+		.into_iter()
+		.find_map(|decl| match decl {
+			Decl::Function(inner) => Some(inner),
+			_ => None,
+		})
+	else {
+		if debug {
+			eprintln!("NOT FOUND: Failed to find parent function declaration");
+		}
+		return None;
+	};
+
+	let fn_range = std::ops::Range {
+		start: parent_func.storage.lexeme().range().start,
+		end: parent_func.body.brace_close.lexeme().range().end,
+	};
+	if debug {
+		eprintln!("Found parent function with range: {fn_range:?}");
+	}
+
+	let naga_func = module.functions.iter().find(|(handle, func)| {
+		let naga_fn_range = module.functions.get_span(*handle).to_range();
+		if debug {
+			eprintln!("Checking function {:?} {naga_fn_range:?}", func.name);
+		}
+		let Some(naga_fn_range) = naga_fn_range else {
+			return false;
+		};
+		// TODO: It looks like the Naga function range doesn't include the
+		//       body's closing brace for some reason
+		naga_fn_range.start == fn_range.start
+	});
+
+	let Some((_, naga_func)) = naga_func else {
+		if debug {
+			eprintln!("NOT FOUND: Failed to find parent naga function");
+		}
+		return None;
+	};
+	if debug {
+		eprintln!("Found Naga function {:?}", naga_func.name);
+	}
+
+	let lhs_ident_range = lhs_ident.lexeme().range();
+	if debug {
+		eprintln!("LHS identifier: {lhs_ident} ({lhs_ident_range:?})");
+	}
+
+	let naga_expr = naga_func.expressions.iter().find(|(handle, expr)| {
+		let range = naga_func.expressions.get_span(*handle).to_range();
+		if debug {
+			eprintln!("Checking Naga expression: {expr:?} {range:?}");
+		}
+		let Some(range) = range else {
+			return false;
+		};
+		range.start <= lhs_ident_range.start && range.end >= lhs_ident_range.end
+	});
+	let Some((expr_handle, naga_expr)) = naga_expr else {
+		if debug {
+			eprintln!("Failed to find Naga expression");
+		}
+		return None;
+	};
+	if debug {
+		eprintln!("Found Naga expression {expr_handle:?} {naga_expr:?}");
+	}
+
+	let type_handle = match naga_expr {
+		naga::Expression::GlobalVariable(handle) => module.global_variables[*handle].ty,
+		naga::Expression::LocalVariable(handle) => naga_func.local_variables[*handle].ty,
+		_ => {
+			if debug {
+				eprintln!("NOT FOUND: Failed to find variable declaration for `{lhs_ident}`");
+			}
+			return None;
+		}
+	};
+
+	let Some(type_name) = &module.types[type_handle].name else {
+		if debug {
+			eprintln!("NOT FOUND: Failed to find type declaration for variable `{lhs_ident}`");
+		}
+		return None;
+	};
+
+	if debug {
+		eprintln!("Type name: `{type_name}`");
+	}
+
+	let decl = scopes.find_field_decl(
+		needle,
+		&Token::Struct(Substr::full(type_name.into()), Span::default()),
+	)?;
+	let parent = parser::utils::find_parent::<Decl>(tree, decl.span());
+
+	Some(FindDeclResult {
+		decl,
+		parent,
+		source_module: None, // TODO
+	})
 }
 
 /// Namespaced idents where the namespace itself is imported, e.g.:

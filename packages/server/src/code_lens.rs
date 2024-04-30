@@ -18,6 +18,7 @@ use crate::{
 		Ipc,
 	},
 	references, utils,
+	validation::NagaModule,
 };
 
 pub struct CodeLensPlugin;
@@ -28,6 +29,7 @@ impl Plugin for CodeLensPlugin {
 	}
 }
 
+#[allow(clippy::too_many_arguments)]
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
@@ -36,6 +38,7 @@ fn handle_requests(
 	q_docs: Query<(&WgslAst, &WgslScopes)>,
 	q_tokens: Query<&WgslTokens>,
 	q_imports: Query<&ImportedSymbols>,
+	q_modules: Query<&NagaModule>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document.uri;
@@ -78,6 +81,7 @@ fn handle_requests(
 					&q_docs,
 					&q_tokens,
 					&q_imports,
+					&q_modules,
 					pos,
 					INCLUDE_DECLARATION,
 				)?;
