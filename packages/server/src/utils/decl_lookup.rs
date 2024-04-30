@@ -1,4 +1,3 @@
-use core::fmt;
 use std::sync::Arc;
 
 use bevy_ecs::system::Query;
@@ -15,10 +14,10 @@ use crate::{
 	validation::NagaModule,
 };
 
-pub fn log_error<E: fmt::Display>(result: Result<(), E>) {
-	if let Err(err) = result {
-		eprintln!("{err}");
-	}
+pub struct FindDeclResult {
+	pub source_module: Option<(Url, Arc<Decl>)>,
+	pub decl: Arc<Decl>,
+	pub parent: Option<Decl>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -172,6 +171,7 @@ fn find_directly_imported(
 	})
 }
 
+// FIXME: This doesn't really work for most cases
 fn find_for_field_access(
 	needle: &Token,
 	parent_expr: &Expr,
@@ -493,10 +493,4 @@ fn decompose_ident_expr(expr: &IdentExpr) -> (Vec<Token>, Token) {
 	};
 
 	(namespace_path, leaf.clone())
-}
-
-pub struct FindDeclResult {
-	pub source_module: Option<(Url, Arc<Decl>)>,
-	pub decl: Arc<Decl>,
-	pub parent: Option<Decl>,
 }
