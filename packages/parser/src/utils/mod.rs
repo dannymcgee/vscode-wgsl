@@ -49,6 +49,33 @@ impl Spanned for SyntaxNode {
 	}
 }
 
+impl From<SyntaxNode> for Decl {
+	fn from(value: SyntaxNode) -> Self {
+		match value {
+			SyntaxNode::Decl(inner) => inner,
+			_ => panic!("Expected a `SyntaxNode::Decl(...)`"),
+		}
+	}
+}
+
+impl From<SyntaxNode> for Stmt {
+	fn from(value: SyntaxNode) -> Self {
+		match value {
+			SyntaxNode::Stmt(inner) => inner,
+			_ => panic!("Expected a `SyntaxNode::Stmt(...)`"),
+		}
+	}
+}
+
+impl From<SyntaxNode> for Expr {
+	fn from(value: SyntaxNode) -> Self {
+		match value {
+			SyntaxNode::Expr(inner) => inner,
+			_ => panic!("Expected a `SyntaxNode::Expr(...)`"),
+		}
+	}
+}
+
 pub trait ToRange {
 	fn to_range(self) -> Range;
 }

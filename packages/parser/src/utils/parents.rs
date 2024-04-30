@@ -1,3 +1,5 @@
+use std::marker::PhantomData;
+
 use gramatika::{Span, Spanned};
 
 use crate::{
@@ -11,27 +13,28 @@ use crate::{
 use super::{GetSyntaxKind, SyntaxKind, SyntaxNode};
 
 pub fn find_parent<T>(tree: &SyntaxTree, target: Span) -> Option<T>
-where T: GetSyntaxKind + Clone {
+where T: GetSyntaxKind + Clone + From<SyntaxNode> {
 	let mut finder = ParentFinder::<T>::new(target);
 	tree.walk(&mut finder);
 
-	finder.parents.pop()
+	finder.parents.pop().map(T::from)
 }
 
 pub fn find_parents<T>(tree: &SyntaxTree, target: Span) -> Vec<T>
-where T: GetSyntaxKind + Clone {
+where T: GetSyntaxKind + Clone + From<SyntaxNode> {
 	let mut finder = ParentFinder::<T>::new(target);
 	tree.walk(&mut finder);
 
 	finder.parents.reverse();
-	finder.parents
+	finder.parents.into_iter().map(T::from).collect()
 }
 
 struct ParentFinder<T>
 where T: GetSyntaxKind + Clone
 {
 	target: Span,
-	parents: Vec<T>,
+	parents: Vec<SyntaxNode>,
+	_marker: PhantomData<T>,
 }
 
 impl<T> ParentFinder<T>
@@ -41,6 +44,7 @@ where T: GetSyntaxKind + Clone
 		Self {
 			target,
 			parents: vec![],
+			_marker: Default::default(),
 		}
 	}
 }
@@ -60,24 +64,7 @@ where T: GetSyntaxKind + Clone
 				}
 			}
 
-			// TODO: This is basically just a type assertion, so it should be safe,
-			//       but it is 1) ugly and 2) more expensive than it needs to be
-			//       for the `SyntaxNode` case because of the `borrow.clone()`. Not
-			//       sure if there's a better way to do this, but worth
-			//       investigating.
-			let node = unsafe {
-				if T::KIND == Decl::KIND {
-					let ptr = decl as *const _;
-					let borrow = &(*(ptr as *const T));
-					borrow.clone()
-				} else {
-					let node = &SyntaxNode::Decl(decl.clone());
-					let ptr = node as *const _;
-					let borrow = &*(ptr as *const T);
-					borrow.clone()
-				}
-			};
-			self.parents.push(node);
+			self.parents.push(SyntaxNode::Decl(decl.clone()));
 
 			FlowControl::Continue
 		} else {
@@ -97,19 +84,7 @@ where T: GetSyntaxKind + Clone
 				}
 			}
 
-			let node = unsafe {
-				if T::KIND == Stmt::KIND {
-					let ptr = stmt as *const _;
-					let borrow = &*(ptr as *const T);
-					borrow.clone()
-				} else {
-					let node = &SyntaxNode::Stmt(stmt.clone());
-					let ptr = node as *const _;
-					let borrow = &*(ptr as *const T);
-					borrow.clone()
-				}
-			};
-			self.parents.push(node);
+			self.parents.push(SyntaxNode::Stmt(stmt.clone()));
 
 			FlowControl::Continue
 		} else {
@@ -125,19 +100,7 @@ where T: GetSyntaxKind + Clone
 		let span = expr.span();
 
 		if span != self.target && span.contains(self.target) {
-			let node = unsafe {
-				if T::KIND == Expr::KIND {
-					let ptr = expr as *const _;
-					let borrow = &*(ptr as *const T);
-					borrow.clone()
-				} else {
-					let node = &SyntaxNode::Expr(expr.clone());
-					let ptr = node as *const _;
-					let borrow = &*(ptr as *const T);
-					borrow.clone()
-				}
-			};
-			self.parents.push(node);
+			self.parents.push(SyntaxNode::Expr(expr.clone()));
 
 			FlowControl::Continue
 		} else {
