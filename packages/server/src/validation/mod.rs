@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use bevy_app::{App, Plugin, PostUpdate};
 use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::{
@@ -53,8 +55,17 @@ impl Plugin for DiagnosticsPlugin {
 	}
 }
 
+#[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
+pub struct DiagnosticsCollection(pub HashMap<Url, Vec<Diagnostic>>);
+
+#[derive(Resource, Debug, Deref, DerefMut)]
+pub struct Validator(pub NagaValidator);
+
 #[derive(Component, Debug, Deref, DerefMut)]
-pub struct WgslModuleInfo(pub naga::valid::ModuleInfo);
+pub struct NagaModule(pub Arc<naga::Module>);
+
+#[derive(Component, Debug, Deref, DerefMut)]
+pub struct NagaModuleInfo(pub Arc<naga::valid::ModuleInfo>);
 
 #[allow(clippy::type_complexity)]
 fn validate_documents(
@@ -87,25 +98,30 @@ fn validate_documents(
 		}
 
 		match naga::front::wgsl::parse_str(source) {
-			Ok(module) => match r_validator.validate(&module) {
-				Ok(info) => {
-					if let Some(entry) = r_collection.get_mut(&**uri) {
-						entry.clear();
-					}
+			Ok(module) => {
+				let module = Arc::new(module);
+				cmd.entity(entity).insert(NagaModule(module.clone()));
 
-					cmd.entity(entity).insert(WgslModuleInfo(info));
-				}
-				Err(err) => {
-					let data = &(module, source.0.clone(), tokens, ast, scopes);
-					let diags = err.into_diagnostics(ErrorKind::NagaValidation, data);
-					if let Some(entry) = r_collection.get_mut(&**uri) {
-						// TODO: Should this be `entry.extend(...)`?
-						*entry = diags;
-					} else {
-						r_collection.insert((**uri).clone(), diags);
+				match r_validator.validate(&module) {
+					Ok(info) => {
+						if let Some(entry) = r_collection.get_mut(&**uri) {
+							entry.clear();
+						}
+
+						cmd.entity(entity).insert(NagaModuleInfo(Arc::new(info)));
+					}
+					Err(err) => {
+						let data = &(&*module, source.0.clone(), tokens, ast, scopes);
+						let diags = err.into_diagnostics(ErrorKind::NagaValidation, data);
+						if let Some(entry) = r_collection.get_mut(&**uri) {
+							// TODO: Should this be `entry.extend(...)`?
+							*entry = diags;
+						} else {
+							r_collection.insert((**uri).clone(), diags);
+						}
 					}
 				}
-			},
+			}
 			Err(err) => {
 				let diags = err.into_diagnostics(ErrorKind::NagaParse, source);
 				if let Some(entry) = r_collection.get_mut(&**uri) {
@@ -136,12 +152,6 @@ fn publish_diagnostics(
 
 	Ok(())
 }
-
-#[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
-pub struct DiagnosticsCollection(pub HashMap<Url, Vec<Diagnostic>>);
-
-#[derive(Resource, Debug, Deref, DerefMut)]
-pub struct Validator(pub NagaValidator);
 
 impl Default for Validator {
 	fn default() -> Self {

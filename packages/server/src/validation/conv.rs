@@ -33,7 +33,7 @@ pub trait IntoDiagnostics<'a> {
 
 impl<'a> IntoDiagnostics<'a> for WithSpan<NagaValidationError> {
 	type Data = (
-		naga::Module,
+		&'a naga::Module,
 		ArcStr,
 		&'a WgslTokens,
 		&'a WgslAst,
