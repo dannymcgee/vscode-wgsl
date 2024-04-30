@@ -172,6 +172,18 @@ fn find_directly_imported(
 	})
 }
 
+// FIXME:
+// This doesn't actually work for many cases.
+//
+// 1) It won't currently find the parent function if it's an entry-point.
+// 2) Even if the above issue is worked around, it doesn't seem possible to
+//    reliably find the Naga expression we're looking for by iterating and
+//    checking ranges like we're trying to do currently.
+//
+//    Looking over the logs, it seems that recursive expressions are skipped by
+//    the Arena iterator (e.g., it will iterate over a top-level binary
+//    expression, but not the LHS and RHS expressions within that expression),
+//    but that may not even be the true underlying cause.
 fn find_for_field_access(
 	needle: &Token,
 	parent_expr: &Expr,
