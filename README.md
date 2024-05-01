@@ -30,10 +30,10 @@ User-facing documentation for the VS Code extension can be found under
 * Install [Rust](https://www.rust-lang.org/learn/get-started) Stable and Nightly
   channels
 
-  > [!NOTE]
-  > Nightly is needed only for the server build command, because it uses the
-  > unstable `--out-dir` argument to place the compiled executable in the
-  > correct location for local development.
+> [!NOTE]
+> Nightly is needed only for the server build command, because it uses the
+> unstable `--out-dir` argument to place the compiled executable in the correct
+> location for local development.
 
 * Install JavaScript dependencies
   ```sh
