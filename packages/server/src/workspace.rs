@@ -20,3 +20,15 @@ impl From<&mut InitializeParams> for Workspace {
 		}
 	}
 }
+
+impl From<&[WorkspaceFolder]> for Workspace {
+	fn from(value: &[WorkspaceFolder]) -> Self {
+		Self::Folders(value.into())
+	}
+}
+
+impl From<Vec<WorkspaceFolder>> for Workspace {
+	fn from(value: Vec<WorkspaceFolder>) -> Self {
+		Self::Folders(value)
+	}
+}

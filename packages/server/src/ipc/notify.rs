@@ -13,7 +13,7 @@ use lsp_types::{
 
 use super::GetUri;
 
-pub(super) fn register_events(app: &mut App) {
+pub fn register_events(app: &mut App) {
 	app.add_event::<DocumentOpen>()
 		.add_event::<DocumentChange>()
 		.add_event::<DocumentClose>()
