@@ -1,7 +1,7 @@
 {
 	"name": "vscode-wgsl",
 	"version": "0.0.0",
-	"license": "MIT",
+	"license": "MIT OR Apache-2.0",
 	"scripts": {
 		"nx": "nx",
 		"start": "nx serve",

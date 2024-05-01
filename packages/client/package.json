@@ -6,7 +6,7 @@
 	"main": "main.js",
 	"author": "Danny McGee <dannymcgee@gmail.com>",
 	"publisher": "dannymcgee",
-	"license": "MIT",
+	"license": "MIT OR Apache-2.0",
 	"engines": {
 		"vscode": "^1.61.0"
 	},
@@ -93,7 +93,10 @@
 								"type": "string"
 							}
 						},
-						"required": ["name", "path"]
+						"required": [
+							"name",
+							"path"
+						]
 					}
 				}
 			}
