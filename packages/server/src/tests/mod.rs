@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::anyhow;
-use bevy_app::{App, Plugin, PreStartup};
+use bevy_app::{App, Plugin, PreStartup, ScheduleRunnerPlugin};
 use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::{
 	system::{IntoSystem, Resource},
@@ -81,6 +81,13 @@ fn setup_e2e_harness() -> App {
 		.add_systems(PreStartup, open_test_files.map(unwrap));
 
 	app
+}
+
+#[test]
+fn e2e_harness_works() {
+	let mut app = setup_e2e_harness();
+	app.add_plugins(ScheduleRunnerPlugin::run_once());
+	app.run();
 }
 
 fn open_test_files(world: &mut World) -> anyhow::Result<()> {

@@ -1,5 +1,5 @@
 use anyhow::bail;
-use bevy_app::{PostUpdate, ScheduleRunnerPlugin};
+use bevy_app::PostUpdate;
 use bevy_ecs::system::{IntoSystem, Local, Query, Res};
 use gramatika::{Spanned, Token as _};
 use parser::decl::Decl;
@@ -11,18 +11,47 @@ use crate::{
 	workspace::Workspace,
 };
 
-#[test]
-fn e2e_harness_works() {
-	let mut app = super::setup_e2e_harness();
-	app.add_plugins(ScheduleRunnerPlugin::run_once());
-	app.run();
+macro_rules! expect_decl {
+	(($found:ident, $needle:ident, $uri:ident) ==
+		$Variant:ident $lexeme:literal @ $line_num:literal
+	) => {{
+		let Some(result) = &$found else {
+			bail!(
+				"Failed to find result for needle {:?} in document {}",
+				$needle,
+				$uri
+			);
+		};
+		let Decl::$Variant(decl) = result.decl.as_ref() else {
+			bail!("Expected result to be Decl::{}", stringify!($Variant));
+		};
+		let name = match result.decl.as_ref() {
+			Decl::ImportPath(decl) => decl.qualified_name(),
+			other => other.name().clone(),
+		};
+		assert!(name.lexeme() == $lexeme);
+		assert_eq!(decl.span().start.line, $line_num - 1);
+	}};
+	(($found:ident, $needle:ident, $uri:ident) ==
+		$Variant:ident $lexeme:literal @ $module_uri:literal : $line_num:literal
+	) => {{
+		expect_decl!(($found, $needle, $uri) == $Variant $lexeme @ $line_num);
+		let source_uri = $found.unwrap().source_module.unwrap().0;
+		assert!(source_uri.as_str().ends_with($module_uri));
+	}}
 }
 
 #[test]
 fn find_decl() {
 	let mut app = super::setup_e2e_harness();
 	app.add_plugins(super::TestRunnerPlugin::run(2))
-		.add_systems(PostUpdate, find_locals.map(super::unwrap))
+		.add_systems(
+			PostUpdate,
+			(
+				find_locals.map(super::unwrap),
+				find_imports.map(super::unwrap),
+			),
+		)
 		.run();
 }
 
@@ -54,15 +83,7 @@ fn find_locals(
 		&q_modules,
 		false,
 	);
-
-	let Some(result) = found else {
-		bail!("Failed to find result for needle {needle:?} in document {uri}");
-	};
-	let Decl::Struct(decl) = result.decl.as_ref() else {
-		bail!("Expected result to be Decl::Struct");
-	};
-	assert!(decl.name.lexeme() == "Vertex");
-	assert_eq!(decl.span().start.line, 213);
+	expect_decl!((found, needle, uri) == Struct "Vertex" @ 214);
 
 	// function `inverse_transpose_3x3m` @ line 254
 	let needle = super::token!(Function "inverse_transpose_3x3m" (271:9..271:31));
@@ -76,15 +97,7 @@ fn find_locals(
 		&q_modules,
 		false,
 	);
-
-	let Some(result) = found else {
-		bail!("Failed to find result for needle {needle:?} in document {uri}");
-	};
-	let Decl::Function(decl) = result.decl.as_ref() else {
-		bail!("Expected result to be Decl::Function");
-	};
-	assert!(decl.name.lexeme() == "inverse_transpose_3x3m");
-	assert_eq!(decl.span().start.line, 253);
+	expect_decl!((found, needle, uri) == Function "inverse_transpose_3x3m" @ 254);
 
 	// Uniform `joint_matrices` @ line 242
 	let needle = super::token!(Ident "joint_matrices" (248:24..248:38));
@@ -98,15 +111,7 @@ fn find_locals(
 		&q_modules,
 		false,
 	);
-
-	let Some(result) = found else {
-		bail!("Failed to find result for needle {needle:?} in document {uri}");
-	};
-	let Decl::Var(decl) = result.decl.as_ref() else {
-		bail!("Expected result to be Decl::Var");
-	};
-	assert!(decl.name.lexeme() == "joint_matrices");
-	assert_eq!(decl.span().start.line, 241);
+	expect_decl!((found, needle, uri) == Var "joint_matrices" @ 242);
 
 	// Parameter `in` @ line 254
 	let needle = super::token!(Ident "in" (257:19..257:21));
@@ -120,15 +125,7 @@ fn find_locals(
 		&q_modules,
 		false,
 	);
-
-	let Some(result) = found else {
-		bail!("Failed to find result for needle {needle:?} in document {uri}");
-	};
-	let Decl::Param(decl) = result.decl.as_ref() else {
-		bail!("Expected result to be Decl::Param");
-	};
-	assert!(decl.name.lexeme() == "in");
-	assert_eq!(decl.span().start.line, 253);
+	expect_decl!((found, needle, uri) == Param "in" @ 254);
 
 	// Local const `weight_count` @ line 284
 	let needle = super::token!(Ident "weight_count" (286:31..286:43));
@@ -142,15 +139,7 @@ fn find_locals(
 		&q_modules,
 		false,
 	);
-
-	let Some(result) = found else {
-		bail!("Failed to find result for needle {needle:?} in document {uri}");
-	};
-	let Decl::Const(decl) = result.decl.as_ref() else {
-		bail!("Expected result to be Decl::Const");
-	};
-	assert!(decl.name.lexeme() == "weight_count");
-	assert_eq!(decl.span().start.line, 283);
+	expect_decl!((found, needle, uri) == Const "weight_count" @ 284);
 
 	// Field `SkinnedMesh::data` @ line 22
 	let needle = super::token!(Field "data" (248:39..248:43));
@@ -164,15 +153,112 @@ fn find_locals(
 		&q_modules,
 		false,
 	);
+	expect_decl!((found, needle, uri) == Field "data" @ 22);
 
-	let Some(result) = found else {
-		bail!("Failed to find result for needle {needle:?} in document {uri}");
-	};
-	let Decl::Field(decl) = result.decl.as_ref() else {
-		bail!("Expected result to be Decl::Field");
-	};
-	assert!(decl.name.lexeme() == "data");
-	assert_eq!(decl.span().start.line, 21);
+	Ok(())
+}
+
+fn find_imports(
+	r_workspace: Res<Workspace>,
+	r_documents: Res<DocumentsMap>,
+	r_module_paths: Res<ModulePathsMap>,
+	q_docs: Query<(&WgslAst, &WgslScopes)>,
+	q_imports: Query<&ImportedSymbols>,
+	q_modules: Query<&NagaModule>,
+	mut l_iteration: Local<RunCount>,
+) -> anyhow::Result<()> {
+	if **l_iteration == 0 {
+		**l_iteration += 1;
+		return Ok(());
+	}
+
+	let uri = r_workspace.uri("modules/mesh.wgsl")?;
+
+	// Directly imported type `Vertex`
+	let needle = super::token!(Ident "Vertex" (10:28..10:34));
+	let found = crate::utils::find_decl(
+		&needle,
+		&uri,
+		&r_documents,
+		&r_module_paths,
+		&q_docs,
+		&q_imports,
+		&q_modules,
+		false,
+	);
+	expect_decl!((found, needle, uri) == Struct "Vertex" @ "modules/forward_io.wgsl":3 );
+
+	// Directly imported function `morph`
+	let needle = super::token!(Function "morph" (18:37..18:42));
+	let found = crate::utils::find_decl(
+		&needle,
+		&uri,
+		&r_documents,
+		&r_module_paths,
+		&q_docs,
+		&q_imports,
+		&q_modules,
+		false,
+	);
+	expect_decl!((found, needle, uri) == Function "morph" @ "modules/morph.wgsl":39 );
+
+	// Namespaced function `skinning::skin_model`
+	let needle = super::token!(Function "skin_model" (41:27..41:37));
+	let found = crate::utils::find_decl(
+		&needle,
+		&uri,
+		&r_documents,
+		&r_module_paths,
+		&q_docs,
+		&q_imports,
+		&q_modules,
+		false,
+	);
+	expect_decl!((found, needle, uri) == Function "skin_model" @ "modules/skinning.wgsl":9 );
+
+	// Imported namespace `mesh_functions`
+	let needle = super::token!(Module "mesh_functions" (52:24..52:38));
+	let found = crate::utils::find_decl(
+		&needle,
+		&uri,
+		&r_documents,
+		&r_module_paths,
+		&q_docs,
+		&q_imports,
+		&q_modules,
+		false,
+	);
+	expect_decl!((found, needle, uri)
+		== ImportPath "bevy_pbr::mesh_functions" @ "modules/mesh_functions.wgsl":1
+	);
+
+	// Fully-qualified function `bevy_pbr::morph::layer_count`
+	let needle = super::token!(Function "layer_count" (12:41..12:52));
+	let found = crate::utils::find_decl(
+		&needle,
+		&uri,
+		&r_documents,
+		&r_module_paths,
+		&q_docs,
+		&q_imports,
+		&q_modules,
+		false,
+	);
+	expect_decl!((found, needle, uri) == Function "layer_count" @ "modules/morph.wgsl":19 );
+
+	// Fully-qualified constant `bevy_pbr::morph::position_offset`
+	let needle = super::token!(Ident "position_offset" (18:74..18:89));
+	let found = crate::utils::find_decl(
+		&needle,
+		&uri,
+		&r_documents,
+		&r_module_paths,
+		&q_docs,
+		&q_imports,
+		&q_modules,
+		false,
+	);
+	expect_decl!((found, needle, uri) == Const "position_offset" @ "modules/morph.wgsl":14 );
 
 	Ok(())
 }
