@@ -17,7 +17,12 @@
 						"assets": [
 							"package.json",
 							"README.md",
-							"wgsl.config.json"
+							"wgsl.config.json",
+							{
+								"glob": "**/*",
+								"input": "assets",
+								"output": "assets"
+							}
 						],
 						"entryPoint": "src/index.ts",
 						"outputPath": "dist/vscode-wgsl",

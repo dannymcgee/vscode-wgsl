@@ -1,9 +1,17 @@
 {
 	"name": "vscode-wgsl",
 	"displayName": "WGSL Language Support",
-	"description": "Rich language support for the WebGPU Shading Language",
+	"description": "Rich language support for WebGPU Shading Language",
 	"version": "1.0.0",
 	"main": "main.js",
+	"icon": "assets/icon.png",
+	"categories": [
+		"Programming Languages"
+	],
+	"keywords": [
+		"lsp",
+		"language-server-protocol"
+	],
 	"author": "Danny McGee <dannymcgee@gmail.com>",
 	"publisher": "dannymcgee",
 	"license": "MIT OR Apache-2.0",
@@ -12,7 +20,10 @@
 	},
 	"repository": {
 		"types": "git",
-		"url": "TODO"
+		"url": "https://github.com/dannymcgee/vscode-wgsl.git"
+	},
+	"bugs": {
+		"url": "https://github.com/dannymcgee/vscode-wgsl/issues"
 	},
 	"contributes": {
 		"languages": [
