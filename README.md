@@ -29,12 +29,6 @@ User-facing documentation for the VS Code extension can be found under
 * Install [Node.js LTS](https://nodejs.org/en/download) &ge; v14.14.0
 * Install [Rust](https://www.rust-lang.org/learn/get-started) Stable and Nightly
   channels
-
-> [!NOTE]
-> Nightly is needed only for the server build command, because it uses the
-> unstable `--out-dir` argument to place the compiled executable in the correct
-> location for local development.
-
 * Install JavaScript dependencies
   ```sh
   npm ci
@@ -43,6 +37,11 @@ User-facing documentation for the VS Code extension can be found under
   ```sh
   npx nx build client --package --install
   ```
+
+> [!NOTE]
+> Nightly Rust is needed only for the server's `build` command, because it uses
+> the unstable `--out-dir` argument to place the compiled executable in the
+> correct location for local development.
 
 ### Build System Overview
 
