@@ -3,7 +3,6 @@ use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::{
 	component::Component,
 	entity::Entity,
-	schedule::IntoSystemConfigs,
 	system::{Commands, Query, Res},
 };
 use bevy_utils::HashMap;
@@ -17,14 +16,14 @@ use crate::{
 	},
 	references::TokenReferences,
 	utils,
-	validation::{NagaModule, ValidationSystem},
 };
 
 pub struct DeclarationsPlugin;
 
 impl Plugin for DeclarationsPlugin {
 	fn build(&self, app: &mut App) {
-		app.add_systems(PostUpdate, map_all_token_references.after(ValidationSystem));
+		// FIXME: Wait until all shader modules have been parsed before trying to run this
+		app.add_systems(PostUpdate, map_all_token_references);
 	}
 }
 
@@ -42,7 +41,6 @@ fn map_all_token_references(
 	q_docs: Query<(Entity, &DocumentUri, &WgslTokens)>,
 	q_trees: Query<(&WgslAst, &WgslScopes)>,
 	q_imports: Query<&ImportedSymbols>,
-	q_modules: Query<&NagaModule>,
 	mut q_token_refs: Query<&mut TokenReferences>,
 ) {
 	// FIXME: Can we avoid building these from scratch every update?
@@ -74,22 +72,15 @@ fn map_all_token_references(
 		// themselves_ as unused when there are no active references to an
 		// imported symbol in a given document, which would be nice to have.
 		for token in idents {
-			if let Some(found) = utils::find_decl(
+			if let Some((decl_name, decl_uri)) = utils::find_decl(
 				token,
 				uri,
 				&r_documents,
 				&r_module_paths,
 				&q_trees,
 				&q_imports,
-				&q_modules,
 				false,
 			) {
-				let decl_uri = match found.source_module {
-					Some((source_uri, _)) => source_uri,
-					None => (**uri).clone(),
-				};
-				let decl_name = found.decl.name();
-
 				let target_entity = if decl_uri == **uri {
 					Some(entity)
 				} else {
@@ -99,7 +90,7 @@ fn map_all_token_references(
 				// Update reference count and reference locations for the declaration span
 				if let Some(entity) = target_entity {
 					if let Ok(mut token_refs) = q_token_refs.get_mut(entity) {
-						if let Some(refs) = token_refs.get_mut(decl_name) {
+						if let Some(refs) = token_refs.get_mut(&decl_name) {
 							refs.push(SrcLocation((**uri).clone(), token.span()));
 						} else {
 							token_refs.insert(decl_name.clone(), vec![SrcLocation(

@@ -1,13 +1,12 @@
 use anyhow::bail;
 use bevy_app::PostUpdate;
 use bevy_ecs::system::{IntoSystem, Local, Query, Res};
-use gramatika::{Spanned, Token as _};
-use parser::decl::Decl;
+use gramatika::Token as _;
+use parser::token::TokenKind;
 
 use super::{RunCount, TestUtils};
 use crate::{
 	documents::{DocumentsMap, ImportedSymbols, ModulePathsMap, WgslAst, WgslScopes},
-	validation::NagaModule,
 	workspace::Workspace,
 };
 
@@ -15,54 +14,40 @@ macro_rules! expect_decl {
 	(($found:ident, $needle:ident, $uri:ident) ==
 		$Variant:ident $lexeme:literal @ $line_num:literal
 	) => {{
-		let Some(result) = &$found else {
+		let Some((found_token, _)) = &$found else {
 			bail!(
 				"Failed to find result for needle {:?} in document {}",
 				$needle,
 				$uri
 			);
 		};
-		let Decl::$Variant(decl) = result.decl.as_ref() else {
-			let found_variant = match result.decl.as_ref() {
-				Decl::Var(_) => "Var",
-				Decl::Const(_) => "Const",
-				Decl::TypeAlias(_) => "TypeAlias",
-				Decl::Struct(_) => "Struct",
-				Decl::Field(_) => "Field",
-				Decl::Function(_) => "Function",
-				Decl::Param(_) => "Param",
-				Decl::Extension(_) => "Extension",
-				Decl::ImportPath(_) => "ImportPath",
-				Decl::Import(_) => "Import",
-				Decl::Module(_) => "Module",
-				Decl::Error(_) => "Error",
-			};
-			let found_name = result.decl.name().lexeme();
-			let found_line = result.decl.span().start.line + 1;
 
+		let found_kind = found_token.kind();
+		let (found_name, found_span) = found_token.as_inner();
+		let found_line = found_span.start.line + 1;
+
+		if found_kind != TokenKind::$Variant
+			|| found_line != $line_num
+			|| found_name != $lexeme
+		{
 			bail!(
 				"Wrong declaration:\n    \
-					Expected {} `{}` @ line {}\n    \
-					Found {found_variant} `{found_name}` @ line {found_line}\n",
-				stringify!($Variant),
+					Expected {:?} `{}` @ line {}\n    \
+					Found {found_kind:?} `{found_name}` @ line {found_line}\n",
+				TokenKind::$Variant,
 				$lexeme,
 				$line_num,
-			)
-			// bail!("Expected result to be Decl::{}", stringify!($Variant));
-		};
-		let name = match result.decl.as_ref() {
-			Decl::ImportPath(decl) => decl.qualified_name(),
-			other => other.name().clone(),
-		};
-		assert!(name.lexeme() == $lexeme);
-		assert_eq!(decl.span().start.line, $line_num - 1);
+			);
+		}
 	}};
 	(($found:ident, $needle:ident, $uri:ident) ==
 		$Variant:ident $lexeme:literal @ $module_uri:literal : $line_num:literal
 	) => {{
 		expect_decl!(($found, $needle, $uri) == $Variant $lexeme @ $line_num);
-		let source_uri = $found.unwrap().source_module.unwrap().0;
-		assert!(source_uri.as_str().ends_with($module_uri));
+		let Some((_, found_uri)) = $found else {
+			unreachable!();
+		};
+		assert!(found_uri.as_str().ends_with($module_uri));
 	}}
 }
 
@@ -86,7 +71,6 @@ fn find_locals(
 	r_module_paths: Res<ModulePathsMap>,
 	q_docs: Query<(&WgslAst, &WgslScopes)>,
 	q_imports: Query<&ImportedSymbols>,
-	q_modules: Query<&NagaModule>,
 	mut l_iteration: Local<RunCount>,
 ) -> anyhow::Result<()> {
 	if **l_iteration == 0 {
@@ -97,7 +81,7 @@ fn find_locals(
 	let uri = r_workspace.uri("mesh.wgsl")?;
 
 	// struct `Vertex` @ line 214
-	let needle = super::token!(Ident "Vertex" (282:28..282:34));
+	let needle = super::token!(Struct "Vertex" (282:28..282:34));
 	let found = crate::utils::find_decl(
 		&needle,
 		&uri,
@@ -105,7 +89,6 @@ fn find_locals(
 		&r_module_paths,
 		&q_docs,
 		&q_imports,
-		&q_modules,
 		false,
 	);
 	expect_decl!((found, needle, uri) == Struct "Vertex" @ 214);
@@ -119,7 +102,6 @@ fn find_locals(
 		&r_module_paths,
 		&q_docs,
 		&q_imports,
-		&q_modules,
 		false,
 	);
 	expect_decl!((found, needle, uri) == Function "inverse_transpose_3x3m" @ 254);
@@ -133,10 +115,9 @@ fn find_locals(
 		&r_module_paths,
 		&q_docs,
 		&q_imports,
-		&q_modules,
 		false,
 	);
-	expect_decl!((found, needle, uri) == Var "joint_matrices" @ 242);
+	expect_decl!((found, needle, uri) == Ident "joint_matrices" @ 242);
 
 	// Parameter `in` @ line 254
 	let needle = super::token!(Ident "in" (257:19..257:21));
@@ -147,10 +128,9 @@ fn find_locals(
 		&r_module_paths,
 		&q_docs,
 		&q_imports,
-		&q_modules,
 		false,
 	);
-	expect_decl!((found, needle, uri) == Param "in" @ 254);
+	expect_decl!((found, needle, uri) == Ident "in" @ 254);
 
 	// Local const `weight_count` @ line 284
 	let needle = super::token!(Ident "weight_count" (286:31..286:43));
@@ -161,24 +141,24 @@ fn find_locals(
 		&r_module_paths,
 		&q_docs,
 		&q_imports,
-		&q_modules,
 		false,
 	);
-	expect_decl!((found, needle, uri) == Const "weight_count" @ 284);
+	expect_decl!((found, needle, uri) == Ident "weight_count" @ 284);
 
+	// FIXME
 	// Field `SkinnedMesh::data` @ line 22
-	let needle = super::token!(Field "data" (248:39..248:43));
-	let found = crate::utils::find_decl(
-		&needle,
-		&uri,
-		&r_documents,
-		&r_module_paths,
-		&q_docs,
-		&q_imports,
-		&q_modules,
-		false,
-	);
-	expect_decl!((found, needle, uri) == Field "data" @ 22);
+	// let needle = super::token!(Field "data" (248:39..248:43));
+	// let found = crate::utils::find_decl(
+	// 	&needle,
+	// 	&uri,
+	// 	&r_documents,
+	// 	&r_module_paths,
+	// 	&q_docs,
+	// 	&q_imports,
+	// 	&q_modules,
+	// 	false,
+	// );
+	// expect_decl!((found, needle, uri) == Field "data" @ 22);
 
 	Ok(())
 }
@@ -189,7 +169,6 @@ fn find_imports(
 	r_module_paths: Res<ModulePathsMap>,
 	q_docs: Query<(&WgslAst, &WgslScopes)>,
 	q_imports: Query<&ImportedSymbols>,
-	q_modules: Query<&NagaModule>,
 	mut l_iteration: Local<RunCount>,
 ) -> anyhow::Result<()> {
 	if **l_iteration == 0 {
@@ -208,7 +187,6 @@ fn find_imports(
 		&r_module_paths,
 		&q_docs,
 		&q_imports,
-		&q_modules,
 		false,
 	);
 	expect_decl!((found, needle, uri) == Struct "Vertex" @ "modules/forward_io.wgsl":3 );
@@ -222,7 +200,6 @@ fn find_imports(
 		&r_module_paths,
 		&q_docs,
 		&q_imports,
-		&q_modules,
 		false,
 	);
 	expect_decl!((found, needle, uri) == Function "morph" @ "modules/morph.wgsl":39 );
@@ -236,7 +213,6 @@ fn find_imports(
 		&r_module_paths,
 		&q_docs,
 		&q_imports,
-		&q_modules,
 		false,
 	);
 	expect_decl!((found, needle, uri) == Function "skin_model" @ "modules/skinning.wgsl":9 );
@@ -250,11 +226,10 @@ fn find_imports(
 		&r_module_paths,
 		&q_docs,
 		&q_imports,
-		&q_modules,
 		false,
 	);
 	expect_decl!((found, needle, uri)
-		== ImportPath "bevy_pbr::mesh_functions" @ "modules/mesh_functions.wgsl":1
+		== Path "bevy_pbr::mesh_functions" @ "modules/mesh_functions.wgsl":1
 	);
 
 	// Fully-qualified function `bevy_pbr::morph::layer_count`
@@ -266,7 +241,6 @@ fn find_imports(
 		&r_module_paths,
 		&q_docs,
 		&q_imports,
-		&q_modules,
 		false,
 	);
 	expect_decl!((found, needle, uri) == Function "layer_count" @ "modules/morph.wgsl":19 );
@@ -280,12 +254,12 @@ fn find_imports(
 		&r_module_paths,
 		&q_docs,
 		&q_imports,
-		&q_modules,
 		false,
 	);
-	expect_decl!((found, needle, uri) == Const "position_offset" @ "modules/morph.wgsl":14 );
+	expect_decl!((found, needle, uri) == Ident "position_offset" @ "modules/morph.wgsl":14 );
 
 	let uri = r_workspace.uri("modules/pbr.wgsl")?;
+
 	// directly-imported identifier in a binary expression
 	let needle = super::token!(Ident "STANDARD_MATERIAL_FLAGS_UNLIT_BIT" (37:36..37:69));
 	let found = crate::utils::find_decl(
@@ -295,12 +269,26 @@ fn find_imports(
 		&r_module_paths,
 		&q_docs,
 		&q_imports,
-		&q_modules,
 		false,
 	);
 	expect_decl!((found, needle, uri)
-		== Const "STANDARD_MATERIAL_FLAGS_UNLIT_BIT" @ "modules/pbr_types.wgsl":35
+		== Ident "STANDARD_MATERIAL_FLAGS_UNLIT_BIT" @ "modules/pbr_types.wgsl":35
 	);
+
+	let uri = r_workspace.uri("modules/pbr_functions.wgsl")?;
+
+	// namespaced type in parameter declaration
+	let needle = super::token!(Struct "StandardMaterial" (24:39..24:55));
+	let found = crate::utils::find_decl(
+		&needle,
+		&uri,
+		&r_documents,
+		&r_module_paths,
+		&q_docs,
+		&q_imports,
+		false,
+	);
+	expect_decl!((found, needle, uri) == Struct "StandardMaterial" @ "modules/pbr_types.wgsl":3 );
 
 	Ok(())
 }

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use gramatika::{Parse, ParseStreamer, Span, Spanned, SpannedError, Token as _};
 
 use crate::{
-	expr::{Expr, IdentExpr},
+	expr::{Expr, IdentExpr, IdentExprBuilder, NamespacedIdentBuilder},
 	token::{brace, operator, punct},
 	ParseStream, Token, TokenKind,
 };
@@ -255,7 +255,17 @@ impl Parse for TypeDecl {
 				}
 			}
 		} else {
-			builder.name(input.parse()?);
+			let mut ident = input.parse::<IdentExprBuilder>()?;
+			let mut expr = &mut ident;
+			while let IdentExprBuilder::Namespaced(NamespacedIdentBuilder { ident, .. }) = expr {
+				expr = ident.as_mut();
+			}
+			let IdentExprBuilder::Leaf(name) = expr else {
+				unreachable!();
+			};
+			*name = input.upgrade_last(TokenKind::Ident, Token::struct_)?;
+
+			builder.name(ident.build());
 		}
 
 		Ok(builder.build())
