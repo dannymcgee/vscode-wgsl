@@ -11,13 +11,13 @@ use lsp_types::{Hover, HoverContents, MarkedString};
 use parser::{decl::Decl, utils::ToRange, Spanned};
 
 use crate::{
-	documents::{DocumentsMap, ImportedSymbols, ModulePathsMap, WgslAst, WgslScopes, WgslTokens},
+	declarations::{SrcLocation, TokenDeclarations},
+	documents::{DocumentsMap, WgslAst, WgslTokens},
 	ipc::{
 		request::{self, Request},
 		Ipc,
 	},
 	utils,
-	validation::NagaModule,
 };
 
 pub struct HoverPlugin;
@@ -32,12 +32,9 @@ impl Plugin for HoverPlugin {
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
-	r_module_paths: Res<ModulePathsMap>,
 	mut er_requests: EventReader<request::Hover>,
-	q_docs: Query<(&WgslAst, &WgslScopes)>,
-	q_tokens: Query<&WgslTokens>,
-	q_imports: Query<&ImportedSymbols>,
-	q_modules: Query<&NagaModule>,
+	q_trees: Query<&WgslAst>,
+	q_tokens_decls: Query<(&WgslTokens, &TokenDeclarations)>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document_position_params.text_document.uri;
@@ -46,7 +43,7 @@ fn handle_requests(
 		let Some(&entity) = r_docs.get(uri) else {
 			bail!("Failed to find document entity for URI: {uri}");
 		};
-		let tokens = q_tokens.get(entity)?;
+		let (tokens, token_decls) = q_tokens_decls.get(entity)?;
 		let result = tokens
 			.iter()
 			.find(|token| {
@@ -56,34 +53,43 @@ fn handle_requests(
 			.cloned()
 			.and_then(|needle| {
 				eprintln!("hover {needle:?}");
-				utils::find_decl(
-					&needle,
-					uri,
-					&r_docs,
-					&r_module_paths,
-					&q_docs,
-					&q_imports,
-					&q_modules,
-					true,
-				)
-				.map(|found| (needle, found))
+				token_decls.get(&needle).map(|found| (needle, found))
 			});
 
 		let message = match result {
-			Some((needle, found)) => {
+			Some((needle, SrcLocation(decl_uri, span))) => {
 				let mut contents = vec![];
 
-				if let Some((_, module)) = found.source_module {
-					if module.span() != found.decl.span() {
+				let tree = if decl_uri == uri {
+					q_trees.get(entity)?
+				} else {
+					let Some(&entity) = r_docs.get(decl_uri) else {
+						bail!("Failed to find document entity for URI: {decl_uri}");
+					};
+					q_trees.get(entity)?
+				};
+				let Some(decl) = parser::utils::find_parent::<Decl>(tree, *span) else {
+					bail!(
+						"Failed to find declaration for source location {decl_uri}:{}:{}",
+						span.start.line + 1,
+						span.start.character + 1,
+					);
+				};
+
+				if decl_uri != uri {
+					let source_module = tree.import_path_decl().unwrap();
+					if source_module.span() != decl.span() {
 						contents.push(MarkedString::from_language_code(
 							"wgsl".into(),
-							format!("{}", module.as_ref()),
+							format!("{}", source_module),
 						));
 					}
 				}
 
 				// TODO: Inferred types, doc comments
-				let main_content = match found.parent {
+
+				let parent = parser::utils::find_parent::<Decl>(tree, decl.span());
+				let main_content = match parent {
 					Some(Decl::Struct(inner)) => {
 						let mut f = String::new();
 
@@ -92,7 +98,7 @@ fn handle_requests(
 
 						if let Some(modifier) = &inner.storage_modifier {
 							// `struct<modifier>`
-							write!(&mut f, "<{}>", modifier)?;
+							write!(&mut f, "<{modifier}>")?;
 						}
 
 						let ellipsis = "\u{22ef}";
@@ -101,16 +107,15 @@ fn handle_requests(
 						writeln!(&mut f, " {} {{", inner.name)?;
 
 						// Preceding ellipsis
-						if inner.body.fields.len() > 1
-							&& found.decl.span() != inner.body.fields[0].span()
+						if inner.body.fields.len() > 1 && decl.span() != inner.body.fields[0].span()
 						{
 							writeln!(&mut f, "\t{ellipsis}")?;
 						}
 						// Field declaration
-						writeln!(&mut f, "\t{}", found.decl.as_ref())?;
+						writeln!(&mut f, "\t{decl}")?;
 						// Following ellipsis
 						if inner.body.fields.len() > 1
-							&& found.decl.span() != inner.body.fields.last().unwrap().span()
+							&& decl.span() != inner.body.fields.last().unwrap().span()
 						{
 							writeln!(&mut f, "\t{ellipsis}")?;
 						}
@@ -119,7 +124,7 @@ fn handle_requests(
 
 						f
 					}
-					_ => format!("{}", found.decl.as_ref()),
+					_ => format!("{decl}"),
 				};
 
 				contents.push(MarkedString::from_language_code(

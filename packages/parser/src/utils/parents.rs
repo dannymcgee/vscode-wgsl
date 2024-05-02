@@ -1,6 +1,6 @@
 use std::marker::PhantomData;
 
-use gramatika::{Span, Spanned};
+use gramatika::{Span, Spanned, Token};
 
 use crate::{
 	decl::Decl,
@@ -10,7 +10,7 @@ use crate::{
 	SyntaxTree,
 };
 
-use super::{GetSyntaxKind, SyntaxKind, SyntaxNode};
+use super::{GetSyntaxKind, SyntaxNode};
 
 pub fn find_parent<T>(tree: &SyntaxTree, target: Span) -> Option<T>
 where T: GetSyntaxKind + Clone + From<SyntaxNode> {
@@ -56,15 +56,9 @@ where T: GetSyntaxKind + Clone
 		let span = decl.span();
 
 		if span != self.target && span.contains(self.target) {
-			if !T::KIND.contains(Decl::KIND) {
-				if T::KIND.contains(SyntaxKind::STMT) || T::KIND.contains(SyntaxKind::EXPR) {
-					return FlowControl::Continue;
-				} else {
-					return FlowControl::Break;
-				}
+			if T::KIND.contains(Decl::KIND) {
+				self.parents.push(SyntaxNode::Decl(decl.clone()));
 			}
-
-			self.parents.push(SyntaxNode::Decl(decl.clone()));
 
 			FlowControl::Continue
 		} else {
@@ -76,15 +70,26 @@ where T: GetSyntaxKind + Clone
 		let span = stmt.span();
 
 		if span != self.target && span.contains(self.target) {
-			if !T::KIND.contains(Stmt::KIND) {
-				if T::KIND.contains(Expr::KIND) {
-					return FlowControl::Continue;
-				} else {
-					return FlowControl::Break;
+			// FIXME: This is pretty awkward. Consider updating `Stmt::Var(...)`
+			//        so that it wraps a `Decl` instead of a `VarDecl`.
+			if T::KIND == Decl::KIND && matches!(stmt, Stmt::Var(_)) {
+				let Stmt::Var(var_decl) = stmt else {
+					unreachable!();
+				};
+				match var_decl.storage.lexeme().as_str() {
+					"let" | "const" => {
+						self.parents
+							.push(SyntaxNode::Decl(Decl::Const(var_decl.clone())));
+					}
+					"var" => {
+						self.parents
+							.push(SyntaxNode::Decl(Decl::Var(var_decl.clone())));
+					}
+					_ => unreachable!(),
 				}
+			} else if T::KIND.contains(Stmt::KIND) {
+				self.parents.push(SyntaxNode::Stmt(stmt.clone()));
 			}
-
-			self.parents.push(SyntaxNode::Stmt(stmt.clone()));
 
 			FlowControl::Continue
 		} else {

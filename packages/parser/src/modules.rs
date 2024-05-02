@@ -25,6 +25,12 @@ impl SyntaxTree {
 				&& (needle.kind() == decl.name().kind() || !matches!(decl, Decl::ImportPath(_)))
 		})
 	}
+
+	pub fn import_path_decl(&self) -> Option<&Decl> {
+		self.inner
+			.iter()
+			.find(|decl| matches!(decl, Decl::ImportPath(_)))
+	}
 }
 
 impl ImportPathDecl {
