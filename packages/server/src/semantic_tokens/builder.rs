@@ -174,7 +174,7 @@ impl Visitor for SemanticTokensBuilder {
 			}
 			IdentExpr::Leaf(name) => {
 				if name.kind() == TokenKind::Ident {
-					let sem_tok = self.scopes.find_decl(name, true, false).and_then(|decl| {
+					let sem_tok = self.scopes.find_decl(name, false).and_then(|decl| {
 						match decl.as_ref() {
 							Decl::Struct(_) => Some((TokenType::Struct, TokenMod::NONE)),
 							Decl::TypeAlias(_) => Some((TokenType::Type, TokenMod::NONE)),
@@ -200,7 +200,7 @@ impl Visitor for SemanticTokensBuilder {
 						Token::Type(_, _) => Some((TokenType::Type, TokenMod::BUILTIN)),
 						Token::Attribute(_, _) => Some((TokenType::Macro, TokenMod::NONE)),
 						Token::Function(_, _) => {
-							if self.scopes.find_decl(name, true, false).is_some() {
+							if self.scopes.find_decl(name, false).is_some() {
 								Some((TokenType::Function, TokenMod::NONE))
 							} else {
 								Some((TokenType::Function, TokenMod::BUILTIN))

@@ -119,23 +119,15 @@ impl Scope {
 		self.parent.as_ref().and_then(|env| env.upgrade())
 	}
 
-	// TODO: The `check_span` parameter here is super awkward (and the `debug`
-	//       param even moreso). This is mainly used by `server::utils::find_decl`
-	//       when it's looking for symbols that are exported from a `naga-oil`
-	//       module, so the input `token`'s span is irrelevant. However, in that
-	//       case, it would probably be a better idea to just iterate over the
-	//       top-level declarations in the `SyntaxTree` instead of going through
-	//       this data structure.
 	pub fn find_decl(
 		&self,
 		token: &Token,
-		check_span: bool,
 		debug: bool, // TODO
 	) -> Option<Arc<Decl>> {
 		let (lexeme, span) = token.as_inner();
 		let kind = token.kind();
 
-		if check_span && !self.span.contains(span) {
+		if !self.span.contains(span) {
 			None
 		} else {
 			if debug {
@@ -152,7 +144,7 @@ impl Scope {
 				self.children
 					.read()
 					.iter()
-					.find_map(|env| env.find_decl(token, check_span, debug))
+					.find_map(|env| env.find_decl(token, debug))
 					.clone()
 			}
 		}

@@ -111,7 +111,6 @@ pub fn find_decl(
 		documents,
 		module_paths,
 		q_docs,
-		debug,
 	)
 }
 
@@ -125,13 +124,11 @@ fn find_in_document(
 		eprintln!("find_in_document {needle:?}");
 	}
 
-	scopes
-		.find_decl(needle, true, false)
-		.map(|decl| FindDeclResult {
-			source_module: None,
-			decl: decl.clone(),
-			parent: parser::utils::find_parent::<Decl>(tree, decl.span()),
-		})
+	scopes.find_decl(needle, false).map(|decl| FindDeclResult {
+		source_module: None,
+		decl: decl.clone(),
+		parent: parser::utils::find_parent::<Decl>(tree, decl.span()),
+	})
 }
 
 fn find_directly_imported(
@@ -156,9 +153,13 @@ fn find_directly_imported(
 
 	let module_uri = module_uri?;
 	let &entity = documents.get(module_uri)?;
-	let (tree, scopes) = q_docs.get(entity).ok()?;
+	let (tree, _) = q_docs.get(entity).ok()?;
 
-	let decl = scopes.find_decl(needle, false, false)?;
+	let decl = tree.inner.iter().find(|decl| {
+		decl.name().lexeme() == needle.lexeme()
+			&& (needle.kind() == decl.name().kind() || !matches!(decl, Decl::ImportPath(_)))
+	})?;
+
 	let parent = parser::utils::find_parent::<Decl>(tree, decl.span());
 	let source_module = tree.inner.iter().find_map(|decl| match decl {
 		Decl::ImportPath(_) => Some(Arc::new(decl.clone())),
@@ -166,7 +167,7 @@ fn find_directly_imported(
 	});
 
 	Some(FindDeclResult {
-		decl,
+		decl: Arc::new(decl.clone()),
 		parent,
 		source_module: source_module.map(|decl| (module_uri.clone(), decl)),
 	})
@@ -370,7 +371,7 @@ fn find_for_imported_namespace(
 	}
 
 	let &entity = documents.get(module_uri)?;
-	let (tree, scopes) = q_docs.get(entity).ok()?;
+	let (tree, _) = q_docs.get(entity).ok()?;
 
 	if needle == leaf {
 		// The needle is some member of the imported module:
@@ -383,7 +384,11 @@ fn find_for_imported_namespace(
 		//                               ^^^^^^^^^^^^^^^^
 		// }
 		// ```
-		let decl = scopes.find_decl(needle, false, debug)?;
+		let decl = tree.inner.iter().find(|decl| {
+			decl.name().lexeme() == needle.lexeme()
+				&& (needle.kind() == decl.name().kind() || !matches!(decl, Decl::ImportPath(_)))
+		})?;
+
 		let parent = parser::utils::find_parent::<Decl>(tree, decl.span());
 		let source_module = tree.inner.iter().find_map(|decl| match decl {
 			Decl::ImportPath(_) => Some(Arc::new(decl.clone())),
@@ -391,7 +396,7 @@ fn find_for_imported_namespace(
 		});
 
 		Some(FindDeclResult {
-			decl,
+			decl: Arc::new(decl.clone()),
 			parent,
 			source_module: source_module.map(|decl| (module_uri.clone(), decl)),
 		})
@@ -435,7 +440,6 @@ fn find_for_fully_qualified_ident(
 	documents: &DocumentsMap,
 	module_paths: &ModulePathsMap,
 	q_docs: &Query<(&WgslAst, &WgslScopes)>,
-	debug: bool,
 ) -> Option<FindDeclResult> {
 	let namespace_path = namespace_tokens
 		.iter()
@@ -445,7 +449,7 @@ fn find_for_fully_qualified_ident(
 	let module_uri = module_paths.get(&namespace_path[..])?;
 
 	let &entity = documents.get(module_uri)?;
-	let (tree, scopes) = q_docs.get(entity).ok()?;
+	let (tree, _) = q_docs.get(entity).ok()?;
 
 	let source_module = tree.inner.iter().find_map(|decl| match decl {
 		Decl::ImportPath(_) => Some(Arc::new(decl.clone())),
@@ -453,11 +457,15 @@ fn find_for_fully_qualified_ident(
 	});
 
 	if needle == leaf {
-		let decl = scopes.find_decl(needle, false, debug)?;
+		let decl = tree.inner.iter().find(|decl| {
+			decl.name().lexeme() == needle.lexeme()
+				&& (needle.kind() == decl.name().kind() || !matches!(decl, Decl::ImportPath(_)))
+		})?;
+
 		let parent = parser::utils::find_parent::<Decl>(tree, decl.span());
 
 		Some(FindDeclResult {
-			decl,
+			decl: Arc::new(decl.clone()),
 			parent,
 			source_module: source_module.map(|decl| (module_uri.clone(), decl)),
 		})

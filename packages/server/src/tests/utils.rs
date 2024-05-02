@@ -23,7 +23,32 @@ macro_rules! expect_decl {
 			);
 		};
 		let Decl::$Variant(decl) = result.decl.as_ref() else {
-			bail!("Expected result to be Decl::{}", stringify!($Variant));
+			let found_variant = match result.decl.as_ref() {
+				Decl::Var(_) => "Var",
+				Decl::Const(_) => "Const",
+				Decl::TypeAlias(_) => "TypeAlias",
+				Decl::Struct(_) => "Struct",
+				Decl::Field(_) => "Field",
+				Decl::Function(_) => "Function",
+				Decl::Param(_) => "Param",
+				Decl::Extension(_) => "Extension",
+				Decl::ImportPath(_) => "ImportPath",
+				Decl::Import(_) => "Import",
+				Decl::Module(_) => "Module",
+				Decl::Error(_) => "Error",
+			};
+			let found_name = result.decl.name().lexeme();
+			let found_line = result.decl.span().start.line + 1;
+
+			bail!(
+				"Wrong declaration:\n    \
+					Expected {} `{}` @ line {}\n    \
+					Found {found_variant} `{found_name}` @ line {found_line}\n",
+				stringify!($Variant),
+				$lexeme,
+				$line_num,
+			)
+			// bail!("Expected result to be Decl::{}", stringify!($Variant));
 		};
 		let name = match result.decl.as_ref() {
 			Decl::ImportPath(decl) => decl.qualified_name(),
