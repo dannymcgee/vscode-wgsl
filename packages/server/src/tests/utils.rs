@@ -260,5 +260,22 @@ fn find_imports(
 	);
 	expect_decl!((found, needle, uri) == Const "position_offset" @ "modules/morph.wgsl":14 );
 
+	let uri = r_workspace.uri("modules/pbr.wgsl")?;
+	// directly-imported identifier in a binary expression
+	let needle = super::token!(Ident "STANDARD_MATERIAL_FLAGS_UNLIT_BIT" (37:36..37:69));
+	let found = crate::utils::find_decl(
+		&needle,
+		&uri,
+		&r_documents,
+		&r_module_paths,
+		&q_docs,
+		&q_imports,
+		&q_modules,
+		false,
+	);
+	expect_decl!((found, needle, uri)
+		== Const "STANDARD_MATERIAL_FLAGS_UNLIT_BIT" @ "modules/pbr_types.wgsl":35
+	);
+
 	Ok(())
 }

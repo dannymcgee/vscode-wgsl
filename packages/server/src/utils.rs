@@ -6,7 +6,7 @@ use gramatika::{Substr, Token as _};
 use lsp_types::Url;
 use parser::{
 	decl::Decl,
-	expr::{Expr, IdentExpr, NamespacedIdent},
+	expr::{BinaryExpr, Expr, IdentExpr, NamespacedIdent},
 	Span, Spanned, Token, TokenKind,
 };
 
@@ -70,7 +70,7 @@ pub fn find_decl(
 		return find_for_field_access(needle, &parent_expr, tree, scopes, module, debug);
 	}
 
-	let ident = find_ident_expr(&parent_expr, debug)?;
+	let ident = find_ident_expr(needle, &parent_expr, debug)?;
 
 	if let IdentExpr::Leaf(_) = ident {
 		let qualified_path = imports?.get(&needle.lexeme())?;
@@ -472,15 +472,22 @@ fn find_for_fully_qualified_ident(
 	}
 }
 
-fn find_ident_expr(expr: &Expr, debug: bool) -> Option<&IdentExpr> {
+fn find_ident_expr<'a>(needle: &Token, expr: &'a Expr, debug: bool) -> Option<&'a IdentExpr> {
 	if debug {
 		eprintln!("find_ident_expr {expr:#?}");
 	}
 
 	match expr {
-		Expr::Primary(inner) => find_ident_expr(inner.expr.as_ref(), debug),
+		Expr::Primary(inner) => find_ident_expr(needle, inner.expr.as_ref(), debug),
 		Expr::Ident(inner) => Some(inner),
 		Expr::FnCall(inner) => Some(&inner.ident),
+		Expr::Binary(BinaryExpr { lhs, rhs, .. }) => {
+			if lhs.span().contains(needle.span()) {
+				find_ident_expr(needle, lhs.as_ref(), debug)
+			} else {
+				find_ident_expr(needle, rhs.as_ref(), debug)
+			}
+		}
 		_ => None,
 	}
 }
