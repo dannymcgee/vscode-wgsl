@@ -13,7 +13,7 @@ enhancement for ambiguous symbols.
 The TextMate grammar uses broadly recognized, standard token scopes for the
 widest possible compability with existing themes.
 
-![Syntax highlighting demonstration](assets/syntax_animation.gif)
+![Syntax highlighting demonstration](https://raw.githubusercontent.com/dannymcgee/vscode-wgsl/main/packages/client/assets/syntax_animation.gif)
 
 ### Language Features Roadmap
 
