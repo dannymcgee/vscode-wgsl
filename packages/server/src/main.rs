@@ -1,6 +1,7 @@
 use bevy_app::App;
 use bevy_core::{TaskPoolPlugin, TypeRegistrationPlugin};
 use declarations::DeclarationsPlugin;
+use dependencies::DependenciesPlugin;
 use lsp_server::Connection;
 
 use crate::{
@@ -15,6 +16,7 @@ mod code_lens;
 mod debug;
 mod declarations;
 mod definition;
+mod dependencies;
 mod document_symbols;
 mod documents;
 mod hover;
@@ -46,6 +48,7 @@ fn start() -> App {
 		TypeRegistrationPlugin,
 		DocumentsPlugin,
 		DeclarationsPlugin,
+		DependenciesPlugin,
 		DocumentSymbolsPlugin,
 		SemanticTokensPlugin,
 		DebugPlugin,

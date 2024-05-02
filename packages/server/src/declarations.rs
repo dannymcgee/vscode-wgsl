@@ -1,10 +1,13 @@
 use bevy_app::{App, Plugin, Update};
 use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::{
+	change_detection::DetectChanges,
 	component::Component,
-	entity::Entity,
-	schedule::IntoSystemConfigs,
-	system::{Commands, Query, Res},
+	entity::{Entity, EntityHashSet},
+	query::Without,
+	schedule::{IntoSystemConfigs, SystemSet},
+	system::{Commands, Local, Query, Res},
+	world::Ref,
 };
 use bevy_utils::HashMap;
 use gramatika::Token as _;
@@ -12,9 +15,10 @@ use lsp_types::Url;
 use parser::{utils::ToRange, Span, Spanned, Token, TokenKind};
 
 use crate::{
+	dependencies::{Dependencies, DependencyMappingSystem},
 	documents::{
 		DocumentIntakeSystem, DocumentUri, DocumentsMap, ImportedSymbols, ModulePathsMap,
-		PendingUris, WgslAst, WgslScopes, WgslTokens,
+		PendingUris, WgslAst, WgslScopes, WgslSource, WgslTokens,
 	},
 	references::TokenReferences,
 	utils,
@@ -24,8 +28,15 @@ pub struct DeclarationsPlugin;
 
 impl Plugin for DeclarationsPlugin {
 	fn build(&self, app: &mut App) {
-		// FIXME: Wait until all shader modules have been parsed before trying to run this
-		app.add_systems(Update, map_all_token_references.after(DocumentIntakeSystem));
+		app.add_systems(
+			Update,
+			(
+				initialize_token_references
+					.after(DocumentIntakeSystem)
+					.in_set(SymbolResolutionSystem),
+				update_token_references.after(DependencyMappingSystem),
+			),
+		);
 	}
 }
 
@@ -34,88 +45,181 @@ impl Plugin for DeclarationsPlugin {
 #[derive(Component, Clone, Debug, Default, Deref, DerefMut)]
 pub struct TokenDeclarations(pub HashMap<Token, SrcLocation>);
 
+#[derive(SystemSet, Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct SymbolResolutionSystem;
+
 #[allow(clippy::too_many_arguments)]
-fn map_all_token_references(
+fn initialize_token_references(
 	mut cmd: Commands,
 	r_pending: Res<PendingUris>,
 	r_documents: Res<DocumentsMap>,
 	r_module_paths: Res<ModulePathsMap>,
-	// TODO: Filter by change detection
-	q_docs: Query<(Entity, &DocumentUri, &WgslTokens)>,
+	q_docs: Query<(Entity, &DocumentUri, &WgslTokens), Without<Dependencies>>,
 	q_trees: Query<(&WgslAst, &WgslScopes)>,
 	q_imports: Query<&ImportedSymbols>,
-	mut q_token_refs: Query<&mut TokenReferences>,
+	mut q_token_refs: Query<&mut TokenReferences, Without<Dependencies>>,
 ) {
 	if !r_pending.is_empty() {
 		return;
 	}
 
-	// FIXME: Can we avoid building these from scratch every update?
 	for mut token_refs in q_token_refs.iter_mut() {
 		for refs in token_refs.values_mut() {
 			refs.clear();
 		}
 	}
 
+	let mut lens = q_token_refs.transmute_lens::<&mut TokenReferences>();
+	let mut query = lens.query();
+
 	for (entity, uri, tokens) in q_docs.iter() {
-		let idents = tokens.iter().filter(|token| {
-			matches!(
-				token.kind(),
-				TokenKind::Ident
-					| TokenKind::Function
-					| TokenKind::Module | TokenKind::Struct
-					| TokenKind::Type
-			)
-		});
-
-		let mut token_decls = TokenDeclarations::default();
-
-		// TODO:
-		// Currently the tokens at the tail-end of import paths are being counted
-		// as references here, but we don't really want those imports showing up
-		// in the list of references or in the code-lens reference counts.
-		//
-		// Separately, we don't currently have a way to mark the _imports
-		// themselves_ as unused when there are no active references to an
-		// imported symbol in a given document, which would be nice to have.
-		for token in idents {
-			if let Some((decl_name, decl_uri)) = utils::find_decl(
-				token,
-				uri,
-				&r_documents,
-				&r_module_paths,
-				&q_trees,
-				&q_imports,
-				false,
-			) {
-				let target_entity = if decl_uri == **uri {
-					Some(entity)
-				} else {
-					r_documents.get(&decl_uri).copied()
-				};
-
-				// Update reference count and reference locations for the declaration span
-				if let Some(entity) = target_entity {
-					if let Ok(mut token_refs) = q_token_refs.get_mut(entity) {
-						if let Some(refs) = token_refs.get_mut(&decl_name) {
-							refs.push(SrcLocation((**uri).clone(), token.span()));
-						} else {
-							token_refs.insert(decl_name.clone(), vec![SrcLocation(
-								(**uri).clone(),
-								token.span(),
-							)]);
-						}
-					} else {
-						eprintln!("Failed to find ReferenceCounts component for URI: {decl_uri}");
-					}
-				}
-
-				token_decls.insert(token.clone(), SrcLocation(decl_uri, decl_name.span()));
-			}
-		}
+		let token_decls = map_token_references(
+			entity,
+			uri,
+			tokens,
+			&r_documents,
+			&r_module_paths,
+			&q_trees,
+			&q_imports,
+			&mut query,
+		);
 
 		cmd.entity(entity).insert(token_decls);
 	}
+}
+
+#[allow(clippy::too_many_arguments)]
+fn update_token_references(
+	mut cmd: Commands,
+	r_pending: Res<PendingUris>,
+	r_documents: Res<DocumentsMap>,
+	r_module_paths: Res<ModulePathsMap>,
+	q_src: Query<Ref<WgslSource>>,
+	q_dependencies: Query<(Entity, &Dependencies)>,
+	q_docs: Query<(&DocumentUri, &WgslTokens)>,
+	q_trees: Query<(&WgslAst, &WgslScopes)>,
+	q_imports: Query<&ImportedSymbols>,
+	mut q_token_refs: Query<&mut TokenReferences>,
+	mut l_changed_entities: Local<EntityHashSet>,
+) {
+	if !r_pending.is_empty() {
+		return;
+	}
+
+	l_changed_entities.clear();
+
+	for (entity, dependencies) in q_dependencies.iter() {
+		let Ok(src) = q_src.get(entity) else {
+			continue;
+		};
+
+		if !src.is_changed() && !dependencies.have_changes(&q_src) {
+			continue;
+		}
+
+		l_changed_entities.insert(entity);
+		l_changed_entities.extend(dependencies.iter());
+
+		if let Ok(mut token_refs) = q_token_refs.get_mut(entity) {
+			token_refs.clear();
+		};
+
+		for &entity in dependencies.iter() {
+			if let Ok(mut token_refs) = q_token_refs.get_mut(entity) {
+				token_refs.clear();
+			}
+		}
+	}
+
+	for &entity in l_changed_entities.iter() {
+		let Ok((uri, tokens)) = q_docs.get(entity) else {
+			continue;
+		};
+
+		let token_decls = map_token_references(
+			entity,
+			uri,
+			tokens,
+			&r_documents,
+			&r_module_paths,
+			&q_trees,
+			&q_imports,
+			&mut q_token_refs,
+		);
+
+		cmd.entity(entity).insert(token_decls);
+	}
+}
+
+#[allow(clippy::too_many_arguments)]
+fn map_token_references(
+	entity: Entity,
+	uri: &Url,
+	tokens: &WgslTokens,
+	documents: &DocumentsMap,
+	module_paths: &ModulePathsMap,
+	q_trees: &Query<(&WgslAst, &WgslScopes)>,
+	q_imports: &Query<&ImportedSymbols>,
+	q_token_refs: &mut Query<&mut TokenReferences>,
+) -> TokenDeclarations {
+	let idents = tokens.iter().filter(|token| {
+		matches!(
+			token.kind(),
+			TokenKind::Ident
+				| TokenKind::Function
+				| TokenKind::Module
+				| TokenKind::Struct
+				| TokenKind::Type
+		)
+	});
+
+	let mut token_decls = TokenDeclarations::default();
+
+	// TODO:
+	// Currently the tokens at the tail-end of import paths are being counted
+	// as references here, but we don't really want those imports showing up
+	// in the list of references or in the code-lens reference counts.
+	//
+	// Separately, we don't currently have a way to mark the _imports
+	// themselves_ as unused when there are no active references to an
+	// imported symbol in a given document, which would be nice to have.
+	for token in idents {
+		if let Some((decl_name, decl_uri)) = utils::find_decl(
+			token,
+			uri,
+			documents,
+			module_paths,
+			q_trees,
+			q_imports,
+			false,
+		) {
+			let target_entity = if decl_uri == *uri {
+				Some(entity)
+			} else {
+				documents.get(&decl_uri).copied()
+			};
+
+			// Update reference count and reference locations for the declaration span
+			if let Some(entity) = target_entity {
+				if let Ok(mut token_refs) = q_token_refs.get_mut(entity) {
+					if let Some(refs) = token_refs.get_mut(&decl_name) {
+						refs.push(SrcLocation((*uri).clone(), token.span()));
+					} else {
+						token_refs.insert(decl_name.clone(), vec![SrcLocation(
+							(*uri).clone(),
+							token.span(),
+						)]);
+					}
+				} else {
+					eprintln!("Failed to find ReferenceCounts component for URI: {decl_uri}");
+				}
+			}
+
+			token_decls.insert(token.clone(), SrcLocation(decl_uri, decl_name.span()));
+		}
+	}
+
+	token_decls
 }
 
 // TODO: Move this somewhere else
