@@ -15,7 +15,7 @@ use lsp_types::Url;
 use parser::{utils::ToRange, Span, Spanned, Token, TokenKind};
 
 use crate::{
-	dependencies::{Dependencies, DependencyMappingSystem},
+	dependencies::{Dependencies, DependencyMappingSystem, Dependents},
 	documents::{
 		DocumentIntakeSystem, DocumentUri, DocumentsMap, ImportedSymbols, ModulePathsMap,
 		PendingUris, WgslAst, WgslScopes, WgslSource, WgslTokens,
@@ -96,6 +96,7 @@ fn update_token_references(
 	r_module_paths: Res<ModulePathsMap>,
 	q_src: Query<Ref<WgslSource>>,
 	q_dependencies: Query<(Entity, &Dependencies)>,
+	q_dependents: Query<(Entity, &Dependents)>,
 	q_docs: Query<(&DocumentUri, &WgslTokens)>,
 	q_trees: Query<(&WgslAst, &WgslScopes)>,
 	q_imports: Query<&ImportedSymbols>,
@@ -118,13 +119,37 @@ fn update_token_references(
 		}
 
 		l_changed_entities.insert(entity);
-		l_changed_entities.extend(dependencies.iter());
-
 		if let Ok(mut token_refs) = q_token_refs.get_mut(entity) {
 			token_refs.clear();
 		};
 
-		for &entity in dependencies.iter() {
+		let recursive_deps = dependencies.collect_recursive(&q_dependencies);
+		l_changed_entities.extend(recursive_deps.iter());
+		for &entity in recursive_deps.iter() {
+			if let Ok(mut token_refs) = q_token_refs.get_mut(entity) {
+				token_refs.clear();
+			}
+		}
+	}
+
+	// TODO: Clean up the copypasta
+	for (entity, dependents) in q_dependents.iter() {
+		let Ok(src) = q_src.get(entity) else {
+			continue;
+		};
+
+		if !src.is_changed() && !dependents.have_changes(&q_src) {
+			continue;
+		}
+
+		l_changed_entities.insert(entity);
+		if let Ok(mut token_refs) = q_token_refs.get_mut(entity) {
+			token_refs.clear();
+		};
+
+		let recursive_deps = dependents.collect_recursive(&q_dependents);
+		l_changed_entities.extend(recursive_deps.iter());
+		for &entity in recursive_deps.iter() {
 			if let Ok(mut token_refs) = q_token_refs.get_mut(entity) {
 				token_refs.clear();
 			}
