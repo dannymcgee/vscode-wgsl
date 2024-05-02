@@ -5,17 +5,17 @@ use bevy_ecs::{
 	system::{IntoSystem, Query, Res},
 };
 use lsp_server::{Message, Response};
-use lsp_types::{GotoDefinitionResponse, Location};
+use lsp_types::GotoDefinitionResponse;
 use parser::{utils::ToRange, Spanned};
 
 use crate::{
-	documents::{DocumentsMap, ImportedSymbols, ModulePathsMap, WgslAst, WgslScopes, WgslTokens},
+	declarations::TokenDeclarations,
+	documents::{DocumentsMap, WgslTokens},
 	ipc::{
 		request::{self, Request},
 		Ipc,
 	},
 	utils,
-	validation::NagaModule,
 };
 
 pub struct GotoDefinitionPlugin;
@@ -30,12 +30,8 @@ impl Plugin for GotoDefinitionPlugin {
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
-	r_module_paths: Res<ModulePathsMap>,
 	mut er_requests: EventReader<request::GotoDefinition>,
-	q_docs: Query<(&WgslAst, &WgslScopes)>,
-	q_tokens: Query<&WgslTokens>,
-	q_imports: Query<&ImportedSymbols>,
-	q_modules: Query<&NagaModule>,
+	q_tokens_decls: Query<(&WgslTokens, &TokenDeclarations)>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document_position_params.text_document.uri;
@@ -44,7 +40,7 @@ fn handle_requests(
 		let Some(&entity) = r_docs.get(uri) else {
 			bail!("Failed to find document entity for URI: {uri}");
 		};
-		let tokens = q_tokens.get(entity)?;
+		let (tokens, token_decls) = q_tokens_decls.get(entity)?;
 
 		let response = tokens
 			.iter()
@@ -52,29 +48,8 @@ fn handle_requests(
 				let range = token.span().to_range();
 				position >= range.start && position <= range.end
 			})
-			.and_then(|needle| {
-				utils::find_decl(
-					needle,
-					uri,
-					&r_docs,
-					&r_module_paths,
-					&q_docs,
-					&q_imports,
-					&q_modules,
-					false,
-				)
-			})
-			.map(|found| {
-				let source_uri = found
-					.source_module
-					.map(|(uri, _)| uri)
-					.unwrap_or_else(|| uri.clone());
-
-				GotoDefinitionResponse::Scalar(Location {
-					uri: source_uri,
-					range: found.decl.name().span().to_range(),
-				})
-			})
+			.and_then(|needle| token_decls.get(needle))
+			.map(|src_location| GotoDefinitionResponse::Scalar(src_location.into()))
 			.unwrap_or_else(|| GotoDefinitionResponse::Array(vec![]));
 
 		let result = Some(serde_json::to_value(response)?);
