@@ -1,5 +1,6 @@
 use bevy_app::App;
 use bevy_core::{TaskPoolPlugin, TypeRegistrationPlugin};
+use declarations::DeclarationsPlugin;
 use lsp_server::Connection;
 
 use crate::{
@@ -12,6 +13,7 @@ use crate::{
 mod capabilities;
 mod code_lens;
 mod debug;
+mod declarations;
 mod definition;
 mod document_symbols;
 mod documents;
@@ -43,6 +45,7 @@ fn start() -> App {
 		TaskPoolPlugin::default(),
 		TypeRegistrationPlugin,
 		DocumentsPlugin,
+		DeclarationsPlugin,
 		DocumentSymbolsPlugin,
 		SemanticTokensPlugin,
 		DebugPlugin,

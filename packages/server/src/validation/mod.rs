@@ -6,7 +6,7 @@ use bevy_ecs::{
 	component::Component,
 	entity::Entity,
 	query::Changed,
-	schedule::{common_conditions::resource_changed, IntoSystemConfigs},
+	schedule::{common_conditions::resource_changed, IntoSystemConfigs, SystemSet},
 	system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
 };
 use bevy_utils::HashMap;
@@ -45,7 +45,7 @@ impl Plugin for DiagnosticsPlugin {
 			.add_systems(
 				PostUpdate,
 				(
-					validate_documents,
+					validate_documents.in_set(ValidationSystem),
 					publish_diagnostics
 						.map(utils::log_error)
 						.run_if(resource_changed::<DiagnosticsCollection>),
@@ -66,6 +66,9 @@ pub struct NagaModule(pub Arc<naga::Module>);
 
 #[derive(Component, Debug, Deref, DerefMut)]
 pub struct NagaModuleInfo(pub Arc<naga::valid::ModuleInfo>);
+
+#[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ValidationSystem;
 
 #[allow(clippy::type_complexity)]
 fn validate_documents(
