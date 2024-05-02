@@ -4,7 +4,7 @@
 	"description": "Rich language support for WebGPU Shading Language",
 	"version": "1.0.0",
 	"main": "main.js",
-	"icon": "assets/icon.png",
+	"icon": "icon.png",
 	"categories": [
 		"Programming Languages"
 	],

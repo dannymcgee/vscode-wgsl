@@ -15,14 +15,10 @@
 							"server:build"
 						],
 						"assets": [
+							"icon.png",
 							"package.json",
 							"README.md",
-							"wgsl.config.json",
-							{
-								"glob": "**/*",
-								"input": "assets",
-								"output": "assets"
-							}
+							"wgsl.config.json"
 						],
 						"entryPoint": "src/index.ts",
 						"outputPath": "dist/vscode-wgsl",
