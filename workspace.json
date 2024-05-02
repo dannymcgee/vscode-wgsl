@@ -15,6 +15,7 @@
 							"server:build"
 						],
 						"assets": [
+							"icon.png",
 							"package.json",
 							"README.md",
 							"wgsl.config.json"
