@@ -24,6 +24,7 @@ use ropey::Rope;
 use crate::{
 	ipc::{notify, Ipc},
 	lsp_extensions::{UnreadDependency, UnreadDependencyParams},
+	references::TokenReferences,
 	utils,
 	workspace::Workspace,
 };
@@ -90,6 +91,7 @@ pub struct WgslDocumentBundle {
 	pub ast: WgslAst,
 	pub rope: WgslRope,
 	pub scopes: WgslScopes,
+	pub token_refs: TokenReferences,
 }
 
 impl WgslDocumentBundle {
@@ -105,6 +107,7 @@ impl WgslDocumentBundle {
 			ast: ast.into(),
 			rope: rope.into(),
 			scopes: scopes.into(),
+			token_refs: TokenReferences::default(),
 		})
 	}
 }

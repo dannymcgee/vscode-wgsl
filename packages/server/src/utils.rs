@@ -21,6 +21,7 @@ pub fn log_error<E: fmt::Display>(result: Result<(), E>) {
 	}
 }
 
+// TODO: This can now just return an `Option<(Token, Url)>`
 #[allow(clippy::too_many_arguments)]
 pub fn find_decl(
 	needle: &Token,
