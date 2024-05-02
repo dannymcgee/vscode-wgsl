@@ -5,7 +5,6 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub struct UnreadDependencyParams {
 	pub dependency: Url,
-	pub dependant: Url,
 }
 
 #[allow(unused)] // TODO

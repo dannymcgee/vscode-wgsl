@@ -18,6 +18,26 @@ pub fn log_error<E: fmt::Display>(result: Result<(), E>) {
 	}
 }
 
+pub trait Canonicalize {
+	fn into_canonical(self) -> Self;
+}
+
+impl Canonicalize for Url {
+	fn into_canonical(self) -> Self {
+		if self.scheme() == "file" {
+			let Ok(file_path) = self.to_file_path() else {
+				return self;
+			};
+			let Ok(result) = Self::from_file_path(file_path) else {
+				return self;
+			};
+			result
+		} else {
+			self
+		}
+	}
+}
+
 // TODO: This can now just return an `Option<(Token, Url)>`
 #[allow(clippy::too_many_arguments)]
 pub fn find_decl(

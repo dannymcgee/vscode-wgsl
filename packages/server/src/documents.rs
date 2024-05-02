@@ -8,9 +8,10 @@ use bevy_ecs::{
 	component::Component,
 	entity::Entity,
 	event::EventReader,
+	schedule::{IntoSystemConfigs, SystemSet},
 	system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
 };
-use bevy_utils::HashMap;
+use bevy_utils::{HashMap, HashSet};
 use gramatika::{ArcStr, ParseStream, ParseStreamer, Substr, Token as _};
 use lsp_server::{Message, Notification};
 use lsp_types::{notification::Notification as _, Url};
@@ -25,7 +26,7 @@ use crate::{
 	ipc::{notify, Ipc},
 	lsp_extensions::{UnreadDependency, UnreadDependencyParams},
 	references::TokenReferences,
-	utils,
+	utils::{self, Canonicalize},
 	workspace::Workspace,
 };
 
@@ -36,7 +37,8 @@ pub struct DocumentsPlugin;
 impl Plugin for DocumentsPlugin {
 	fn build(&self, app: &mut App) {
 		app.insert_resource(DocumentsMap::default())
-			.insert_resource(ModulePathsMap::default());
+			.insert_resource(ModulePathsMap::default())
+			.insert_resource(PendingUris::default());
 
 		app.add_systems(Startup, request_all_docs_in_workspace.map(utils::log_error));
 
@@ -45,7 +47,8 @@ impl Plugin for DocumentsPlugin {
 			(
 				parse_documents.map(utils::log_error),
 				update_documents.map(utils::log_error),
-			),
+			)
+				.in_set(DocumentIntakeSystem),
 		);
 	}
 }
@@ -57,6 +60,9 @@ pub struct DocumentsMap(pub HashMap<Url, Entity>);
 
 #[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
 pub struct ModulePathsMap(pub HashMap<Arc<[Substr]>, Url>);
+
+#[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
+pub struct PendingUris(pub HashSet<Url>);
 
 // --- Components --------------------------------------------------------------
 
@@ -114,8 +120,12 @@ impl WgslDocumentBundle {
 
 // --- Systems -----------------------------------------------------------------
 
+#[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct DocumentIntakeSystem;
+
 fn request_all_docs_in_workspace(
 	r_workspace: Res<Workspace>,
+	mut r_pending: ResMut<PendingUris>,
 	r_ipc: Res<Ipc>,
 ) -> anyhow::Result<()> {
 	match &*r_workspace {
@@ -126,7 +136,7 @@ fn request_all_docs_in_workspace(
 						anyhow!("Failed to create URI from file path '{:?}'", folder.uri)
 					})?;
 
-					request_docs_in_folder(&r_ipc, path)?;
+					request_docs_in_folder(&r_ipc, &mut r_pending, path)?;
 				}
 			}
 		}
@@ -136,11 +146,11 @@ fn request_all_docs_in_workspace(
 					.to_file_path()
 					.map_err(|_| anyhow!("Failed to create URI from file path '{:?}'", uri))?;
 
-				request_docs_in_folder(&r_ipc, path)?;
+				request_docs_in_folder(&r_ipc, &mut r_pending, path)?;
 			}
 		}
 		Workspace::RootPath(path) => {
-			request_docs_in_folder(&r_ipc, path)?;
+			request_docs_in_folder(&r_ipc, &mut r_pending, path)?;
 		}
 	}
 
@@ -150,6 +160,7 @@ fn request_all_docs_in_workspace(
 fn parse_documents(
 	mut cmd: Commands,
 	mut r_documents: ResMut<DocumentsMap>,
+	mut r_pending: ResMut<PendingUris>,
 	mut r_module_paths: ResMut<ModulePathsMap>,
 	mut er_doc_open: EventReader<notify::DocumentOpen>,
 ) -> anyhow::Result<()> {
@@ -170,7 +181,12 @@ fn parse_documents(
 			None => cmd.spawn(bundle).id(),
 		};
 
-		r_documents.insert(uri, entity);
+		r_documents.insert(uri.clone(), entity);
+
+		let uri = uri.into_canonical();
+		if r_pending.contains(&uri) {
+			r_pending.remove(&uri);
+		}
 	}
 
 	Ok(())
@@ -231,7 +247,11 @@ fn update_documents(
 
 // --- Helpers -----------------------------------------------------------------
 
-fn request_docs_in_folder<P: AsRef<Path>>(ipc: &Ipc, path: P) -> anyhow::Result<()> {
+fn request_docs_in_folder<P: AsRef<Path>>(
+	ipc: &Ipc,
+	pending: &mut PendingUris,
+	path: P,
+) -> anyhow::Result<()> {
 	for entry in path.as_ref().read_dir()? {
 		let entry = entry?;
 		let meta = entry.metadata()?;
@@ -249,17 +269,15 @@ fn request_docs_in_folder<P: AsRef<Path>>(ipc: &Ipc, path: P) -> anyhow::Result<
 				let uri = Url::from_file_path(&path)
 					.map_err(|_| anyhow!("Failed to create URI from file path '{path:?}'"))?;
 
+				pending.insert(uri.clone());
+
 				ipc.send(Message::Notification(Notification {
 					method: UnreadDependency::METHOD.into(),
-					params: serde_json::to_value(UnreadDependencyParams {
-						dependency: uri.clone(),
-						// FIXME: This is silly and unnecessary -- this field not used for anything
-						dependant: uri,
-					})?,
+					params: serde_json::to_value(UnreadDependencyParams { dependency: uri })?,
 				}))?;
 			}
 		} else if meta.is_dir() {
-			request_docs_in_folder(ipc, entry.path())?;
+			request_docs_in_folder(ipc, pending, entry.path())?;
 		}
 	}
 

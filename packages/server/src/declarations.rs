@@ -1,8 +1,9 @@
-use bevy_app::{App, Plugin, PostUpdate};
+use bevy_app::{App, Plugin, Update};
 use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::{
 	component::Component,
 	entity::Entity,
+	schedule::IntoSystemConfigs,
 	system::{Commands, Query, Res},
 };
 use bevy_utils::HashMap;
@@ -12,7 +13,8 @@ use parser::{utils::ToRange, Span, Spanned, Token, TokenKind};
 
 use crate::{
 	documents::{
-		DocumentUri, DocumentsMap, ImportedSymbols, ModulePathsMap, WgslAst, WgslScopes, WgslTokens,
+		DocumentIntakeSystem, DocumentUri, DocumentsMap, ImportedSymbols, ModulePathsMap,
+		PendingUris, WgslAst, WgslScopes, WgslTokens,
 	},
 	references::TokenReferences,
 	utils,
@@ -23,7 +25,7 @@ pub struct DeclarationsPlugin;
 impl Plugin for DeclarationsPlugin {
 	fn build(&self, app: &mut App) {
 		// FIXME: Wait until all shader modules have been parsed before trying to run this
-		app.add_systems(PostUpdate, map_all_token_references);
+		app.add_systems(Update, map_all_token_references.after(DocumentIntakeSystem));
 	}
 }
 
@@ -35,6 +37,7 @@ pub struct TokenDeclarations(pub HashMap<Token, SrcLocation>);
 #[allow(clippy::too_many_arguments)]
 fn map_all_token_references(
 	mut cmd: Commands,
+	r_pending: Res<PendingUris>,
 	r_documents: Res<DocumentsMap>,
 	r_module_paths: Res<ModulePathsMap>,
 	// TODO: Filter by change detection
@@ -43,6 +46,10 @@ fn map_all_token_references(
 	q_imports: Query<&ImportedSymbols>,
 	mut q_token_refs: Query<&mut TokenReferences>,
 ) {
+	if !r_pending.is_empty() {
+		return;
+	}
+
 	// FIXME: Can we avoid building these from scratch every update?
 	for mut token_refs in q_token_refs.iter_mut() {
 		for refs in token_refs.values_mut() {
@@ -61,7 +68,7 @@ fn map_all_token_references(
 			)
 		});
 
-		let mut decls = TokenDeclarations::default();
+		let mut token_decls = TokenDeclarations::default();
 
 		// TODO:
 		// Currently the tokens at the tail-end of import paths are being counted
@@ -103,13 +110,11 @@ fn map_all_token_references(
 					}
 				}
 
-				decls.insert(token.clone(), SrcLocation(decl_uri, decl_name.span()));
+				token_decls.insert(token.clone(), SrcLocation(decl_uri, decl_name.span()));
 			}
 		}
 
-		if !decls.is_empty() {
-			cmd.entity(entity).insert(decls);
-		}
+		cmd.entity(entity).insert(token_decls);
 	}
 }
 
