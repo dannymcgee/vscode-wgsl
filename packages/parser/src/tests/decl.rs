@@ -4,7 +4,10 @@ use gramatika::{ParseStream, ParseStreamer};
 
 use super::token;
 
-use crate::decl::{import::ImportedSymbol, Decl, FunctionDecl, StructDecl, TypeAliasDecl, VarDecl};
+use crate::{
+	decl::{Decl, FunctionDecl, StructDecl, TypeAliasDecl, VarDecl},
+	modules::ImportedSymbol,
+};
 
 #[test]
 fn var_decl() {

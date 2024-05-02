@@ -155,11 +155,7 @@ fn find_directly_imported(
 	let &entity = documents.get(module_uri)?;
 	let (tree, _) = q_docs.get(entity).ok()?;
 
-	let decl = tree.inner.iter().find(|decl| {
-		decl.name().lexeme() == needle.lexeme()
-			&& (needle.kind() == decl.name().kind() || !matches!(decl, Decl::ImportPath(_)))
-	})?;
-
+	let decl = tree.find_exported_symbol(needle)?;
 	let parent = parser::utils::find_parent::<Decl>(tree, decl.span());
 	let source_module = tree.inner.iter().find_map(|decl| match decl {
 		Decl::ImportPath(_) => Some(Arc::new(decl.clone())),
@@ -384,11 +380,7 @@ fn find_for_imported_namespace(
 		//                               ^^^^^^^^^^^^^^^^
 		// }
 		// ```
-		let decl = tree.inner.iter().find(|decl| {
-			decl.name().lexeme() == needle.lexeme()
-				&& (needle.kind() == decl.name().kind() || !matches!(decl, Decl::ImportPath(_)))
-		})?;
-
+		let decl = tree.find_exported_symbol(needle)?;
 		let parent = parser::utils::find_parent::<Decl>(tree, decl.span());
 		let source_module = tree.inner.iter().find_map(|decl| match decl {
 			Decl::ImportPath(_) => Some(Arc::new(decl.clone())),
@@ -457,11 +449,7 @@ fn find_for_fully_qualified_ident(
 	});
 
 	if needle == leaf {
-		let decl = tree.inner.iter().find(|decl| {
-			decl.name().lexeme() == needle.lexeme()
-				&& (needle.kind() == decl.name().kind() || !matches!(decl, Decl::ImportPath(_)))
-		})?;
-
+		let decl = tree.find_exported_symbol(needle)?;
 		let parent = parser::utils::find_parent::<Decl>(tree, decl.span());
 
 		Some(FindDeclResult {
