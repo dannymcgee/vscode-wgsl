@@ -15,7 +15,7 @@ pub enum Token {
 
 	#[subset_of(Ident)]
 	#[pattern = r"(bool|[fiu](8|16|32|64))"] // Primitives
-	#[pattern = r"(mat[2-4][fh]?|vec[2-4][iufh]?)"] // Math
+	#[pattern = r"(mat[2-4]x[2-4][fh]?|vec[2-4][iufh]?)"] // Math
 	#[pattern = r"((binding_)?array|atomic|ptr)"]
 	#[pattern = r"(sampler(_comparison)?)"]
 	#[pattern = r"(texture_(depth_)?multisampled_2d)"]
