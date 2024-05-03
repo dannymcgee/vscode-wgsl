@@ -3,7 +3,7 @@ use std::sync::Arc;
 use gramatika::{Parse, ParseStreamer, Span, Spanned, SpannedError, Token as _};
 
 use crate::{
-	expr::{Expr, GroupExpr, IdentExpr},
+	expr::{Expr, IdentExpr},
 	token::{brace, operator, punct},
 	ParseStream, Token, TokenKind,
 };
@@ -17,8 +17,7 @@ pub struct AttributeList {
 pub struct Attribute {
 	pub at_sign: Token,
 	pub name: Token,
-	/// Will be `None` or `Expr::Group(...)`
-	pub params: Option<Expr>,
+	pub params: Option<ArgumentList>,
 }
 
 #[derive(Clone, DebugLisp)]
@@ -86,7 +85,7 @@ impl Parse for Attribute {
 		let at_sign = input.consume(punct!["@"])?;
 		let name = input.consume_as(TokenKind::Ident, Token::attribute)?;
 		let params = if input.check(brace!["("]) {
-			Some(Expr::Group(input.parse::<GroupExpr>()?))
+			Some(input.parse()?)
 		} else {
 			None
 		};
@@ -287,5 +286,11 @@ impl Parse for ArgumentList {
 			arguments: arguments.into(),
 			brace_close,
 		})
+	}
+}
+
+impl Spanned for ArgumentList {
+	fn span(&self) -> Span {
+		self.brace_open.span().through(self.brace_close.span())
 	}
 }

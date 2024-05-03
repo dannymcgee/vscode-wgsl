@@ -18,13 +18,15 @@ fn field_decl() {
 			(Attribute
 				at_sign: `@` (Punct (16:2...16:3)),
 				name: `location` (Attribute (16:3...16:11)),
-				params: (Expr::Group (GroupExpr
+				params: (ArgumentList
 					brace_open: `(` (Brace (16:11...16:12)),
-					expr: (Expr::Primary (PrimaryExpr
-						expr: (Expr::Literal `0` (IntLiteral (16:12...16:13))),
-					)),
+					arguments: [
+						(Expr::Primary (PrimaryExpr
+							expr: (Expr::Literal `0` (IntLiteral (16:12...16:13))),
+						)),
+					],
 					brace_close: `)` (Brace (16:13...16:14)),
-				)),
+				),
 			),
 		],
 	),
