@@ -10,6 +10,7 @@ pub enum Token {
 
 	#[discard]
 	#[pattern = "//.*"]
+	#[pattern = r"/\*.*\*/"]
 	Comment(Substr, Span),
 
 	#[subset_of(Ident)]
