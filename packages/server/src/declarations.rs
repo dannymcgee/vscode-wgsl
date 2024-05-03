@@ -15,7 +15,7 @@ use lsp_types::Url;
 use parser::{utils::ToRange, Span, Spanned, Token, TokenKind};
 
 use crate::{
-	dependencies::{Dependencies, DependencyMappingSystem, Dependents},
+	dependencies::{CollectRecursive, Dependencies, DependencyMappingSystem, Dependents},
 	documents::{
 		DocumentIntakeSystem, DocumentUri, DocumentsMap, ImportedSymbols, ModulePathsMap,
 		PendingUris, WgslAst, WgslScopes, WgslSource, WgslTokens,
@@ -57,20 +57,19 @@ fn initialize_token_references(
 	q_docs: Query<(Entity, &DocumentUri, &WgslTokens), Without<Dependencies>>,
 	q_trees: Query<(&WgslAst, &WgslScopes)>,
 	q_imports: Query<&ImportedSymbols>,
-	mut q_token_refs: Query<&mut TokenReferences, Without<Dependencies>>,
+	mut q_token_refs: Query<&mut TokenReferences>,
 ) {
 	if !r_pending.is_empty() {
 		return;
 	}
 
-	for mut token_refs in q_token_refs.iter_mut() {
-		for refs in token_refs.values_mut() {
-			refs.clear();
+	for (entity, _, _) in q_docs.iter() {
+		if let Ok(mut token_refs) = q_token_refs.get_mut(entity) {
+			for refs in token_refs.values_mut() {
+				refs.clear();
+			}
 		}
 	}
-
-	let mut lens = q_token_refs.transmute_lens::<&mut TokenReferences>();
-	let mut query = lens.query();
 
 	for (entity, uri, tokens) in q_docs.iter() {
 		let token_decls = map_token_references(
@@ -81,7 +80,7 @@ fn initialize_token_references(
 			&r_module_paths,
 			&q_trees,
 			&q_imports,
-			&mut query,
+			&mut q_token_refs,
 		);
 
 		cmd.entity(entity).insert(token_decls);
@@ -95,8 +94,7 @@ fn update_token_references(
 	r_documents: Res<DocumentsMap>,
 	r_module_paths: Res<ModulePathsMap>,
 	q_src: Query<Ref<WgslSource>>,
-	q_dependencies: Query<(Entity, &Dependencies)>,
-	q_dependents: Query<(Entity, &Dependents)>,
+	q_deps: Query<(Entity, &Dependencies, &Dependents)>,
 	q_docs: Query<(&DocumentUri, &WgslTokens)>,
 	q_trees: Query<(&WgslAst, &WgslScopes)>,
 	q_imports: Query<&ImportedSymbols>,
@@ -109,45 +107,25 @@ fn update_token_references(
 
 	l_changed_entities.clear();
 
-	for (entity, dependencies) in q_dependencies.iter() {
+	for (entity, dependencies, dependents) in q_deps.iter() {
 		let Ok(src) = q_src.get(entity) else {
 			continue;
 		};
 
-		if !src.is_changed() && !dependencies.have_changes(&q_src) {
+		if !src.is_changed()
+			&& !dependencies.have_changes(&q_src)
+			&& !dependents.have_changes(&q_src)
+		{
 			continue;
 		}
 
 		l_changed_entities.insert(entity);
 		if let Ok(mut token_refs) = q_token_refs.get_mut(entity) {
 			token_refs.clear();
-		};
-
-		let recursive_deps = dependencies.collect_recursive(&q_dependencies);
-		l_changed_entities.extend(recursive_deps.iter());
-		for &entity in recursive_deps.iter() {
-			if let Ok(mut token_refs) = q_token_refs.get_mut(entity) {
-				token_refs.clear();
-			}
-		}
-	}
-
-	// TODO: Clean up the copypasta
-	for (entity, dependents) in q_dependents.iter() {
-		let Ok(src) = q_src.get(entity) else {
-			continue;
-		};
-
-		if !src.is_changed() && !dependents.have_changes(&q_src) {
-			continue;
 		}
 
-		l_changed_entities.insert(entity);
-		if let Ok(mut token_refs) = q_token_refs.get_mut(entity) {
-			token_refs.clear();
-		};
-
-		let recursive_deps = dependents.collect_recursive(&q_dependents);
+		// TODO: For some reason rust-analyzer can't resolve `q_deps.collect_recursive(entity)`
+		let recursive_deps = CollectRecursive::collect_recursive(&q_deps, entity);
 		l_changed_entities.extend(recursive_deps.iter());
 		for &entity in recursive_deps.iter() {
 			if let Ok(mut token_refs) = q_token_refs.get_mut(entity) {
@@ -236,7 +214,7 @@ fn map_token_references(
 						)]);
 					}
 				} else {
-					eprintln!("Failed to find ReferenceCounts component for URI: {decl_uri}");
+					eprintln!("Failed to find TokenReferences for document: {entity:?} {decl_uri}");
 				}
 			}
 

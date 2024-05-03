@@ -25,6 +25,7 @@ impl Plugin for DependenciesPlugin {
 			Update,
 			(map_dependencies, map_dependents)
 				.chain()
+				.in_set(DependencyMappingSystem)
 				.after(SymbolResolutionSystem),
 		);
 	}
@@ -51,35 +52,8 @@ impl Dependencies {
 			value.is_changed()
 		})
 	}
-
-	pub fn collect_recursive(&self, query: &Query<(Entity, &Dependencies)>) -> EntityHashSet {
-		let mut result = EntityHashSet::default();
-		let mut visited = HashSet::default();
-		self.collect_recursive_internal(query, &mut result, &mut visited);
-
-		result
-	}
-
-	fn collect_recursive_internal(
-		&self,
-		query: &Query<(Entity, &Dependencies)>,
-		accum: &mut EntityHashSet,
-		visited: &mut HashSet<*const Dependencies>,
-	) {
-		for entity in self.iter().copied() {
-			accum.insert(entity);
-			visited.insert(self as *const _);
-
-			if let Ok((_, deps)) = query.get(entity) {
-				if !visited.contains(&(deps as *const _)) {
-					deps.collect_recursive_internal(query, accum, visited);
-				}
-			}
-		}
-	}
 }
 
-// TODO: Clean up the copypasta
 impl Dependents {
 	pub fn have_changes<C: Component>(&self, query: &Query<Ref<C>>) -> bool {
 		self.iter().any(|&entity| {
@@ -89,30 +63,49 @@ impl Dependents {
 			value.is_changed()
 		})
 	}
+}
 
-	pub fn collect_recursive(&self, query: &Query<(Entity, &Dependents)>) -> EntityHashSet {
+pub trait CollectRecursive {
+	fn collect_recursive(&self, entity: Entity) -> EntityHashSet;
+}
+
+impl<'w, 's> CollectRecursive for Query<'w, 's, (Entity, &Dependencies, &Dependents)> {
+	fn collect_recursive(&self, entity: Entity) -> EntityHashSet {
 		let mut result = EntityHashSet::default();
 		let mut visited = HashSet::default();
-		self.collect_recursive_internal(query, &mut result, &mut visited);
+		let Ok((_, dependencies, dependents)) = self.get(entity) else {
+			return result;
+		};
+
+		collect_recursive((dependencies, dependents), self, &mut result, &mut visited);
 
 		result
 	}
+}
 
-	fn collect_recursive_internal(
-		&self,
-		query: &Query<(Entity, &Dependents)>,
-		accum: &mut EntityHashSet,
-		visited: &mut HashSet<*const Dependents>,
-	) {
-		for entity in self.iter().copied() {
-			accum.insert(entity);
-			visited.insert(self as *const _);
+fn collect_recursive(
+	(dependencies, dependents): (&Dependencies, &Dependents),
+	query: &Query<(Entity, &Dependencies, &Dependents)>,
+	accum: &mut EntityHashSet,
+	visited: &mut HashSet<usize>,
+) {
+	let mut next = EntityHashSet::default();
 
-			if let Ok((_, deps)) = query.get(entity) {
-				if !visited.contains(&(deps as *const _)) {
-					deps.collect_recursive_internal(query, accum, visited);
-				}
-			}
+	if !visited.contains(&((dependencies as *const _) as usize)) {
+		next.extend(dependencies.iter());
+	}
+	if !visited.contains(&((dependents as *const _) as usize)) {
+		next.extend(dependents.iter());
+	}
+
+	visited.insert((dependencies as *const _) as usize);
+	visited.insert((dependents as *const _) as usize);
+
+	for entity in next.iter().copied() {
+		accum.insert(entity);
+
+		if let Ok((_, dependencies, dependents)) = query.get(entity) {
+			collect_recursive((dependencies, dependents), query, accum, visited);
 		}
 	}
 }
