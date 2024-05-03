@@ -260,9 +260,8 @@ fn find_imports(
 	);
 	expect_decl!((found, needle, uri) == Ident "position_offset" @ "modules/morph.wgsl":14 );
 
-	let uri = r_workspace.uri("modules/pbr.wgsl")?;
-
 	// directly-imported identifier in a binary expression
+	let uri = r_workspace.uri("modules/pbr.wgsl")?;
 	let needle = testing::token!(Ident "STANDARD_MATERIAL_FLAGS_UNLIT_BIT" (37:36..37:69));
 	let found = find_decl(
 		&needle,
@@ -277,9 +276,8 @@ fn find_imports(
 		== Ident "STANDARD_MATERIAL_FLAGS_UNLIT_BIT" @ "modules/pbr_types.wgsl":35
 	);
 
-	let uri = r_workspace.uri("modules/pbr_functions.wgsl")?;
-
 	// namespaced type in parameter declaration
+	let uri = r_workspace.uri("modules/pbr_functions.wgsl")?;
 	let needle = testing::token!(Struct "StandardMaterial" (24:39..24:55));
 	let found = find_decl(
 		&needle,
@@ -291,6 +289,20 @@ fn find_imports(
 		false,
 	);
 	expect_decl!((found, needle, uri) == Struct "StandardMaterial" @ "modules/pbr_types.wgsl":3 );
+
+	// directly-imported type in var declaration
+	let uri = r_workspace.uri("modules/morph.wgsl")?;
+	let needle = testing::token!(Struct "MorphWeights" (7:51..7:63));
+	let found = find_decl(
+		&needle,
+		&uri,
+		&r_documents,
+		&r_module_paths,
+		&q_docs,
+		&q_imports,
+		false,
+	);
+	expect_decl!((found, needle, uri) == Struct "MorphWeights" @ "modules/mesh_types.wgsl":27 );
 
 	Ok(())
 }

@@ -3,7 +3,7 @@ use gramatika::{Substr, Token as _};
 use lsp_types::Url;
 use parser::{
 	common::TypeDecl,
-	decl::{Decl, FunctionDecl, ParamDecl},
+	decl::{Decl, FunctionDecl, ParamDecl, VarDecl},
 	expr::{BinaryExpr, Expr, IdentExpr, NamespacedIdent},
 	Spanned, Token, TokenKind,
 };
@@ -451,7 +451,13 @@ fn find_ident_expr_in_parent_decl<'a>(
 		| Decl::Function(FunctionDecl {
 			return_ty: Some(ty),
 			..
-		}) if ty.span().contains(needle.span()) => find_ident_expr_in_type_decl(needle, ty, debug),
+		})
+		| Decl::Var(VarDecl { ty: Some(ty), .. })
+		| Decl::Const(VarDecl { ty: Some(ty), .. })
+			if ty.span().contains(needle.span()) =>
+		{
+			find_ident_expr_in_type_decl(needle, ty, debug)
+		}
 		_ => None,
 	}
 }
