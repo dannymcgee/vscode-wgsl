@@ -17,7 +17,6 @@ pub struct AttributeList {
 pub struct Attribute {
 	pub at_sign: Token,
 	pub name: Token,
-	/// Will be `None` or `Expr::Group(...)`
 	pub params: Option<ArgumentList>,
 }
 
