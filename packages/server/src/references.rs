@@ -13,13 +13,12 @@ use lsp_types::Location;
 use parser::{utils::ToRange, Spanned, Token};
 
 use crate::{
-	declarations::SrcLocation,
 	documents::{DocumentIntakeSystem, DocumentsMap, PendingUris, WgslTokens},
 	ipc::{
 		request::{self, Request},
 		Ipc,
 	},
-	utils,
+	utils::{self, SrcLocation},
 };
 
 pub struct ReferencesPlugin;

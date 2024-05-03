@@ -82,7 +82,7 @@ fn find_locals(
 
 	// struct `Vertex` @ line 214
 	let needle = super::token!(Struct "Vertex" (282:28..282:34));
-	let found = crate::utils::find_decl(
+	let found = crate::declarations::find(
 		&needle,
 		&uri,
 		&r_documents,
@@ -95,7 +95,7 @@ fn find_locals(
 
 	// function `inverse_transpose_3x3m` @ line 254
 	let needle = super::token!(Function "inverse_transpose_3x3m" (271:9..271:31));
-	let found = crate::utils::find_decl(
+	let found = crate::declarations::find(
 		&needle,
 		&uri,
 		&r_documents,
@@ -108,7 +108,7 @@ fn find_locals(
 
 	// Uniform `joint_matrices` @ line 242
 	let needle = super::token!(Ident "joint_matrices" (248:24..248:38));
-	let found = crate::utils::find_decl(
+	let found = crate::declarations::find(
 		&needle,
 		&uri,
 		&r_documents,
@@ -121,7 +121,7 @@ fn find_locals(
 
 	// Parameter `in` @ line 254
 	let needle = super::token!(Ident "in" (257:19..257:21));
-	let found = crate::utils::find_decl(
+	let found = crate::declarations::find(
 		&needle,
 		&uri,
 		&r_documents,
@@ -134,7 +134,7 @@ fn find_locals(
 
 	// Local const `weight_count` @ line 284
 	let needle = super::token!(Ident "weight_count" (286:31..286:43));
-	let found = crate::utils::find_decl(
+	let found = crate::declarations::find(
 		&needle,
 		&uri,
 		&r_documents,
@@ -180,7 +180,7 @@ fn find_imports(
 
 	// Directly imported type `Vertex`
 	let needle = super::token!(Ident "Vertex" (10:28..10:34));
-	let found = crate::utils::find_decl(
+	let found = crate::declarations::find(
 		&needle,
 		&uri,
 		&r_documents,
@@ -193,7 +193,7 @@ fn find_imports(
 
 	// Directly imported function `morph`
 	let needle = super::token!(Function "morph" (18:37..18:42));
-	let found = crate::utils::find_decl(
+	let found = crate::declarations::find(
 		&needle,
 		&uri,
 		&r_documents,
@@ -206,7 +206,7 @@ fn find_imports(
 
 	// Namespaced function `skinning::skin_model`
 	let needle = super::token!(Function "skin_model" (41:27..41:37));
-	let found = crate::utils::find_decl(
+	let found = crate::declarations::find(
 		&needle,
 		&uri,
 		&r_documents,
@@ -219,7 +219,7 @@ fn find_imports(
 
 	// Imported namespace `mesh_functions`
 	let needle = super::token!(Module "mesh_functions" (52:24..52:38));
-	let found = crate::utils::find_decl(
+	let found = crate::declarations::find(
 		&needle,
 		&uri,
 		&r_documents,
@@ -234,7 +234,7 @@ fn find_imports(
 
 	// Fully-qualified function `bevy_pbr::morph::layer_count`
 	let needle = super::token!(Function "layer_count" (12:41..12:52));
-	let found = crate::utils::find_decl(
+	let found = crate::declarations::find(
 		&needle,
 		&uri,
 		&r_documents,
@@ -247,7 +247,7 @@ fn find_imports(
 
 	// Fully-qualified constant `bevy_pbr::morph::position_offset`
 	let needle = super::token!(Ident "position_offset" (18:74..18:89));
-	let found = crate::utils::find_decl(
+	let found = crate::declarations::find(
 		&needle,
 		&uri,
 		&r_documents,
@@ -262,7 +262,7 @@ fn find_imports(
 
 	// directly-imported identifier in a binary expression
 	let needle = super::token!(Ident "STANDARD_MATERIAL_FLAGS_UNLIT_BIT" (37:36..37:69));
-	let found = crate::utils::find_decl(
+	let found = crate::declarations::find(
 		&needle,
 		&uri,
 		&r_documents,
@@ -279,7 +279,7 @@ fn find_imports(
 
 	// namespaced type in parameter declaration
 	let needle = super::token!(Struct "StandardMaterial" (24:39..24:55));
-	let found = crate::utils::find_decl(
+	let found = crate::declarations::find(
 		&needle,
 		&uri,
 		&r_documents,

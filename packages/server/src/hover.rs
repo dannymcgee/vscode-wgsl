@@ -11,13 +11,13 @@ use lsp_types::{Hover, HoverContents, MarkedString};
 use parser::{decl::Decl, utils::ToRange, Spanned};
 
 use crate::{
-	declarations::{SrcLocation, TokenDeclarations},
+	declarations::TokenDeclarations,
 	documents::{DocumentsMap, WgslAst, WgslTokens},
 	ipc::{
 		request::{self, Request},
 		Ipc,
 	},
-	utils,
+	utils::{self, SrcLocation},
 };
 
 pub struct HoverPlugin;

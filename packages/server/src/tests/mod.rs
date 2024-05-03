@@ -16,7 +16,7 @@ use crate::{
 	workspace::Workspace,
 };
 
-mod utils;
+mod declarations;
 
 #[derive(Resource, Clone, Deref, DerefMut)]
 struct MockClient(pub Receiver<Message>);
