@@ -41,7 +41,7 @@ pub enum Token {
 	#[pattern = r"(bitcast|discard|enable|import)"]
 	Keyword(Substr, Span),
 
-	#[pattern = "[a-zA-Z][0-9a-zA-Z_]*"]
+	#[pattern = "[a-zA-Z_][0-9a-zA-Z_]*"]
 	Ident(Substr, Span),
 
 	// Decimal
