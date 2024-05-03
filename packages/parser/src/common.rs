@@ -211,7 +211,6 @@ impl Parse for TypeDecl {
 				input.consume(operator![<])?;
 
 				while !input.check(operator![>]) {
-					#[rustfmt::skip]
 					match input.peek() {
 						Some(token) => match token.as_matchable() {
 							(Type | Ident, _, _) => {
@@ -226,7 +225,9 @@ impl Parse for TypeDecl {
 							(Punct, ",", _) => {
 								input.discard();
 							},
-							(UintLiteral | IntLiteral, _, _) if name.lexeme().as_str() == "array" => {
+							(UintLiteral | IntLiteral, _, _)
+								if matches!(name.lexeme().as_str(), "array" | "binding_array") =>
+							{
 								builder.element_count(input.next().unwrap());
 							}
 							(_, _, span) => {
@@ -245,7 +246,7 @@ impl Parse for TypeDecl {
 								span: None,
 							})
 						}
-					};
+					}
 				}
 
 				input.consume(operator![>])?;
