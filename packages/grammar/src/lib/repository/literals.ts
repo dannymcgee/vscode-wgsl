@@ -15,8 +15,59 @@ export const literal: TMGrammarScope = {
 			},
 		},
 		{
-			name: "constant.numeric.wgsl",
-			match: /[0-9]+[ui]?/,
+			name: "meta.numeric.wgsl",
+			match: /([0-9]*)(\.)([0-9]+)(?:([eE])([+-]?)([0-9]+))?([fhiu])?/,
+			captures: {
+				1: { name: "constant.numeric.wgsl" },
+				2: { name: "keyword.operator.numeric.$2.wgsl" },
+				3: { name: "constant.numeric.wgsl" },
+				4: { name: "keyword.operator.numeric.e.wgsl" },
+				5: { name: "keyword.operator.$5.wgsl" },
+				6: { name: "constant.numeric.wgsl" },
+				7: { name: "keyword.operator.numeric.$7.wgsl" },
+			},
+		},
+		{
+			name: "meta.numeric.wgsl",
+			match: /([0-9]+)(\.)([0-9]*)(?:([eE])([+-]?)([0-9]+))?([fhiu])?/,
+			captures: {
+				1: { name: "constant.numeric.wgsl" },
+				2: { name: "keyword.operator.numeric.$2.wgsl" },
+				3: { name: "constant.numeric.wgsl" },
+				4: { name: "keyword.operator.numeric.e.wgsl" },
+				5: { name: "keyword.operator.$5.wgsl" },
+				6: { name: "constant.numeric.wgsl" },
+				7: { name: "keyword.operator.numeric.$7.wgsl" },
+			},
+		},
+		{
+			name: "meta.numeric.wgsl",
+			match: /([0-9]+)([eE])([+-]?)([0-9]+)([fhiu])?/,
+			captures: {
+				1: { name: "constant.numeric.wgsl" },
+				2: { name: "keyword.operator.numeric.e.wgsl" },
+				3: { name: "keyword.operator.$3.wgsl" },
+				4: { name: "constant.numeric.wgsl" },
+				5: { name: "keyword.operator.numeric.$5.wgsl" },
+			}
+		},
+		{
+			name: "meta.numeric.wgsl",
+			match: /(0)([xX])([0-9a-fA-F]+)([fhiu])?/,
+			captures: {
+				1: { name: "constant.numeric.wgsl" },
+				2: { name: "keyword.operator.numeric.$2.wgsl" },
+				3: { name: "constant.numeric.wgsl" },
+				4: { name: "keyword.operator.numeric.$4.wgsl" },
+			},
+		},
+		{
+			name: "meta.numeric.wgsl",
+			match: /([0-9]+)([fhiu])?/,
+			captures: {
+				1: { name: "constant.numeric.wgsl" },
+				2: { name: "keyword.operator.numeric.wgsl" },
+			},
 		},
 	],
 };

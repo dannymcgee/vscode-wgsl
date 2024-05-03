@@ -235,10 +235,7 @@ impl Parse for PrimaryExprBuilder {
 				(Type, _, _) => Ok(Expr::TypeCtor(input.parse::<TypeCtorExpr>()?)),
 				(Brace, "(", _) => Ok(Expr::Group(input.parse::<GroupExpr>()?)),
 				(Keyword, "bitcast", _) => Ok(Expr::Bitcast(input.parse::<BitcastExpr>()?)),
-				(IntLiteral, _, _)
-				| (UintLiteral, _, _)
-				| (FloatLiteral, _, _)
-				| (Keyword, "true" | "false", _) => {
+				(IntLiteral, _, _) | (FloatLiteral, _, _) | (Keyword, "true" | "false", _) => {
 					let token = input.next().unwrap();
 					Ok(Expr::Literal(token))
 				}
