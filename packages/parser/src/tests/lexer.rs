@@ -116,12 +116,10 @@ fn hex_float_literal() {
 
 #[test]
 fn int_literal() {
-	match_tokens!(IntLiteral, ["0", "42", "-42", "0x42a", "-0x42a"]);
-}
-
-#[test]
-fn uint_literal() {
-	match_tokens!(UintLiteral, ["0u", "42u", "0x42Au"]);
+	match_tokens!(IntLiteral, [
+		"0", "42", "-42", "0x42a", "-0x42a", "0u", "0i", "42u", "-42u", "42i", "-42i", "0x42Au",
+		"-0x42Au", "0x42Ai", "-0x42Ai",
+	]);
 }
 
 #[test]

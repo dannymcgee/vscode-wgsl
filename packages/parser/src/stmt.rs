@@ -386,7 +386,7 @@ impl Parse for CaseStmt {
 		while !input.check(punct![:]) {
 			match input.next() {
 				Some(token) => match token.as_matchable() {
-					(IntLiteral | UintLiteral | FloatLiteral, _, _) => {
+					(IntLiteral | FloatLiteral, _, _) => {
 						selectors.push(token);
 					}
 					(Punct, ",", _) => {}
