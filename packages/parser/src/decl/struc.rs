@@ -17,7 +17,6 @@ pub struct StructDecl {
 	pub storage_modifier: Option<Token>,
 	pub name: Token,
 	pub body: StructBody,
-	pub semicolon: Option<Token>,
 }
 
 #[derive(Clone, DebugLisp)]
@@ -32,7 +31,7 @@ pub struct FieldDecl {
 	pub attributes: Option<AttributeList>,
 	pub name: Token,
 	pub ty: TypeDecl,
-	pub semicolon: Token,
+	pub separator: Option<Token>,
 }
 
 impl Parse for StructDecl {
@@ -53,11 +52,6 @@ impl Parse for StructDecl {
 
 		let name = input.consume_kind(TokenKind::Ident)?;
 		let body = input.parse()?;
-		let semicolon = if input.check(punct![;]) {
-			Some(input.consume(punct![;])?)
-		} else {
-			None
-		};
 
 		Ok(Self {
 			attributes: None,
@@ -65,17 +59,13 @@ impl Parse for StructDecl {
 			storage_modifier,
 			name,
 			body,
-			semicolon,
 		})
 	}
 }
 
 impl Spanned for StructDecl {
 	fn span(&self) -> Span {
-		match self.semicolon.as_ref() {
-			Some(semicolon) => self.storage.span().through(semicolon.span()),
-			None => self.storage.span().through(self.body.span()),
-		}
+		self.storage.span().through(self.body.span())
 	}
 }
 
@@ -140,13 +130,18 @@ impl Parse for FieldDecl {
 		};
 		let name = input.consume_as(TokenKind::Ident, Token::field)?;
 		let ty = input.parse()?;
-		let semicolon = input.consume(punct![,])?;
+
+		let separator = if !input.check(brace!("}")) {
+			Some(input.consume(punct![,])?)
+		} else {
+			None
+		};
 
 		Ok(Self {
 			attributes,
 			name,
 			ty,
-			semicolon,
+			separator,
 		})
 	}
 }
@@ -160,6 +155,11 @@ impl Spanned for FieldDecl {
 			.unwrap_or(&self.name)
 			.span();
 
-		span_start.through(self.semicolon.span())
+		let span_end = match &self.separator {
+			Some(sep) => sep.span(),
+			None => self.ty.span(),
+		};
+
+		span_start.through(span_end)
 	}
 }
