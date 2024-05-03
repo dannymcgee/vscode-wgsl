@@ -54,7 +54,13 @@ impl fmt::Display for FieldDecl {
 		if let Some(ref attributes) = self.attributes {
 			write!(f, "{} ", attributes)?;
 		}
-		write!(f, "{}: {}{}", self.name, self.ty, self.semicolon)
+		write!(f, "{}: {}", self.name, self.ty)?;
+
+		if let Some(sep) = &self.separator {
+			write!(f, "{sep}")?;
+		}
+
+		Ok(())
 	}
 }
 

@@ -38,7 +38,7 @@ fn field_decl() {
 			name: (IdentExpr::Leaf `f32` (Type (16:30...16:33))),
 		),
 	),
-	semicolon: `,` (Punct (16:34...16:35)),
+	separator: `,` (Punct (16:34...16:35)),
 )))
 		"#;
 		let expected = expected.trim().replace('\t', "  ");
