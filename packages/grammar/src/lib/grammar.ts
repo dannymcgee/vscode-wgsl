@@ -13,6 +13,7 @@ import {
 	operator,
 	preprocessor,
 	punctuation,
+	stringLiteral,
 } from "./repository";
 
 export const grammar: TMGrammar = {
@@ -63,5 +64,6 @@ export const grammar: TMGrammar = {
 		operator,
 		preprocessor,
 		punctuation,
+		stringLiteral,
 	},
 };

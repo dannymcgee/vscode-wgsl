@@ -158,8 +158,12 @@ impl Parse for ImportPath {
 
 		match input.next() {
 			Some(mut next) => match next.as_matchable() {
-				(Ident, _, _) => {
-					next = input.upgrade_last(TokenKind::Ident, Token::module)?;
+				(Ident | Path, _, _) => {
+					next = match next.kind() {
+						TokenKind::Ident => input.upgrade_last(TokenKind::Ident, Token::module)?,
+						TokenKind::Path => next,
+						_ => unreachable!(),
+					};
 
 					if input.check(punct![::]) {
 						input.discard();
