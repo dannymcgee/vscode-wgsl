@@ -20,19 +20,21 @@ export const keyword: TMGrammarScope = {
 			name: "support.type.primitive.wgsl",
 		},
 		{
-			match: /\b(vec[234])\b/,
+			match: /\b(vec[2-4][iufh]?)\b/,
 			name: "entity.name.type.wgsl",
 		},
 		{
-			match: /\b(mat[234]x[234])\b/,
+			match: /\b(mat[2-4]x[2-4][fh]?)\b/,
 			name: "entity.name.type.wgsl",
 		},
 		{
-			match: /\b(texture_[23]d)\b/,
+			match: /\b(sampler|(binding_)?array|ptr|atomic)\b/,
 			name: "entity.name.type.wgsl",
 		},
 		{
-			match: /\b(sampler|array)\b/,
+			// Yikes
+			// https://regexr.com/7vrc3
+			match: /\b(texture(_multisampled_2d|_external|_depth_(multisampled_)?(2d|cube)(_array)?|_(1d|2d(_array)?|3d)|_cube(_array)?|_storage_(1d|2d(_array)?|3d))?)\b/,
 			name: "entity.name.type.wgsl",
 		},
 		{

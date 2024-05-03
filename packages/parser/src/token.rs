@@ -14,8 +14,11 @@ pub enum Token {
 	Comment(Substr, Span),
 
 	#[subset_of(Ident)]
-	#[pattern = r"(array|atomic|bool|[fiu]32|mat[2-4]x[2-4][fh]?|ptr|sampler(_comparison)?|vec[2-4][iufh]?)"]
-	#[pattern = r"(texture_multisampled_2d)"]
+	#[pattern = r"(bool|[fiu](8|16|32|64))"] // Primitives
+	#[pattern = r"(mat[2-4][fh]?|vec[2-4][iufh]?)"] // Math
+	#[pattern = r"((binding_)?array|atomic|ptr)"]
+	#[pattern = r"(sampler(_comparison)?)"]
+	#[pattern = r"(texture_(depth_)?multisampled_2d)"]
 	#[pattern = r"(texture_external)"]
 	#[pattern = r"(texture_depth_(2d|cube)(_array)?)"]
 	#[pattern = r"(texture_(1d|2d(_array)?|3d|cube(_array)?))"]
