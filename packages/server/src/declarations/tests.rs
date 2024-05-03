@@ -4,11 +4,13 @@ use bevy_ecs::system::{IntoSystem, Local, Query, Res};
 use gramatika::Token as _;
 use parser::token::TokenKind;
 
-use super::{RunCount, TestUtils};
 use crate::{
 	documents::{DocumentsMap, ImportedSymbols, ModulePathsMap, WgslAst, WgslScopes},
+	testing::{self, RunCount, TestUtils},
 	workspace::Workspace,
 };
+
+use super::find::find_decl;
 
 macro_rules! expect_decl {
 	(($found:ident, $needle:ident, $uri:ident) ==
@@ -52,14 +54,14 @@ macro_rules! expect_decl {
 }
 
 #[test]
-fn find_decl() {
-	let mut app = super::setup_e2e_harness();
-	app.add_plugins(super::TestRunnerPlugin::run(2))
+fn can_find_declarations() {
+	let mut app = testing::setup_e2e_harness();
+	app.add_plugins(testing::TestRunnerPlugin::run(2))
 		.add_systems(
 			PostUpdate,
 			(
-				find_locals.map(super::unwrap),
-				find_imports.map(super::unwrap),
+				find_locals.map(testing::unwrap),
+				find_imports.map(testing::unwrap),
 			),
 		)
 		.run();
@@ -81,8 +83,8 @@ fn find_locals(
 	let uri = r_workspace.uri("mesh.wgsl")?;
 
 	// struct `Vertex` @ line 214
-	let needle = super::token!(Struct "Vertex" (282:28..282:34));
-	let found = crate::declarations::find(
+	let needle = testing::token!(Struct "Vertex" (282:28..282:34));
+	let found = find_decl(
 		&needle,
 		&uri,
 		&r_documents,
@@ -94,8 +96,8 @@ fn find_locals(
 	expect_decl!((found, needle, uri) == Struct "Vertex" @ 214);
 
 	// function `inverse_transpose_3x3m` @ line 254
-	let needle = super::token!(Function "inverse_transpose_3x3m" (271:9..271:31));
-	let found = crate::declarations::find(
+	let needle = testing::token!(Function "inverse_transpose_3x3m" (271:9..271:31));
+	let found = find_decl(
 		&needle,
 		&uri,
 		&r_documents,
@@ -107,8 +109,8 @@ fn find_locals(
 	expect_decl!((found, needle, uri) == Function "inverse_transpose_3x3m" @ 254);
 
 	// Uniform `joint_matrices` @ line 242
-	let needle = super::token!(Ident "joint_matrices" (248:24..248:38));
-	let found = crate::declarations::find(
+	let needle = testing::token!(Ident "joint_matrices" (248:24..248:38));
+	let found = find_decl(
 		&needle,
 		&uri,
 		&r_documents,
@@ -120,8 +122,8 @@ fn find_locals(
 	expect_decl!((found, needle, uri) == Ident "joint_matrices" @ 242);
 
 	// Parameter `in` @ line 254
-	let needle = super::token!(Ident "in" (257:19..257:21));
-	let found = crate::declarations::find(
+	let needle = testing::token!(Ident "in" (257:19..257:21));
+	let found = find_decl(
 		&needle,
 		&uri,
 		&r_documents,
@@ -133,8 +135,8 @@ fn find_locals(
 	expect_decl!((found, needle, uri) == Ident "in" @ 254);
 
 	// Local const `weight_count` @ line 284
-	let needle = super::token!(Ident "weight_count" (286:31..286:43));
-	let found = crate::declarations::find(
+	let needle = testing::token!(Ident "weight_count" (286:31..286:43));
+	let found = find_decl(
 		&needle,
 		&uri,
 		&r_documents,
@@ -179,8 +181,8 @@ fn find_imports(
 	let uri = r_workspace.uri("modules/mesh.wgsl")?;
 
 	// Directly imported type `Vertex`
-	let needle = super::token!(Ident "Vertex" (10:28..10:34));
-	let found = crate::declarations::find(
+	let needle = testing::token!(Ident "Vertex" (10:28..10:34));
+	let found = find_decl(
 		&needle,
 		&uri,
 		&r_documents,
@@ -192,8 +194,8 @@ fn find_imports(
 	expect_decl!((found, needle, uri) == Struct "Vertex" @ "modules/forward_io.wgsl":3 );
 
 	// Directly imported function `morph`
-	let needle = super::token!(Function "morph" (18:37..18:42));
-	let found = crate::declarations::find(
+	let needle = testing::token!(Function "morph" (18:37..18:42));
+	let found = find_decl(
 		&needle,
 		&uri,
 		&r_documents,
@@ -205,8 +207,8 @@ fn find_imports(
 	expect_decl!((found, needle, uri) == Function "morph" @ "modules/morph.wgsl":39 );
 
 	// Namespaced function `skinning::skin_model`
-	let needle = super::token!(Function "skin_model" (41:27..41:37));
-	let found = crate::declarations::find(
+	let needle = testing::token!(Function "skin_model" (41:27..41:37));
+	let found = find_decl(
 		&needle,
 		&uri,
 		&r_documents,
@@ -218,8 +220,8 @@ fn find_imports(
 	expect_decl!((found, needle, uri) == Function "skin_model" @ "modules/skinning.wgsl":9 );
 
 	// Imported namespace `mesh_functions`
-	let needle = super::token!(Module "mesh_functions" (52:24..52:38));
-	let found = crate::declarations::find(
+	let needle = testing::token!(Module "mesh_functions" (52:24..52:38));
+	let found = find_decl(
 		&needle,
 		&uri,
 		&r_documents,
@@ -233,8 +235,8 @@ fn find_imports(
 	);
 
 	// Fully-qualified function `bevy_pbr::morph::layer_count`
-	let needle = super::token!(Function "layer_count" (12:41..12:52));
-	let found = crate::declarations::find(
+	let needle = testing::token!(Function "layer_count" (12:41..12:52));
+	let found = find_decl(
 		&needle,
 		&uri,
 		&r_documents,
@@ -246,8 +248,8 @@ fn find_imports(
 	expect_decl!((found, needle, uri) == Function "layer_count" @ "modules/morph.wgsl":19 );
 
 	// Fully-qualified constant `bevy_pbr::morph::position_offset`
-	let needle = super::token!(Ident "position_offset" (18:74..18:89));
-	let found = crate::declarations::find(
+	let needle = testing::token!(Ident "position_offset" (18:74..18:89));
+	let found = find_decl(
 		&needle,
 		&uri,
 		&r_documents,
@@ -261,8 +263,8 @@ fn find_imports(
 	let uri = r_workspace.uri("modules/pbr.wgsl")?;
 
 	// directly-imported identifier in a binary expression
-	let needle = super::token!(Ident "STANDARD_MATERIAL_FLAGS_UNLIT_BIT" (37:36..37:69));
-	let found = crate::declarations::find(
+	let needle = testing::token!(Ident "STANDARD_MATERIAL_FLAGS_UNLIT_BIT" (37:36..37:69));
+	let found = find_decl(
 		&needle,
 		&uri,
 		&r_documents,
@@ -278,8 +280,8 @@ fn find_imports(
 	let uri = r_workspace.uri("modules/pbr_functions.wgsl")?;
 
 	// namespaced type in parameter declaration
-	let needle = super::token!(Struct "StandardMaterial" (24:39..24:55));
-	let found = crate::declarations::find(
+	let needle = testing::token!(Struct "StandardMaterial" (24:39..24:55));
+	let found = find_decl(
 		&needle,
 		&uri,
 		&r_documents,

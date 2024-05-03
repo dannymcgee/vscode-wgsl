@@ -29,7 +29,7 @@ mod validation;
 mod workspace;
 
 #[cfg(test)]
-mod tests;
+mod testing;
 
 fn main() -> anyhow::Result<()> {
 	let (cx, io_threads) = Connection::stdio();

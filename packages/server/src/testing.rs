@@ -16,20 +16,18 @@ use crate::{
 	workspace::Workspace,
 };
 
-mod declarations;
-
 #[derive(Resource, Clone, Deref, DerefMut)]
-struct MockClient(pub Receiver<Message>);
+pub struct MockClient(pub Receiver<Message>);
 
 #[derive(Default, Deref, DerefMut)]
-struct RunCount(usize);
+pub struct RunCount(pub usize);
 
-struct TestRunnerPlugin {
-	run_count: usize,
+pub struct TestRunnerPlugin {
+	pub run_count: usize,
 }
 
 impl TestRunnerPlugin {
-	fn run(run_count: usize) -> Self {
+	pub fn run(run_count: usize) -> Self {
 		Self { run_count }
 	}
 }
@@ -46,7 +44,7 @@ impl Plugin for TestRunnerPlugin {
 	}
 }
 
-trait TestUtils {
+pub trait TestUtils {
 	fn uri(&self, path: &str) -> anyhow::Result<Url>;
 }
 
@@ -63,7 +61,7 @@ impl TestUtils for Workspace {
 	}
 }
 
-fn setup_e2e_harness() -> App {
+pub fn setup_e2e_harness() -> App {
 	let (tx, rx) = crossbeam::channel::unbounded();
 	let mut app = crate::start();
 
@@ -124,7 +122,7 @@ fn open_test_files(world: &mut World) -> anyhow::Result<()> {
 	])
 }
 
-fn unwrap<E: core::fmt::Display>(result: Result<(), E>) {
+pub fn unwrap<E: core::fmt::Display>(result: Result<(), E>) {
 	if let Err(err) = result {
 		panic!("{err}");
 	}
@@ -179,7 +177,7 @@ macro_rules! token {
 	($Variant:ident $lexeme:literal $($span:tt)+) => {
 		::parser::token::Token::$Variant(
 			::gramatika::literal_substr!($lexeme),
-			$crate::tests::token!($($span)+),
+			$crate::testing::token!($($span)+),
 		)
 	};
 	(($start_line:literal : $start_char:literal .. $end_line:literal : $end_char:literal)) => {
@@ -187,4 +185,4 @@ macro_rules! token {
 	};
 }
 
-use token;
+pub(crate) use token;
