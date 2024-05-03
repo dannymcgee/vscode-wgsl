@@ -35,6 +35,8 @@ impl Plugin for ReferencesPlugin {
 	}
 }
 
+/// A map of declaration name tokens to a list of [`SrcLocation`]s where that
+/// declaration is referenced.
 #[derive(Component, Clone, Debug, Default, Deref, DerefMut)]
 pub struct TokenReferences(pub HashMap<Token, Vec<SrcLocation>>);
 

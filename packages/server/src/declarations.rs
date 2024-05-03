@@ -31,16 +31,16 @@ impl Plugin for DeclarationsPlugin {
 		app.add_systems(
 			Update,
 			(
-				initialize_token_references
+				initialize_token_maps
 					.after(DocumentIntakeSystem)
 					.in_set(SymbolResolutionSystem),
-				update_token_references.after(DependencyMappingSystem),
+				update_token_maps.after(DependencyMappingSystem),
 			),
 		);
 	}
 }
 
-/// A map of every identifier token in a given document to the URI and span
+/// A map of every identifier token in a given document to the [`SrcLocation`]
 /// where that identifier is first declared.
 #[derive(Component, Clone, Debug, Default, Deref, DerefMut)]
 pub struct TokenDeclarations(pub HashMap<Token, SrcLocation>);
@@ -49,7 +49,7 @@ pub struct TokenDeclarations(pub HashMap<Token, SrcLocation>);
 pub struct SymbolResolutionSystem;
 
 #[allow(clippy::too_many_arguments)]
-fn initialize_token_references(
+fn initialize_token_maps(
 	mut cmd: Commands,
 	r_pending: Res<PendingUris>,
 	r_documents: Res<DocumentsMap>,
@@ -88,7 +88,7 @@ fn initialize_token_references(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn update_token_references(
+fn update_token_maps(
 	mut cmd: Commands,
 	r_pending: Res<PendingUris>,
 	r_documents: Res<DocumentsMap>,
