@@ -13,7 +13,7 @@ bevy_ecs = "0.13.2"
 bevy_utils = "0.13.2"
 bitflags = "2.5"
 crossbeam = "0.8"
-gramatika = { git = "https://github.com/dannymcgee/gramatika.git", branch = "main" }
+gramatika = { workspace = true }
 itertools = "0.12"
 lsp-server = "0.7"
 lsp-types = "0.95"

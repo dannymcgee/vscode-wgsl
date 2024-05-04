@@ -6,6 +6,9 @@ members = [
 	"packages/utils",
 ]
 
+[workspace.dependencies]
+gramatika = { git = "https://github.com/dannymcgee/gramatika.git", branch = "main" }
+
 [profile.dev-custom]
 inherits = "dev"
 opt-level = 1
