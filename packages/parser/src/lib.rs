@@ -60,7 +60,7 @@ impl Spanned for SyntaxTree {
 		self.inner
 			.first()
 			.map(|first| first.span().through(self.inner.last().unwrap().span()))
-			.unwrap_or_else(|| span![0:0...0:0])
+			.unwrap_or_default()
 	}
 }
 

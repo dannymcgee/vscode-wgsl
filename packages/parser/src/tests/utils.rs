@@ -8,7 +8,7 @@ fn field_decl() {
 	let tree = parse();
 	// `position` on line 16
 	// Expecting to match the field declaration `@location(0) position: vec3<f32>;`
-	let target = span![15:17...15:25];
+	let target = span![16:18..16:26];
 	if let Some(node) = utils::find_parent(&tree, target) {
 		let found = format!("{:#?}", node);
 		let expected = r#"
@@ -16,29 +16,29 @@ fn field_decl() {
 	attributes: (AttributeList
 		attributes: [
 			(Attribute
-				at_sign: `@` (Punct (16:2...16:3)),
-				name: `location` (Attribute (16:3...16:11)),
+				at_sign: `@` (Punct (16:2..16:3)),
+				name: `location` (Attribute (16:3..16:11)),
 				params: (ArgumentList
-					brace_open: `(` (Brace (16:11...16:12)),
+					brace_open: `(` (Brace (16:11..16:12)),
 					arguments: [
 						(Expr::Primary (PrimaryExpr
-							expr: (Expr::Literal `0` (IntLiteral (16:12...16:13))),
+							expr: (Expr::Literal `0` (IntLiteral (16:12..16:13))),
 						)),
 					],
-					brace_close: `)` (Brace (16:13...16:14)),
+					brace_close: `)` (Brace (16:13..16:14)),
 				),
 			),
 		],
 	),
-	name: `position` (Field (16:15...16:23)),
+	name: `position` (Field (16:15..16:23)),
 	ty: (TypeDecl
-		annotator: `:` (Punct (16:23...16:24)),
-		name: (IdentExpr::Leaf `vec3` (Type (16:25...16:29))),
+		annotator: `:` (Punct (16:23..16:24)),
+		name: (IdentExpr::Leaf `vec3` (Type (16:25..16:29))),
 		child_ty: (TypeDecl
-			name: (IdentExpr::Leaf `f32` (Type (16:30...16:33))),
+			name: (IdentExpr::Leaf `f32` (Type (16:30..16:33))),
 		),
 	),
-	separator: `,` (Punct (16:34...16:35)),
+	separator: `,` (Punct (16:34..16:35)),
 )))
 		"#;
 		let expected = expected.trim().replace('\t', "  ");
@@ -53,7 +53,7 @@ fn ident_expr() {
 	let tree = parse();
 	// `matrix` on line 43
 	// Expecting to match the IdentExpr `model_matrix_1`
-	let target = span![42:17...42:23];
+	let target = span![43:18..43:24];
 	let line = get_line(target);
 	let slice = &line[target.start.character..target.end.character];
 	assert_eq!(slice, "matrix");
@@ -61,7 +61,7 @@ fn ident_expr() {
 	if let Some(node) = utils::find_parent(&tree, target) {
 		let found = format!("{:#?}", node);
 		let expected = r#"
-(SyntaxNode::Expr (Expr::Ident (IdentExpr::Leaf `model_matrix_1` (Field (43:12...43:26)))))
+(SyntaxNode::Expr (Expr::Ident (IdentExpr::Leaf `model_matrix_1` (Field (43:12..43:26)))))
 		"#;
 		let expected = expected.trim().replace('\t', "  ");
 		assert_eq!(found, expected, "\n{}", tests::diff(&found, &expected));
@@ -75,7 +75,7 @@ fn binary_expr() {
 	let tree = parse();
 	// `*` on line 78
 	// Expecting to match the BinaryExpr `light.color * ambient_strength`
-	let target = span![77:33...77:34];
+	let target = span![78:34..78:35];
 	let line = get_line(target);
 	let slice = &line[target.start.character..target.end.character];
 	assert_eq!(slice, "*");
@@ -86,17 +86,17 @@ fn binary_expr() {
 		let expected = r#"
 (SyntaxNode::Expr (Expr::Binary (BinaryExpr
 	lhs: (Expr::Primary (PrimaryExpr
-		expr: (Expr::Ident (IdentExpr::Leaf `light` (Ident (78:22...78:27)))),
+		expr: (Expr::Ident (IdentExpr::Leaf `light` (Ident (78:22..78:27)))),
 		postfix: (PostfixExpr
-			accessor: (Accessor::Dot `.` (Punct (78:27...78:28))),
+			accessor: (Accessor::Dot `.` (Punct (78:27..78:28))),
 			expr: (Expr::Primary (PrimaryExpr
-				expr: (Expr::Ident (IdentExpr::Leaf `color` (Field (78:28...78:33)))),
+				expr: (Expr::Ident (IdentExpr::Leaf `color` (Field (78:28..78:33)))),
 			)),
 		),
 	)),
-	op: `*` (Operator (78:34...78:35)),
+	op: `*` (Operator (78:34..78:35)),
 	rhs: (Expr::Primary (PrimaryExpr
-		expr: (Expr::Ident (IdentExpr::Leaf `ambient_strength` (Ident (78:36...78:52)))),
+		expr: (Expr::Ident (IdentExpr::Leaf `ambient_strength` (Ident (78:36..78:52)))),
 	)),
 )))
 		"#;

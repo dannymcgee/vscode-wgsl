@@ -9,7 +9,7 @@ fn scopes() {
 	let tree = ParseStream::from(PROGRAM).parse::<SyntaxTree>().unwrap();
 	let root = scopes::build(&tree);
 
-	let test_token = Token::Ident(literal_substr!("ambient_strength"), span![77:35...77:51]);
+	let test_token = Token::Ident(literal_substr!("ambient_strength"), span![78:36..78:52]);
 	if let Some(found) = root.find_decl(&test_token) {
 		eprintln!("{:#?}", found.as_ref());
 	} else {
