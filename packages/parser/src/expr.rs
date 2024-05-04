@@ -265,10 +265,6 @@ impl Parse for PrimaryExprBuilder {
 						Ok(Expr::Ident(ident.build()))
 					}
 				}
-				(Comment, _, _) => {
-					input.discard();
-					input.parse::<Expr>()
-				}
 				(_, _, span) => Err(SpannedError {
 					message: "Expected expression".into(),
 					span: Some(span),
