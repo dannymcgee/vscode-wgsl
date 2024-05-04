@@ -39,7 +39,7 @@ pub enum Decl {
 
 lazy_static! {
 	// FIXME: This is gross -- is there a better way to handle this?
-	static ref ERR_TOKEN: Token = Token::Ident(literal_substr!("ERROR"), span!(0:0...0:0));
+	static ref ERR_TOKEN: Token = Token::Ident(literal_substr!("ERROR"), Span::default());
 }
 
 impl Decl {
