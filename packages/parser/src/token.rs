@@ -9,9 +9,13 @@ pub enum Token {
 	Brace(Substr, Span),
 
 	#[discard]
+	#[multiline]
+	#[pattern = r"/\*.*?\*/"]
+	BlockComment(Substr, Span),
+
+	#[discard]
 	#[pattern = "//.*"]
-	#[pattern = r"/\*.*\*/"]
-	Comment(Substr, Span),
+	LineComment(Substr, Span),
 
 	#[subset_of(Ident)]
 	#[pattern = r"(bool|[fiu](8|16|32|64))"] // Primitives

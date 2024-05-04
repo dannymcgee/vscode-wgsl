@@ -194,10 +194,7 @@ impl Parse for BlockStmt {
 
 		let mut stmts = vec![];
 		while !input.check(brace!["}"]) {
-			match input.peek() {
-				Some(Token::Comment(_, _)) => input.discard(),
-				_ => stmts.push(input.parse::<Stmt>()?),
-			}
+			stmts.push(input.parse::<Stmt>()?);
 		}
 
 		let brace_close = input.consume(brace!["}"])?;

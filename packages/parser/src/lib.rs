@@ -31,7 +31,6 @@ impl Parse for SyntaxTree {
 
 		while !input.is_empty() {
 			match input.peek().unwrap() {
-				Token::Comment(_, _) => input.discard(),
 				Token::Punct(lexeme, _) if lexeme == ";" => input.discard(),
 				_ => match input.parse::<Decl>() {
 					Ok(decl) => {
