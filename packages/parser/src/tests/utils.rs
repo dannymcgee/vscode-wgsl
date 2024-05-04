@@ -112,7 +112,7 @@ fn expression_tree() {
 	let tree = parse();
 	// `model_matrix_1` on line 43
 	// Expecting to find all expression parents of the identifier
-	let target = span![42:11...42:25];
+	let target = span![43:12..43:26];
 	let line = get_line(target);
 	let slice = &line[target.start.character..target.end.character];
 	assert_eq!(slice, "model_matrix_1");
@@ -122,113 +122,113 @@ fn expression_tree() {
 	let expected = r#"
 [
 		(Expr::Primary (PrimaryExpr
-			expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (43:3...43:11)))),
+			expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (43:3..43:11)))),
 			postfix: (PostfixExpr
-				accessor: (Accessor::Dot `.` (Punct (43:11...43:12))),
+				accessor: (Accessor::Dot `.` (Punct (43:11..43:12))),
 				expr: (Expr::Primary (PrimaryExpr
-					expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_1` (Field (43:12...43:26)))),
+					expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_1` (Field (43:12..43:26)))),
 				)),
 			),
 		)),
 		(Expr::TypeCtor (TypeCtorExpr
 			ty: (TypeDecl
-				name: (IdentExpr::Leaf `mat4x4` (Type (41:21...41:27))),
+				name: (IdentExpr::Leaf `mat4x4` (Type (41:21..41:27))),
 				child_ty: (TypeDecl
-					name: (IdentExpr::Leaf `f32` (Type (41:28...41:31))),
+					name: (IdentExpr::Leaf `f32` (Type (41:28..41:31))),
 				),
 			),
 			arguments: (ArgumentList
-				brace_open: `(` (Brace (41:32...41:33)),
+				brace_open: `(` (Brace (41:32..41:33)),
 				arguments: [
 					(Expr::Primary (PrimaryExpr
-						expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (42:3...42:11)))),
+						expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (42:3..42:11)))),
 						postfix: (PostfixExpr
-							accessor: (Accessor::Dot `.` (Punct (42:11...42:12))),
+							accessor: (Accessor::Dot `.` (Punct (42:11..42:12))),
 							expr: (Expr::Primary (PrimaryExpr
-								expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_0` (Field (42:12...42:26)))),
+								expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_0` (Field (42:12..42:26)))),
 							)),
 						),
 					)),
 					(Expr::Primary (PrimaryExpr
-						expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (43:3...43:11)))),
+						expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (43:3..43:11)))),
 						postfix: (PostfixExpr
-							accessor: (Accessor::Dot `.` (Punct (43:11...43:12))),
+							accessor: (Accessor::Dot `.` (Punct (43:11..43:12))),
 							expr: (Expr::Primary (PrimaryExpr
-								expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_1` (Field (43:12...43:26)))),
+								expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_1` (Field (43:12..43:26)))),
 							)),
 						),
 					)),
 					(Expr::Primary (PrimaryExpr
-						expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (44:3...44:11)))),
+						expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (44:3..44:11)))),
 						postfix: (PostfixExpr
-							accessor: (Accessor::Dot `.` (Punct (44:11...44:12))),
+							accessor: (Accessor::Dot `.` (Punct (44:11..44:12))),
 							expr: (Expr::Primary (PrimaryExpr
-								expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_2` (Field (44:12...44:26)))),
+								expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_2` (Field (44:12..44:26)))),
 							)),
 						),
 					)),
 					(Expr::Primary (PrimaryExpr
-						expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (45:3...45:11)))),
+						expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (45:3..45:11)))),
 						postfix: (PostfixExpr
-							accessor: (Accessor::Dot `.` (Punct (45:11...45:12))),
+							accessor: (Accessor::Dot `.` (Punct (45:11..45:12))),
 							expr: (Expr::Primary (PrimaryExpr
-								expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_3` (Field (45:12...45:26)))),
+								expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_3` (Field (45:12..45:26)))),
 							)),
 						),
 					)),
 				],
-				brace_close: `)` (Brace (46:2...46:3)),
+				brace_close: `)` (Brace (46:2..46:3)),
 			),
 		)),
 		(Expr::Primary (PrimaryExpr
 			expr: (Expr::TypeCtor (TypeCtorExpr
 				ty: (TypeDecl
-					name: (IdentExpr::Leaf `mat4x4` (Type (41:21...41:27))),
+					name: (IdentExpr::Leaf `mat4x4` (Type (41:21..41:27))),
 					child_ty: (TypeDecl
-						name: (IdentExpr::Leaf `f32` (Type (41:28...41:31))),
+						name: (IdentExpr::Leaf `f32` (Type (41:28..41:31))),
 					),
 				),
 				arguments: (ArgumentList
-					brace_open: `(` (Brace (41:32...41:33)),
+					brace_open: `(` (Brace (41:32..41:33)),
 					arguments: [
 						(Expr::Primary (PrimaryExpr
-							expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (42:3...42:11)))),
+							expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (42:3..42:11)))),
 							postfix: (PostfixExpr
-								accessor: (Accessor::Dot `.` (Punct (42:11...42:12))),
+								accessor: (Accessor::Dot `.` (Punct (42:11..42:12))),
 								expr: (Expr::Primary (PrimaryExpr
-									expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_0` (Field (42:12...42:26)))),
+									expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_0` (Field (42:12..42:26)))),
 								)),
 							),
 						)),
 						(Expr::Primary (PrimaryExpr
-							expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (43:3...43:11)))),
+							expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (43:3..43:11)))),
 							postfix: (PostfixExpr
-								accessor: (Accessor::Dot `.` (Punct (43:11...43:12))),
+								accessor: (Accessor::Dot `.` (Punct (43:11..43:12))),
 								expr: (Expr::Primary (PrimaryExpr
-									expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_1` (Field (43:12...43:26)))),
+									expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_1` (Field (43:12..43:26)))),
 								)),
 							),
 						)),
 						(Expr::Primary (PrimaryExpr
-							expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (44:3...44:11)))),
+							expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (44:3..44:11)))),
 							postfix: (PostfixExpr
-								accessor: (Accessor::Dot `.` (Punct (44:11...44:12))),
+								accessor: (Accessor::Dot `.` (Punct (44:11..44:12))),
 								expr: (Expr::Primary (PrimaryExpr
-									expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_2` (Field (44:12...44:26)))),
+									expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_2` (Field (44:12..44:26)))),
 								)),
 							),
 						)),
 						(Expr::Primary (PrimaryExpr
-							expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (45:3...45:11)))),
+							expr: (Expr::Ident (IdentExpr::Leaf `instance` (Ident (45:3..45:11)))),
 							postfix: (PostfixExpr
-								accessor: (Accessor::Dot `.` (Punct (45:11...45:12))),
+								accessor: (Accessor::Dot `.` (Punct (45:11..45:12))),
 								expr: (Expr::Primary (PrimaryExpr
-									expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_3` (Field (45:12...45:26)))),
+									expr: (Expr::Ident (IdentExpr::Leaf `model_matrix_3` (Field (45:12..45:26)))),
 								)),
 							),
 						)),
 					],
-					brace_close: `)` (Brace (46:2...46:3)),
+					brace_close: `)` (Brace (46:2..46:3)),
 				),
 			)),
 		)),
