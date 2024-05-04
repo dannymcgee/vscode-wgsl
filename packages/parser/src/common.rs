@@ -209,7 +209,7 @@ impl Parse for TypeDecl {
 			if input.check(operator![<]) {
 				input.consume(operator![<])?;
 
-				while !input.check(operator![>]) {
+				while !input.check(operator![>]) && !input.check(operator![>>]) {
 					match input.peek() {
 						Some(token) => match token.as_matchable() {
 							(Type | Ident, _, _) => {
@@ -248,7 +248,11 @@ impl Parse for TypeDecl {
 					}
 				}
 
-				input.consume(operator![>])?;
+				if input.check(operator![>>]) {
+					input.split_next(1, (Token::operator, Token::operator))?;
+				} else {
+					input.consume(operator![>])?;
+				}
 			}
 		} else {
 			builder.name(input.parse()?);

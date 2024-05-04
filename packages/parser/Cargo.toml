@@ -5,14 +5,11 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 
 [dependencies]
+gramatika = { workspace = true }
 itertools = "*"
 lazy_static = "*"
 lsp-types = "0.95"
 parking_lot = "0.12"
-
-[dependencies.gramatika]
-git = "https://github.com/dannymcgee/gramatika.git"
-branch = "main"
 
 [dev-dependencies]
 similar = "2.1"
