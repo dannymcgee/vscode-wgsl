@@ -55,5 +55,8 @@ export const moduleImports: TMGrammarScope = {
 			match: IDENT,
 			name: "entity.name.namespace.wgsl",
 		},
+		{
+			include: "#stringLiteral",
+		}
 	],
 };

@@ -1,5 +1,7 @@
 use bevy_app::App;
 use bevy_core::{TaskPoolPlugin, TypeRegistrationPlugin};
+use declarations::DeclarationsPlugin;
+use dependencies::DependenciesPlugin;
 use lsp_server::Connection;
 
 use crate::{
@@ -12,7 +14,9 @@ use crate::{
 mod capabilities;
 mod code_lens;
 mod debug;
+mod declarations;
 mod definition;
+mod dependencies;
 mod document_symbols;
 mod documents;
 mod hover;
@@ -24,25 +28,36 @@ mod utils;
 mod validation;
 mod workspace;
 
+#[cfg(test)]
+mod testing;
+
 fn main() -> anyhow::Result<()> {
 	let (cx, io_threads) = Connection::stdio();
 
-	App::new()
-		.add_plugins((
-			TaskPoolPlugin::default(),
-			TypeRegistrationPlugin,
-			IpcPlugin::initialize(cx, io_threads)?,
-			DocumentsPlugin,
-			DocumentSymbolsPlugin,
-			SemanticTokensPlugin,
-			DebugPlugin,
-			ReferencesPlugin,
-			GotoDefinitionPlugin,
-			DiagnosticsPlugin,
-			HoverPlugin,
-			CodeLensPlugin,
-		))
-		.run();
+	let mut app = start();
+	app.add_plugins(IpcPlugin::initialize(cx, io_threads)?);
+	app.run();
 
 	Ok(())
+}
+
+fn start() -> App {
+	let mut app = App::new();
+	app.add_plugins((
+		TaskPoolPlugin::default(),
+		TypeRegistrationPlugin,
+		DocumentsPlugin,
+		DeclarationsPlugin,
+		DependenciesPlugin,
+		DocumentSymbolsPlugin,
+		SemanticTokensPlugin,
+		DebugPlugin,
+		ReferencesPlugin,
+		GotoDefinitionPlugin,
+		DiagnosticsPlugin,
+		HoverPlugin,
+		CodeLensPlugin,
+	));
+
+	app
 }

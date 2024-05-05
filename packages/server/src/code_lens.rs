@@ -5,19 +5,22 @@ use bevy_ecs::{
 	system::{IntoSystem, Query, Res},
 };
 use gramatika::Token as _;
+use itertools::Itertools;
 use lsp_server::{Message, Response};
 use lsp_types::{
-	CodeLens, Command, Position, ReferenceContext, ReferenceParams, TextDocumentPositionParams,
+	CodeLens, Command, Location, Position, ReferenceContext, ReferenceParams,
+	TextDocumentPositionParams,
 };
-use parser::{utils::ToRange, Spanned};
+use parser::{decl::Decl, utils::ToRange, Spanned};
 
 use crate::{
-	documents::{DocumentsMap, WgslAst, WgslScopes, WgslTokens},
+	documents::{DocumentsMap, WgslAst},
 	ipc::{
 		request::{self, Request},
 		Ipc,
 	},
-	references, utils,
+	references::TokenReferences,
+	utils,
 };
 
 pub struct CodeLensPlugin;
@@ -28,23 +31,28 @@ impl Plugin for CodeLensPlugin {
 	}
 }
 
+#[allow(clippy::too_many_arguments)]
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
 	mut er_requests: EventReader<request::CodeLens>,
-	q_docs: Query<(&WgslAst, &WgslScopes, &WgslTokens)>,
+	q_docs: Query<(&WgslAst, &TokenReferences)>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document.uri;
 		let Some(&entity) = r_docs.get(uri) else {
 			bail!("Failed to find document entity for URI: {uri}");
 		};
-		let (ast, _, _) = q_docs.get(entity)?;
+		let (ast, token_refs) = q_docs.get(entity)?;
 
 		let lenses = ast
 			.inner
 			.iter()
 			.filter_map(|decl| -> Option<CodeLens> {
+				if matches!(decl, Decl::Import(_) | Decl::ImportPath(_) | Decl::Error(_)) {
+					return None;
+				}
+
 				if let Some(attributes) = decl.attributes() {
 					if attributes.attributes.iter().any(|attr| {
 						matches!(
@@ -61,8 +69,21 @@ fn handle_requests(
 					line: ident_span.start.line as u32,
 					character: ident_span.start.character as u32,
 				};
-				const INCLUDE_DECLARATION: bool = false;
-				let refs = references::find_all(uri, &r_docs, &q_docs, pos, INCLUDE_DECLARATION)?;
+
+				let refs = token_refs
+					.get(decl.name())
+					.map(|refs| {
+						refs.iter()
+							.filter_map(|src_loc| {
+								if src_loc.uri() == uri && src_loc.span() == decl.name().span() {
+									None
+								} else {
+									Some(Location::from(src_loc))
+								}
+							})
+							.collect_vec()
+					})
+					.unwrap_or_default();
 
 				let title = if refs.len() == 1 {
 					"1 Reference".to_string()
@@ -76,7 +97,7 @@ fn handle_requests(
 						pos,
 					),
 					context: ReferenceContext {
-						include_declaration: INCLUDE_DECLARATION,
+						include_declaration: false,
 					},
 					partial_result_params: Default::default(),
 					work_done_progress_params: Default::default(),

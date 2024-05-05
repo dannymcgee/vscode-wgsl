@@ -2,15 +2,41 @@ use crate::{decl::Decl, expr::Expr, stmt::Stmt};
 
 mod parents;
 
+use bitflags::bitflags;
 use gramatika::{ArcStr, Span, Spanned, Substr};
 use lsp_types::{Position, Range};
 pub use parents::{find_parent, find_parents};
 
-#[derive(DebugLisp)]
+#[derive(DebugLisp, Clone)]
 pub enum SyntaxNode {
 	Decl(Decl),
 	Stmt(Stmt),
 	Expr(Expr),
+}
+
+bitflags! {
+	#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+	pub struct SyntaxKind: u8 {
+		const DECL = 0b001;
+		const STMT = 0b010;
+		const EXPR = 0b100;
+	}
+}
+
+pub trait GetSyntaxKind {
+	const KIND: SyntaxKind;
+}
+impl GetSyntaxKind for Decl {
+	const KIND: SyntaxKind = SyntaxKind::DECL;
+}
+impl GetSyntaxKind for Stmt {
+	const KIND: SyntaxKind = SyntaxKind::STMT;
+}
+impl GetSyntaxKind for Expr {
+	const KIND: SyntaxKind = SyntaxKind::EXPR;
+}
+impl GetSyntaxKind for SyntaxNode {
+	const KIND: SyntaxKind = SyntaxKind::all();
 }
 
 impl Spanned for SyntaxNode {
@@ -19,6 +45,33 @@ impl Spanned for SyntaxNode {
 			SyntaxNode::Decl(decl) => decl.span(),
 			SyntaxNode::Stmt(stmt) => stmt.span(),
 			SyntaxNode::Expr(expr) => expr.span(),
+		}
+	}
+}
+
+impl From<SyntaxNode> for Decl {
+	fn from(value: SyntaxNode) -> Self {
+		match value {
+			SyntaxNode::Decl(inner) => inner,
+			_ => panic!("Expected a `SyntaxNode::Decl(...)`"),
+		}
+	}
+}
+
+impl From<SyntaxNode> for Stmt {
+	fn from(value: SyntaxNode) -> Self {
+		match value {
+			SyntaxNode::Stmt(inner) => inner,
+			_ => panic!("Expected a `SyntaxNode::Stmt(...)`"),
+		}
+	}
+}
+
+impl From<SyntaxNode> for Expr {
+	fn from(value: SyntaxNode) -> Self {
+		match value {
+			SyntaxNode::Expr(inner) => inner,
+			_ => panic!("Expected a `SyntaxNode::Expr(...)`"),
 		}
 	}
 }

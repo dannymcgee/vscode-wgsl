@@ -11,12 +11,13 @@ use lsp_types::{Hover, HoverContents, MarkedString};
 use parser::{decl::Decl, utils::ToRange, Spanned};
 
 use crate::{
-	documents::{DocumentsMap, WgslAst, WgslScopes, WgslTokens},
+	declarations::TokenDeclarations,
+	documents::{DocumentsMap, WgslAst, WgslTokens},
 	ipc::{
 		request::{self, Request},
 		Ipc,
 	},
-	utils,
+	utils::{self, SrcLocation},
 };
 
 pub struct HoverPlugin;
@@ -27,11 +28,13 @@ impl Plugin for HoverPlugin {
 	}
 }
 
+#[allow(clippy::too_many_arguments)]
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
 	mut er_requests: EventReader<request::Hover>,
-	q_docs: Query<(&WgslAst, &WgslTokens, &WgslScopes)>,
+	q_trees: Query<&WgslAst>,
+	q_tokens_decls: Query<(&WgslTokens, &TokenDeclarations)>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document_position_params.text_document.uri;
@@ -40,7 +43,7 @@ fn handle_requests(
 		let Some(&entity) = r_docs.get(uri) else {
 			bail!("Failed to find document entity for URI: {uri}");
 		};
-		let (ast, tokens, scopes) = q_docs.get(entity)?;
+		let (tokens, token_decls) = q_tokens_decls.get(entity)?;
 		let result = tokens
 			.iter()
 			.find(|token| {
@@ -49,61 +52,79 @@ fn handle_requests(
 			})
 			.cloned()
 			.and_then(|needle| {
-				utils::find_decl(needle.clone(), ast, scopes).map(|found| (needle, found))
+				eprintln!("hover {needle:?}");
+				token_decls.get(&needle).map(|found| (needle, found))
 			});
 
 		let message = match result {
-			Some((needle, found)) => {
+			Some((needle, SrcLocation(decl_uri, span))) => {
 				let mut contents = vec![];
 
-				if let Some(module) = found.source_module {
-					contents.push(MarkedString::from_language_code(
-						"wgsl".into(),
-						format!("{}", module.as_ref()),
-					));
+				let tree = if decl_uri == uri {
+					q_trees.get(entity)?
+				} else {
+					let Some(&entity) = r_docs.get(decl_uri) else {
+						bail!("Failed to find document entity for URI: {decl_uri}");
+					};
+					q_trees.get(entity)?
+				};
+				let Some(decl) = parser::utils::find_parent::<Decl>(tree, *span) else {
+					bail!(
+						"Failed to find declaration for source location {decl_uri}:{}:{}",
+						span.start.line + 1,
+						span.start.character + 1,
+					);
+				};
+
+				if decl_uri != uri {
+					let source_module = tree.import_path_decl().unwrap();
+					if source_module.span() != decl.span() {
+						contents.push(MarkedString::from_language_code(
+							"wgsl".into(),
+							format!("{}", source_module),
+						));
+					}
 				}
 
 				// TODO: Inferred types, doc comments
-				let main_content = match found.parent {
-					Some(inner) => match inner.as_ref() {
-						Decl::Struct(inner) => {
-							let mut f = String::new();
 
-							// `struct`
-							write!(&mut f, "{}", inner.storage)?;
+				let parent = parser::utils::find_parent::<Decl>(tree, decl.span());
+				let main_content = match parent {
+					Some(Decl::Struct(inner)) => {
+						let mut f = String::new();
 
-							if let Some(modifier) = &inner.storage_modifier {
-								// `struct<modifier>`
-								write!(&mut f, "<{}>", modifier)?;
-							}
+						// `struct`
+						write!(&mut f, "{}", inner.storage)?;
 
-							let ellipsis = "\u{22ef}";
-
-							// `struct<modifier> Name {`
-							writeln!(&mut f, " {} {{", inner.name)?;
-
-							// Preceding ellipsis
-							if inner.body.fields.len() > 1
-								&& found.decl.span() != inner.body.fields[0].span()
-							{
-								writeln!(&mut f, "\t{ellipsis}")?;
-							}
-							// Field declaration
-							writeln!(&mut f, "\t{}", found.decl.as_ref())?;
-							// Following ellipsis
-							if inner.body.fields.len() > 1
-								&& found.decl.span() != inner.body.fields.last().unwrap().span()
-							{
-								writeln!(&mut f, "\t{ellipsis}")?;
-							}
-							// `}`
-							writeln!(&mut f, "}}")?;
-
-							f
+						if let Some(modifier) = &inner.storage_modifier {
+							// `struct<modifier>`
+							write!(&mut f, "<{modifier}>")?;
 						}
-						_ => unreachable!(),
-					},
-					_ => format!("{}", found.decl.as_ref()),
+
+						let ellipsis = "\u{22ef}";
+
+						// `struct<modifier> Name {`
+						writeln!(&mut f, " {} {{", inner.name)?;
+
+						// Preceding ellipsis
+						if inner.body.fields.len() > 1 && decl.span() != inner.body.fields[0].span()
+						{
+							writeln!(&mut f, "\t{ellipsis}")?;
+						}
+						// Field declaration
+						writeln!(&mut f, "\t{decl}")?;
+						// Following ellipsis
+						if inner.body.fields.len() > 1
+							&& decl.span() != inner.body.fields.last().unwrap().span()
+						{
+							writeln!(&mut f, "\t{ellipsis}")?;
+						}
+						// `}`
+						writeln!(&mut f, "}}")?;
+
+						f
+					}
+					_ => format!("{decl}"),
 				};
 
 				contents.push(MarkedString::from_language_code(

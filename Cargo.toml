@@ -7,7 +7,8 @@ members = [
 ]
 
 [workspace.dependencies]
-gramatika = { git = "https://github.com/dannymcgee/gramatika.git", branch = "main" }
+bitflags = "2.5"
+gramatika = "0.5"
 
 [profile.dev-custom]
 inherits = "dev"

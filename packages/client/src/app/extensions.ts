@@ -6,7 +6,6 @@ import {
 
 export interface UnreadDependencyParams {
 	dependency: string;
-	dependant: string;
 }
 
 export interface DebugDocumentParams {

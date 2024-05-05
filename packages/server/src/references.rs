@@ -1,115 +1,144 @@
-use bevy_app::{App, Plugin, PostUpdate};
+use bevy_app::{App, Plugin, PostUpdate, Update};
+use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::{
-	event::EventReader,
-	system::{IntoSystem, Query, Res},
+	component::Component,
+	event::{EventReader, EventWriter},
+	schedule::IntoSystemConfigs,
+	system::{IntoSystem, Query, Res, ResMut, Resource},
 };
-use gramatika::Token as _;
+use bevy_utils::HashMap;
 use itertools::Itertools;
-use lsp_server::{Message, Response};
-use lsp_types::{Location, Position, Url};
-use parser::{utils::ToRange, Spanned};
+use lsp_server::{ErrorCode, Message, RequestId, Response, ResponseError};
+use lsp_types::Location;
+use parser::{utils::ToRange, Spanned, Token};
 
 use crate::{
-	documents::{DocumentsMap, WgslAst, WgslScopes, WgslTokens},
+	documents::{DocumentIntakeSystem, DocumentsMap, PendingUris, WgslTokens},
 	ipc::{
 		request::{self, Request},
 		Ipc,
 	},
-	utils,
+	utils::{self, SrcLocation},
 };
 
 pub struct ReferencesPlugin;
 
 impl Plugin for ReferencesPlugin {
 	fn build(&self, app: &mut App) {
-		app.add_systems(PostUpdate, handle_requests.map(utils::log_error));
+		app.insert_resource(PendingEvents::default());
+		app.add_systems(
+			Update,
+			(queue_events, dequeue_events).after(DocumentIntakeSystem),
+		)
+		.add_systems(PostUpdate, handle_requests.map(utils::log_error));
 	}
 }
 
+/// A map of declaration name tokens to a list of [`SrcLocation`]s where that
+/// declaration is referenced.
+#[derive(Component, Clone, Debug, Default, Deref, DerefMut)]
+pub struct TokenReferences(pub HashMap<Token, Vec<SrcLocation>>);
+
+#[derive(Resource, Default, Deref, DerefMut)]
+struct PendingEvents(HashMap<RequestId, request::References>);
+
+fn queue_events(
+	r_pending_uris: Res<PendingUris>,
+	mut er_requests: EventReader<request::References>,
+	mut r_pending_events: ResMut<PendingEvents>,
+) {
+	if !r_pending_uris.is_empty() {
+		for request in er_requests.read() {
+			r_pending_events.insert(request.id(), request.clone());
+		}
+		er_requests.clear();
+	}
+}
+
+fn dequeue_events(
+	r_pending_uris: Res<PendingUris>,
+	mut ew_requests: EventWriter<request::References>,
+	mut r_pending_events: ResMut<PendingEvents>,
+) {
+	if r_pending_uris.is_empty() && !r_pending_events.is_empty() {
+		let pending_ids = r_pending_events.keys().cloned().collect_vec();
+		for id in pending_ids {
+			let request = r_pending_events.remove(&id).unwrap();
+			ew_requests.send(request);
+		}
+	}
+}
+
+#[allow(clippy::too_many_arguments)]
 fn handle_requests(
 	r_ipc: Res<Ipc>,
 	r_docs: Res<DocumentsMap>,
 	mut er_requests: EventReader<request::References>,
-	q_docs: Query<(&WgslAst, &WgslScopes, &WgslTokens)>,
+	q_tokens_refs: Query<(&WgslTokens, &TokenReferences)>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document_position.text_document.uri;
 		let pos = request.text_document_position.position;
 		let include_decl = request.context.include_declaration;
 
-		let result = find_all(uri, &r_docs, &q_docs, pos, include_decl).unwrap_or_default();
-		let result = Some(serde_json::to_value(result)?);
+		let Some(&entity) = r_docs.get(uri) else {
+			eprintln!("Failed to find document entity for URI: {uri}");
+
+			// TODO: Try again next update
+			r_ipc.send(Message::Response(Response {
+				id: request.id(),
+				result: None,
+				error: Some(ResponseError {
+					code: ErrorCode::InternalError as _,
+					message: format!("Document not yet parsed: {uri}"),
+					data: None,
+				}),
+			}))?;
+
+			continue;
+		};
+
+		let (tokens, token_refs) = q_tokens_refs.get(entity)?;
+		let needle = tokens.iter().find(|token| {
+			let range = token.span().to_range();
+			pos >= range.start && pos <= range.end
+		});
+
+		let Some(needle) = needle else {
+			let result: Vec<Location> = vec![];
+			let result = Some(serde_json::to_value(result)?);
+
+			r_ipc.send(Message::Response(Response {
+				id: request.id(),
+				result,
+				error: None,
+			}))?;
+
+			continue;
+		};
+
+		let result = token_refs
+			.get(needle)
+			.map(|refs| {
+				refs.iter()
+					.filter_map(|src_loc| {
+						if !include_decl && src_loc.uri() == uri && src_loc.span() == needle.span()
+						{
+							None
+						} else {
+							Some(Location::from(src_loc))
+						}
+					})
+					.collect_vec()
+			})
+			.unwrap_or_default();
 
 		r_ipc.send(Message::Response(Response {
 			id: request.id(),
-			result,
+			result: Some(serde_json::to_value(result)?),
 			error: None,
 		}))?;
 	}
 
 	Ok(())
-}
-
-pub fn find_all(
-	uri: &Url,
-	docs: &DocumentsMap,
-	query: &Query<(&WgslAst, &WgslScopes, &WgslTokens)>,
-	position: Position,
-	include_declaration: bool,
-) -> Option<Vec<Location>> {
-	let entity = *docs.get(uri)?;
-	let (ast, scopes, tokens) = query.get(entity).ok()?;
-
-	let needle = tokens.iter().find(|token| {
-		let range = token.span().to_range();
-		position >= range.start && position <= range.end
-	})?;
-
-	let found = utils::find_decl(needle.clone(), ast, scopes)?;
-	let needle_decl = found.decl;
-
-	// TODO: External references
-
-	let scope = scopes.find(needle_decl.name())?;
-	let mut references = tokens
-		.iter()
-		.filter_map(|token| {
-			if token.span() == needle_decl.name().span() {
-				return if include_declaration {
-					Some(Location {
-						uri: uri.clone(),
-						range: token.span().to_range(),
-					})
-				} else {
-					None
-				};
-			}
-
-			if token.lexeme() == needle.lexeme()
-				&& scope.span().contains(token.span())
-				&& match utils::find_decl(token.clone(), ast, scopes) {
-					Some(found) => found.decl.span() == needle_decl.span(),
-					None => false,
-				} {
-				return Some(Location {
-					uri: uri.clone(),
-					range: token.span().to_range(),
-				});
-			}
-
-			None
-		})
-		.collect_vec();
-
-	references.sort_by(|a, b| {
-		if a.uri != b.uri {
-			a.uri.cmp(&b.uri)
-		} else if a.range.start.line != b.range.start.line {
-			a.range.start.line.cmp(&b.range.start.line)
-		} else {
-			a.range.start.character.cmp(&b.range.start.character)
-		}
-	});
-
-	Some(references)
 }

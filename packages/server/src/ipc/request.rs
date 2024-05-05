@@ -10,7 +10,7 @@ use lsp_types::{
 use super::GetUri;
 use crate::lsp_extensions::{DebugAstRequest, DebugDocumentParams, DebugTokensRequest};
 
-pub(super) fn register_events(app: &mut App) {
+pub fn register_events(app: &mut App) {
 	app.add_event::<Hover>()
 		.add_event::<SemanticTokens>()
 		.add_event::<SemanticTokens>()

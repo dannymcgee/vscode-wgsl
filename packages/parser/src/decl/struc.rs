@@ -50,7 +50,7 @@ impl Parse for StructDecl {
 			None
 		};
 
-		let name = input.consume_kind(TokenKind::Ident)?;
+		let name = input.consume_as(TokenKind::Ident, Token::struct_)?;
 		let body = input.parse()?;
 
 		Ok(Self {

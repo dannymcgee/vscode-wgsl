@@ -1,4 +1,6 @@
-use gramatika::{Parse, ParseStreamer, Span, Spanned, SpannedError, Token as _};
+use gramatika::{
+	arcstr::literal_substr, Parse, ParseStreamer, Span, Spanned, SpannedError, Token as _,
+};
 use lazy_static::lazy_static;
 
 mod alias;

@@ -1,4 +1,4 @@
-use gramatika::ParseStreamer;
+use gramatika::{arcstr::literal_substr, ParseStreamer};
 
 use crate::{scopes, ParseStream, SyntaxTree, Token};
 
@@ -10,7 +10,7 @@ fn scopes() {
 	let root = scopes::build(&tree);
 
 	let test_token = Token::Ident(literal_substr!("ambient_strength"), span![78:36..78:52]);
-	if let Some(found) = root.find_decl(&test_token) {
+	if let Some(found) = root.find_decl(&test_token, false) {
 		eprintln!("{:#?}", found.as_ref());
 	} else {
 		panic!();
