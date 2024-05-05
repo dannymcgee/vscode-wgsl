@@ -67,7 +67,7 @@ where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
 macro_rules! token {
 	($Variant:ident $lexeme:literal $($span:tt)+) => {
 		$crate::token::Token::$Variant(
-			::gramatika::literal_substr!($lexeme),
+			::gramatika::arcstr::literal_substr!($lexeme),
 			token!($($span)+),
 		)
 	};

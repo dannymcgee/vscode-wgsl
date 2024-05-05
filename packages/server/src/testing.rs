@@ -176,7 +176,7 @@ fn test_files_root() -> anyhow::Result<PathBuf> {
 macro_rules! token {
 	($Variant:ident $lexeme:literal $($span:tt)+) => {
 		::parser::token::Token::$Variant(
-			::gramatika::literal_substr!($lexeme),
+			::gramatika::arcstr::literal_substr!($lexeme),
 			$crate::testing::token!($($span)+),
 		)
 	};

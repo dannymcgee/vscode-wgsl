@@ -1,4 +1,4 @@
-use gramatika::{Lexer as _, Span, Token as _};
+use gramatika::{arcstr::literal_substr, Lexer as _, Span, Token as _};
 
 use crate::{tests, token, Token, TokenKind};
 

@@ -1,4 +1,4 @@
-use gramatika::ParseStreamer;
+use gramatika::{arcstr::literal_substr, ParseStreamer};
 
 use crate::{scopes, ParseStream, SyntaxTree, Token};
 
