@@ -30,6 +30,7 @@
 		"tslib": "^2.3.1"
 	},
 	"devDependencies": {
+		"@nx/devkit": "16.10.0",
 		"@nx/eslint-plugin": "16.10.0",
 		"@nx/jest": "16.10.0",
 		"@nx/linter": "16.10.0",
@@ -41,7 +42,7 @@
 		"@typescript-eslint/eslint-plugin": "5.60.1",
 		"@typescript-eslint/parser": "5.60.1",
 		"@vscode-devkit/grammar": "0.0.1",
-		"@vscode-devkit/nx": "0.0.7",
+		"@vscode-devkit/nx": "0.1.2",
 		"dotenv": "8.2.0",
 		"esbuild": "^0.12.29",
 		"eslint": "8.46.0",
