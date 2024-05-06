@@ -1,7 +1,7 @@
 use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
 use gramatika::Lexer as _;
-use parser::token::Lexer;
 use utils::hashmap;
+use wgsl_parser::token::Lexer;
 
 criterion_group!(benches, lexer);
 criterion_main!(benches);

@@ -1,6 +1,7 @@
 use criterion::{criterion_group, criterion_main, BatchSize, BenchmarkId, Criterion};
 use gramatika::{ParseStream, ParseStreamer};
-use parser::{
+use utils::hashmap;
+use wgsl_parser::{
 	common::{AttributeList, TypeDecl},
 	decl::*,
 	expr::*,
@@ -8,7 +9,6 @@ use parser::{
 	traversal::{FlowControl, Visitor, Walk},
 	SyntaxTree, Token,
 };
-use utils::hashmap;
 
 use FlowControl::*;
 

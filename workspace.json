@@ -91,11 +91,14 @@
 			"targets": {
 				"test": {
 					"executor": "@nxrs/cargo:test",
-					"options": {}
+					"options": {
+						"package": "wgsl-parser"
+					}
 				},
 				"lint": {
 					"executor": "@nxrs/cargo:clippy",
 					"options": {
+						"package": "wgsl-parser",
 						"fix": false,
 						"failOnWarnings": true,
 						"noDeps": true
