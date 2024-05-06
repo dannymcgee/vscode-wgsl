@@ -1,3 +1,6 @@
+//! A module for syntax nodes that can appear in many different parts of a
+//! program, like attributes and type annotations.
+
 use std::sync::Arc;
 
 use gramatika::{Parse, ParseStreamer, Span, Spanned, SpannedError, Token as _};

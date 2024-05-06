@@ -1,3 +1,7 @@
+//! Helpers for working with [`naga-oil`] modules.
+//!
+//! [`naga-oil`]: https://github.com/bevyengine/naga_oil
+
 use std::sync::Arc;
 
 use gramatika::{Parse, ParseStreamer, Span, Spanned, SpannedError, Token as _};

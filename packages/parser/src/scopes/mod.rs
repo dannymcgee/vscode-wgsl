@@ -1,5 +1,6 @@
-//! This module is responsible for building a tree of scopes from an AST, according to the
-//! following rules:
+//! This module is responsible for building a tree of scopes from a [`SyntaxTree`].
+//!
+//! Scopes are built according to the following rules:
 //!
 //!  * Most declarations spawn a new child scope which is valid through the end of the
 //!    scope which contains it. The starting point for declaration scopes depends on the

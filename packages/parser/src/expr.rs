@@ -1,3 +1,5 @@
+//! A module for the syntax nodes representing WGSL expressions.
+
 use std::{fmt, sync::Arc};
 
 use gramatika::{debug, Parse, ParseStreamer, Result, Span, Spanned, SpannedError, Token as _};

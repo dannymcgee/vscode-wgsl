@@ -1,3 +1,9 @@
+//! Defines the lexical [`Token`]s of the WGSL grammar, and an auto-generated
+//! [`Lexer`].
+//!
+//! [`Token`]: enum@Token
+//! [`Lexer`]: struct@Lexer
+
 use core::fmt;
 use std::hash::Hash;
 

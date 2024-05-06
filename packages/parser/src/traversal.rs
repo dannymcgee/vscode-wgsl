@@ -1,3 +1,5 @@
+//! Defines the [`Visitor`] and [`Walk`] traits for traversing a WGSL syntax tree.
+
 use gramatika::{SpannedError, Token as _};
 
 use crate::{

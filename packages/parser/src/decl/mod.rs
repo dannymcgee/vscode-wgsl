@@ -1,3 +1,5 @@
+//! A module for the syntax nodes representing top-level WGSL declarations.
+
 use gramatika::{
 	arcstr::literal_substr, Parse, ParseStreamer, Span, Spanned, SpannedError, Token as _,
 };

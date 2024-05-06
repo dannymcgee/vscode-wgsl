@@ -1,3 +1,5 @@
+//! Miscellaneous helpers for working with WGSL syntax trees.
+
 use crate::{decl::Decl, expr::Expr, stmt::Stmt};
 
 mod parents;
