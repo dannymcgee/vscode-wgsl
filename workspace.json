@@ -1,185 +1,168 @@
 {
-  "version": 2,
-  "projects": {
-    "client": {
-      "root": "packages/client",
-      "sourceRoot": "packages/client/src",
-      "projectType": "application",
-      "targets": {
-        "build": {
-          "executor": "@vscode-devkit/nx:build",
-          "options": {
-            "additionalTargets": [],
-            "assets": [
-              "icon.png",
-              "package.json",
-              "README.md",
-              "wgsl.config.json"
-            ],
-            "entryPoint": "src/index.ts",
-            "outputPath": "dist/vscode-wgsl",
-            "outputFile": "main.js",
-            "package": false,
-            "install": false
-          },
-          "configurations": {
-            "local": {
-              "additionalTargets": [
-                "grammar:build",
-                "grammar-ast:build",
-                "server:build:local"
-              ]
-            },
-            "release": {
-              "additionalTargets": [
-                "grammar:build",
-                "grammar-ast:build"
-              ]
-            }
-          },
-          "defaultConfiguration": "local"
-        },
-        "lint": {
-          "executor": "@nrwl/linter:eslint",
-          "options": {
-            "lintFilePatterns": [
-              "packages/client/**/*.ts"
-            ],
-            "maxWarnings": 0
-          }
-        }
-      },
-      "tags": [],
-      "implicitDependencies": [
-        "grammar",
-        "grammar-ast",
-        "server"
-      ]
-    },
-    "grammar": {
-      "root": "packages/grammar",
-      "sourceRoot": "packages/grammar/src",
-      "projectType": "library",
-      "targets": {
-        "build": {
-          "executor": "@vscode-devkit/nx:grammar",
-          "options": {
-            "name": "wgsl",
-            "entryPoint": "packages/grammar/src/index.ts",
-            "outputPath": "dist/vscode-wgsl"
-          }
-        },
-        "lint": {
-          "executor": "@nrwl/linter:eslint",
-          "options": {
-            "lintFilePatterns": [
-              "packages/grammar/**/*.ts"
-            ]
-          }
-        }
-      },
-      "tags": []
-    },
-    "grammar-ast": {
-      "root": "packages/grammar-ast",
-      "sourceRoot": "packages/grammar-ast/src",
-      "projectType": "library",
-      "targets": {
-        "build": {
-          "executor": "@vscode-devkit/nx:grammar",
-          "options": {
-            "name": "wgsl-ast",
-            "entryPoint": "packages/grammar-ast/src/index.ts",
-            "outputPath": "dist/vscode-wgsl"
-          }
-        },
-        "lint": {
-          "executor": "@nrwl/linter:eslint",
-          "options": {
-            "lintFilePatterns": [
-              "packages/grammar-ast/**/*.ts"
-            ]
-          }
-        }
-      },
-      "tags": []
-    },
-    "parser": {
-      "root": "packages/parser",
-      "projectType": "library",
-      "sourceRoot": "packages/parser/src",
-      "targets": {
-        "test": {
-          "executor": "@nxrs/cargo:test",
-          "options": {
-            "package": "wgsl-parser"
-          }
-        },
-        "lint": {
-          "executor": "@nxrs/cargo:clippy",
-          "options": {
-            "package": "wgsl-parser",
-            "fix": false,
-            "failOnWarnings": true,
-            "noDeps": true
-          }
-        }
-      },
-      "tags": []
-    },
-    "server": {
-      "root": "packages/server",
-      "projectType": "application",
-      "sourceRoot": "packages/server/src",
-      "targets": {
-        "build": {
-          "executor": "@nxrs/cargo:build",
-          "options": {},
-          "configurations": {
-            "local": {
-              "profile": "dev-custom",
-              "outDir": "dist/vscode-wgsl"
-            },
-            "release": {
-              "profile": "release"
-            }
-          },
-          "defaultConfiguration": "local"
-        },
-        "test": {
-          "executor": "@nxrs/cargo:test",
-          "options": {}
-        },
-        "lint": {
-          "executor": "@nxrs/cargo:clippy",
-          "options": {
-            "fix": false,
-            "failOnWarnings": true,
-            "noDeps": true
-          }
-        }
-      },
-      "tags": []
-    },
-    "utils": {
-      "root": "packages/utils",
-      "projectType": "library",
-      "sourceRoot": "packages/utils/src",
-      "targets": {
-        "test": {
-          "executor": "@nxrs/cargo:test",
-          "options": {}
-        },
-        "lint": {
-          "executor": "@nxrs/cargo:clippy",
-          "options": {
-            "fix": false,
-            "failOnWarnings": true,
-            "noDeps": true
-          }
-        }
-      },
-      "tags": []
-    }
-  }
+	"version": 2,
+	"projects": {
+		"client": {
+			"root": "packages/client",
+			"sourceRoot": "packages/client/src",
+			"projectType": "application",
+			"targets": {
+				"build": {
+					"executor": "@vscode-devkit/nx:build",
+					"options": {
+						"additionalTargets": [],
+						"assets": ["icon.png", "package.json", "README.md", "wgsl.config.json"],
+						"entryPoint": "src/index.ts",
+						"outputPath": "dist/vscode-wgsl",
+						"outputFile": "main.js",
+						"package": false,
+						"install": false
+					},
+					"configurations": {
+						"local": {
+							"additionalTargets": [
+								"grammar:build",
+								"grammar-ast:build",
+								"server:build:local"
+							]
+						},
+						"release": {
+							"additionalTargets": ["grammar:build", "grammar-ast:build"]
+						}
+					},
+					"defaultConfiguration": "local"
+				},
+				"lint": {
+					"executor": "@nrwl/linter:eslint",
+					"options": {
+						"lintFilePatterns": ["packages/client/**/*.ts"],
+						"maxWarnings": 0
+					}
+				}
+			},
+			"tags": [],
+			"implicitDependencies": ["grammar", "grammar-ast", "server"]
+		},
+		"grammar": {
+			"root": "packages/grammar",
+			"sourceRoot": "packages/grammar/src",
+			"projectType": "library",
+			"targets": {
+				"build": {
+					"executor": "@vscode-devkit/nx:grammar",
+					"options": {
+						"name": "wgsl",
+						"entryPoint": "packages/grammar/src/index.ts",
+						"outputPath": "dist/vscode-wgsl"
+					}
+				},
+				"lint": {
+					"executor": "@nrwl/linter:eslint",
+					"options": {
+						"lintFilePatterns": ["packages/grammar/**/*.ts"]
+					}
+				}
+			},
+			"tags": []
+		},
+		"grammar-ast": {
+			"root": "packages/grammar-ast",
+			"sourceRoot": "packages/grammar-ast/src",
+			"projectType": "library",
+			"targets": {
+				"build": {
+					"executor": "@vscode-devkit/nx:grammar",
+					"options": {
+						"name": "wgsl-ast",
+						"entryPoint": "packages/grammar-ast/src/index.ts",
+						"outputPath": "dist/vscode-wgsl"
+					}
+				},
+				"lint": {
+					"executor": "@nrwl/linter:eslint",
+					"options": {
+						"lintFilePatterns": ["packages/grammar-ast/**/*.ts"]
+					}
+				}
+			},
+			"tags": []
+		},
+		"parser": {
+			"root": "packages/parser",
+			"projectType": "library",
+			"sourceRoot": "packages/parser/src",
+			"targets": {
+				"test": {
+					"executor": "@nxrs/cargo:test",
+					"options": {
+						"package": "wgsl-parser"
+					}
+				},
+				"lint": {
+					"executor": "@nxrs/cargo:clippy",
+					"options": {
+						"package": "wgsl-parser",
+						"fix": false,
+						"failOnWarnings": true,
+						"noDeps": true
+					}
+				}
+			},
+			"tags": []
+		},
+		"server": {
+			"root": "packages/server",
+			"projectType": "application",
+			"sourceRoot": "packages/server/src",
+			"targets": {
+				"build": {
+					"executor": "@nxrs/cargo:build",
+					"options": {},
+					"configurations": {
+						"local": {
+							"profile": "dev-custom",
+							"outDir": "dist/vscode-wgsl"
+						},
+						"release": {
+							"profile": "release"
+						}
+					},
+					"defaultConfiguration": "local"
+				},
+				"test": {
+					"executor": "@nxrs/cargo:test",
+					"options": {}
+				},
+				"lint": {
+					"executor": "@nxrs/cargo:clippy",
+					"options": {
+						"fix": false,
+						"failOnWarnings": true,
+						"noDeps": true
+					}
+				}
+			},
+			"tags": []
+		},
+		"utils": {
+			"root": "packages/utils",
+			"projectType": "library",
+			"sourceRoot": "packages/utils/src",
+			"targets": {
+				"test": {
+					"executor": "@nxrs/cargo:test",
+					"options": {}
+				},
+				"lint": {
+					"executor": "@nxrs/cargo:clippy",
+					"options": {
+						"fix": false,
+						"failOnWarnings": true,
+						"noDeps": true
+					}
+				}
+			},
+			"tags": []
+		}
+	},
+	"$schema": "./node_modules/nx/schemas/workspace-schema.json"
 }
