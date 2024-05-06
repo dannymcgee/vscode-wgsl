@@ -16,7 +16,7 @@ mod chunk {
 
 	#[derive(Token, gramatika::Lexer, DebugLispToken)]
 	pub enum Chunk {
-		#[pattern = r" *#if(def)? .+"]
+		#[pattern = r" *#if(n?def)? .+"]
 		BranchStart(Substr, Span),
 
 		#[pattern = r" *#else .+"]
@@ -51,13 +51,13 @@ mod dir {
 
 	#[derive(Token, gramatika::Lexer, DebugLispToken)]
 	pub enum Directive {
-		#[pattern = "#ifdef"]
+		#[pattern = "#ifn?def"]
 		IfDef(Substr, Span),
 
 		#[pattern = "#if"]
 		If(Substr, Span),
 
-		#[pattern = "#else ifdef"]
+		#[pattern = "#else ifn?def"]
 		ElseIfDef(Substr, Span),
 
 		#[pattern = "#else if"]
@@ -187,7 +187,7 @@ impl Parse for Branch {
 				return Err(unexpected_eof(input.source()));
 			}
 		};
-		eprintln!("PROCESSING BRANCH:\n   `{line}` ({line_span:?})");
+		// eprintln!("PROCESSING BRANCH:\n   `{line}` ({line_span:?})");
 
 		let mut dir_parser = ParseStream::<Directive, dir::Lexer>::from(line.as_str());
 		let directive = dir_parser
