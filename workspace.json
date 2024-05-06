@@ -9,11 +9,7 @@
 				"build": {
 					"executor": "@vscode-devkit/nx:build",
 					"options": {
-						"additionalTargets": [
-							"grammar:build",
-							"grammar-ast:build",
-							"server:build"
-						],
+						"additionalTargets": [],
 						"assets": [
 							"icon.png",
 							"package.json",
@@ -25,7 +21,23 @@
 						"outputFile": "main.js",
 						"package": false,
 						"install": false
-					}
+					},
+					"configurations": {
+						"local": {
+							"additionalTargets": [
+								"grammar:build",
+								"grammar-ast:build",
+								"server:build:local"
+							]
+						},
+						"release": {
+							"additionalTargets": [
+								"grammar:build",
+								"grammar-ast:build"
+							]
+						}
+					},
+					"defaultConfiguration": "local"
 				},
 				"lint": {
 					"executor": "@nrwl/linter:eslint",
@@ -113,16 +125,17 @@
 			"targets": {
 				"build": {
 					"executor": "@nxrs/cargo:build",
-					"options": {
-						"outDir": "dist/vscode-wgsl",
-						"profile": "dev-custom"
-					},
+					"options": {},
 					"configurations": {
-						"production": {
-							"outDir": "dist/vscode-wgsl",
+						"local": {
+							"profile": "dev-custom",
+							"outDir": "dist/vscode-wgsl"
+						},
+						"release": {
 							"profile": "release"
 						}
-					}
+					},
+					"defaultConfiguration": "local"
 				},
 				"test": {
 					"executor": "@nxrs/cargo:test",
