@@ -35,11 +35,11 @@ pub struct IpcPlugin {
 impl IpcPlugin {
 	pub fn initialize(connection: Connection, io_threads: IoThreads) -> anyhow::Result<Self> {
 		let server_caps = capabilities::define();
-		eprintln!("{server_caps:#?}");
+		// eprintln!("{server_caps:#?}");
 
 		let init_params = connection.initialize(serde_json::to_value(server_caps)?)?;
 		let init_params = serde_json::from_value::<InitializeParams>(init_params)?;
-		eprintln!("{init_params:#?}");
+		// eprintln!("{init_params:#?}");
 
 		Ok(Self {
 			connection: Mutex::new(Some(connection)),

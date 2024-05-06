@@ -25,6 +25,7 @@ use ropey::Rope;
 use crate::{
 	ipc::{notify, Ipc},
 	lsp_extensions::{UnreadDependency, UnreadDependencyParams},
+	pre,
 	references::TokenReferences,
 	utils::{self, Canonicalize},
 	workspace::Workspace,
@@ -102,6 +103,10 @@ pub struct WgslDocumentBundle {
 
 impl WgslDocumentBundle {
 	pub fn new<S: Into<ArcStr>>(source: S, uri: Url) -> anyhow::Result<Self> {
+		let (source, pre_parse_tree) = pre::parse(source)?;
+		eprintln!("Pre-parsed {uri}:");
+		eprintln!("{pre_parse_tree:#?}");
+
 		let (ast, source, tokens) = parse(source)?;
 		let rope = Rope::from_str(&source);
 		let scopes = parser::scopes::build(&ast);

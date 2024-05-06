@@ -22,6 +22,7 @@ mod documents;
 mod hover;
 mod ipc;
 mod lsp_extensions;
+mod pre;
 mod references;
 mod semantic_tokens;
 mod utils;
