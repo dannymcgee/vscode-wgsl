@@ -12,8 +12,8 @@ exclude = ["test-files"]
 [dependencies]
 bitflags = { workspace = true }
 gramatika = { workspace = true }
-itertools = "*"
-lazy_static = "*"
+itertools = "0.12"
+lazy_static = "1.4"
 lsp-types = "0.95"
 parking_lot = "0.12"
 
