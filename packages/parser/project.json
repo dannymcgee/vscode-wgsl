@@ -1,0 +1,24 @@
+{
+	"name": "parser",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"projectType": "library",
+	"sourceRoot": "packages/parser/src",
+	"targets": {
+		"test": {
+			"executor": "@nxrs/cargo:test",
+			"options": {
+				"package": "wgsl-parser"
+			}
+		},
+		"lint": {
+			"executor": "@nxrs/cargo:clippy",
+			"options": {
+				"package": "wgsl-parser",
+				"fix": false,
+				"failOnWarnings": true,
+				"noDeps": true
+			}
+		}
+	},
+	"tags": []
+}

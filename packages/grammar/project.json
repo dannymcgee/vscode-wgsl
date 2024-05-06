@@ -1,0 +1,23 @@
+{
+	"name": "grammar",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"sourceRoot": "packages/grammar/src",
+	"projectType": "library",
+	"targets": {
+		"build": {
+			"executor": "@vscode-devkit/nx:grammar",
+			"options": {
+				"name": "wgsl",
+				"entryPoint": "packages/grammar/src/index.ts",
+				"outputPath": "dist/vscode-wgsl"
+			}
+		},
+		"lint": {
+			"executor": "@nrwl/linter:eslint",
+			"options": {
+				"lintFilePatterns": ["packages/grammar/**/*.ts"]
+			}
+		}
+	},
+	"tags": []
+}

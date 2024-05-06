@@ -1,0 +1,42 @@
+{
+	"name": "client",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"sourceRoot": "packages/client/src",
+	"projectType": "application",
+	"targets": {
+		"build": {
+			"executor": "@vscode-devkit/nx:build",
+			"options": {
+				"additionalTargets": [],
+				"assets": ["icon.png", "package.json", "README.md", "wgsl.config.json"],
+				"entryPoint": "src/index.ts",
+				"outputPath": "dist/vscode-wgsl",
+				"outputFile": "main.js",
+				"package": false,
+				"install": false
+			},
+			"configurations": {
+				"local": {
+					"additionalTargets": [
+						"grammar:build",
+						"grammar-ast:build",
+						"server:build:local"
+					]
+				},
+				"release": {
+					"additionalTargets": ["grammar:build", "grammar-ast:build"]
+				}
+			},
+			"defaultConfiguration": "local"
+		},
+		"lint": {
+			"executor": "@nrwl/linter:eslint",
+			"options": {
+				"lintFilePatterns": ["packages/client/**/*.ts"],
+				"maxWarnings": 0
+			}
+		}
+	},
+	"tags": [],
+	"implicitDependencies": ["grammar", "grammar-ast", "server"]
+}
