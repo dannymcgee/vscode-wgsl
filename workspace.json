@@ -10,12 +10,7 @@
 					"executor": "@vscode-devkit/nx:build",
 					"options": {
 						"additionalTargets": [],
-						"assets": [
-							"icon.png",
-							"package.json",
-							"README.md",
-							"wgsl.config.json"
-						],
+						"assets": ["icon.png", "package.json", "README.md", "wgsl.config.json"],
 						"entryPoint": "src/index.ts",
 						"outputPath": "dist/vscode-wgsl",
 						"outputFile": "main.js",
@@ -31,10 +26,7 @@
 							]
 						},
 						"release": {
-							"additionalTargets": [
-								"grammar:build",
-								"grammar-ast:build"
-							]
+							"additionalTargets": ["grammar:build", "grammar-ast:build"]
 						}
 					},
 					"defaultConfiguration": "local"
@@ -42,13 +34,13 @@
 				"lint": {
 					"executor": "@nrwl/linter:eslint",
 					"options": {
-						"lintFilePatterns": [
-							"packages/client/**/*.ts"
-						],
+						"lintFilePatterns": ["packages/client/**/*.ts"],
 						"maxWarnings": 0
 					}
 				}
-			}
+			},
+			"tags": [],
+			"implicitDependencies": ["grammar", "grammar-ast", "server"]
 		},
 		"grammar": {
 			"root": "packages/grammar",
@@ -66,12 +58,11 @@
 				"lint": {
 					"executor": "@nrwl/linter:eslint",
 					"options": {
-						"lintFilePatterns": [
-							"packages/grammar/**/*.ts"
-						]
+						"lintFilePatterns": ["packages/grammar/**/*.ts"]
 					}
 				}
-			}
+			},
+			"tags": []
 		},
 		"grammar-ast": {
 			"root": "packages/grammar-ast",
@@ -89,12 +80,11 @@
 				"lint": {
 					"executor": "@nrwl/linter:eslint",
 					"options": {
-						"lintFilePatterns": [
-							"packages/grammar-ast/**/*.ts"
-						]
+						"lintFilePatterns": ["packages/grammar-ast/**/*.ts"]
 					}
 				}
-			}
+			},
+			"tags": []
 		},
 		"parser": {
 			"root": "packages/parser",
@@ -116,7 +106,8 @@
 						"noDeps": true
 					}
 				}
-			}
+			},
+			"tags": []
 		},
 		"server": {
 			"root": "packages/server",
@@ -149,7 +140,8 @@
 						"noDeps": true
 					}
 				}
-			}
+			},
+			"tags": []
 		},
 		"utils": {
 			"root": "packages/utils",
@@ -168,10 +160,8 @@
 						"noDeps": true
 					}
 				}
-			}
+			},
+			"tags": []
 		}
-	},
-	"cli": {
-		"defaultCollection": "@nrwl/workspace"
 	}
 }

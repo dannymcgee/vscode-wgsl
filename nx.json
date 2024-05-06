@@ -14,12 +14,7 @@
 		"default": {
 			"runner": "@nrwl/workspace/tasks-runners/default",
 			"options": {
-				"cacheableOperations": [
-					"build",
-					"lint",
-					"test",
-					"e2e"
-				]
+				"cacheableOperations": ["build", "lint", "test", "e2e"]
 			}
 		}
 	},
@@ -31,36 +26,12 @@
 			}
 		]
 	},
-	"projects": {
-		"client": {
-			"tags": [],
-			"implicitDependencies": [
-				"grammar",
-				"grammar-ast",
-				"server"
-			]
-		},
-		"grammar": {
-			"tags": []
-		},
-		"grammar-ast": {
-			"tags": []
-		},
-		"parser": {
-			"tags": []
-		},
-		"server": {
-			"tags": []
-		},
-		"utils": {
-			"tags": []
-		}
-	},
 	"workspaceLayout": {
 		"appsDir": "packages",
 		"libsDir": "packages"
 	},
-	"plugins": [
-		"@nxrs/cargo"
-	]
+	"plugins": ["@nxrs/cargo"],
+	"cli": {
+		"defaultCollection": "@nrwl/workspace"
+	}
 }

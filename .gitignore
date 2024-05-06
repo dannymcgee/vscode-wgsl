@@ -26,6 +26,7 @@
 
 # misc
 /.sass-cache
+/.nx
 /benches
 /connect.lock
 /coverage
