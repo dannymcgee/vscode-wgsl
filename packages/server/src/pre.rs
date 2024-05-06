@@ -69,6 +69,10 @@ mod dir {
 		#[pattern = "#endif"]
 		Endif(Substr, Span),
 
+		#[discard]
+		#[pattern = r"\s*//.*"]
+		Comment(Substr, Span),
+
 		#[pattern = r".+"]
 		Expr(Substr, Span),
 	}
@@ -149,7 +153,11 @@ impl Parse for Section {
 					span: Some(chunk.span()),
 				}))
 			}
-			None => Err(unexpected_eof(input.source())),
+			None => Ok(Section::Error(SpannedError {
+				message: "Unexpected end of input".into(),
+				source: input.source(),
+				span: input.prev().map(|token| token.span()),
+			})),
 		}
 	}
 }
@@ -174,7 +182,9 @@ impl Parse for Branch {
 	type Stream = ParseStream<Chunk, chunk::Lexer>;
 
 	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
-		let (line, line_span) = match input.next() {
+		// TODO: We could use this span to adjust the spans of the directive and
+		//       condition, but is it worth the effort?
+		let (line, _line_span) = match input.next() {
 			Some(Chunk::BranchStart(line, span) | Chunk::BranchFork(line, span)) => (line, span),
 			Some(other) => {
 				return Err(SpannedError {
@@ -184,7 +194,11 @@ impl Parse for Branch {
 				});
 			}
 			None => {
-				return Err(unexpected_eof(input.source()));
+				return Err(SpannedError {
+					message: "Unexpected end of input".into(),
+					source: input.source(),
+					span: input.prev().map(|token| token.span()),
+				});
 			}
 		};
 		// eprintln!("PROCESSING BRANCH:\n   `{line}` ({line_span:?})");
@@ -236,13 +250,13 @@ fn unexpected_eof(source: ArcStr) -> SpannedError {
 
 impl DebugLisp for Text {
 	fn fmt(&self, f: &mut std::fmt::Formatter, indent: usize) -> std::fmt::Result {
-		writeln!(f, "(Text ```")?;
+		writeln!(f, r#"(Text """"#)?;
 
 		for (idx, line) in self.text.lines().enumerate() {
 			writeln!(f, "{:>3} | {line}", self.span.start.line + idx + 1)?;
 		}
 
-		write!(f, "{}```)", gramatika::debug::INDENT.repeat(indent))?;
+		write!(f, r#"{}""")"#, gramatika::debug::INDENT.repeat(indent))?;
 
 		Ok(())
 	}

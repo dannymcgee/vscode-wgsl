@@ -104,8 +104,7 @@ pub struct WgslDocumentBundle {
 impl WgslDocumentBundle {
 	pub fn new<S: Into<ArcStr>>(source: S, uri: Url) -> anyhow::Result<Self> {
 		let (source, pre_parse_tree) = pre::parse(source)?;
-		eprintln!("Pre-parsed {uri}:");
-		eprintln!("{pre_parse_tree:#?}");
+		eprintln!("Pre-parsed {uri}: {pre_parse_tree:#?}");
 
 		let (ast, source, tokens) = parse(source)?;
 		let rope = Rope::from_str(&source);
