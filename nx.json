@@ -30,6 +30,10 @@
 	"namedInputs": {
 		"default": ["{projectRoot}/**/*", "sharedGlobals"],
 		"sharedGlobals": [],
-		"production": ["default", "!{projectRoot}/.eslintrc.json"]
+		"production": [
+			"default",
+			"!{projectRoot}/.eslintrc.json",
+			"!{projectRoot}/src/test-setup.[jt]s"
+		]
 	}
 }
