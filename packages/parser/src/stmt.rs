@@ -1,3 +1,5 @@
+//! A module for the syntax nodes representing WGSL statements.
+
 #![allow(unused_variables)]
 
 use std::sync::Arc;

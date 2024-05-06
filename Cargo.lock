@@ -838,21 +838,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "parser"
-version = "0.1.0"
-dependencies = [
- "bitflags 2.5.0",
- "criterion",
- "gramatika",
- "itertools 0.12.1",
- "lazy_static",
- "lsp-types",
- "parking_lot",
- "similar",
- "utils",
-]
-
-[[package]]
 name = "percent-encoding"
 version = "2.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1099,10 +1084,10 @@ dependencies = [
  "lsp-server",
  "lsp-types",
  "naga",
- "parser",
  "ropey",
  "serde",
  "serde_json",
+ "wgsl-parser",
 ]
 
 [[package]]
@@ -1446,6 +1431,21 @@ checksum = "aa30049b1c872b72c89866d458eae9f20380ab280ffd1b1e18df2d3e2d98cfe0"
 dependencies = [
  "js-sys",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "wgsl-parser"
+version = "0.1.0"
+dependencies = [
+ "bitflags 2.5.0",
+ "criterion",
+ "gramatika",
+ "itertools 0.10.5",
+ "lazy_static",
+ "lsp-types",
+ "parking_lot",
+ "similar",
+ "utils",
 ]
 
 [[package]]
