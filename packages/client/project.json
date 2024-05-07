@@ -3,6 +3,8 @@
 	"$schema": "../../node_modules/nx/schemas/project-schema.json",
 	"sourceRoot": "packages/client/src",
 	"projectType": "application",
+	"tags": [],
+	"implicitDependencies": ["grammar", "grammar-ast", "server"],
 	"targets": {
 		"build": {
 			"executor": "@vscode-devkit/nx:build",
@@ -32,11 +34,8 @@
 		"lint": {
 			"executor": "@nx/eslint:lint",
 			"options": {
-				"lintFilePatterns": ["packages/client/**/*.ts"],
 				"maxWarnings": 0
 			}
 		}
-	},
-	"tags": [],
-	"implicitDependencies": ["grammar", "grammar-ast", "server"]
+	}
 }
