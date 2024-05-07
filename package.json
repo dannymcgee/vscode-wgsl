@@ -33,7 +33,6 @@
 		"@nx/devkit": "v17.0.6",
 		"@nx/eslint-plugin": "v17.0.6",
 		"@nx/jest": "v17.0.6",
-		"@nx/linter": "v17.0.6",
 		"@nx/workspace": "v17.0.6",
 		"@nxrs/cargo": "^0.4.0",
 		"@types/jest": "29.4.4",
@@ -56,6 +55,7 @@
 		"ts-node": "10.9.1",
 		"typescript": "5.1.6",
 		"vsce": "^1.103.1",
-		"vscode-languageclient": "^9.0.1"
+		"vscode-languageclient": "^9.0.1",
+		"@nx/eslint": "v17.0.6"
 	}
 }

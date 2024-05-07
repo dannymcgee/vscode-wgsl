@@ -30,7 +30,7 @@
 			"defaultConfiguration": "local"
 		},
 		"lint": {
-			"executor": "@nx/linter:eslint",
+			"executor": "@nx/eslint:lint",
 			"options": {
 				"lintFilePatterns": ["packages/client/**/*.ts"],
 				"maxWarnings": 0
