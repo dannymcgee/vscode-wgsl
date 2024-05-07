@@ -27,7 +27,8 @@
 		"test": {
 			"cache": true
 		},
-		"e2e": {
+		"@nx/eslint:lint": {
+			"inputs": ["default", "{workspaceRoot}/.eslintrc.json"],
 			"cache": true
 		}
 	},
