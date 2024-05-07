@@ -1,5 +1,4 @@
 {
-	"npmScope": "wgsl",
 	"affected": {
 		"defaultBase": "main"
 	},
