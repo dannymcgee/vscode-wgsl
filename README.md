@@ -26,7 +26,7 @@ User-facing documentation for the VS Code extension can be found under
 
 ### Quick Start
 
-* Install [Node.js LTS](https://nodejs.org/en/download) &ge; v14.14.0
+* Install [Node.js LTS](https://nodejs.org/en/download) &ge; v20.12.2
 * Install [Rust](https://www.rust-lang.org/learn/get-started) Stable and Nightly
   channels
 * Install JavaScript dependencies
@@ -47,10 +47,11 @@ User-facing documentation for the VS Code extension can be found under
 
 The repo is managed by [Nx](https://nx.dev), a flexible, polyglot monorepo
 manager and build-system framework written in TypeScript. Workspace
-configuration is defined in `workspace.json` and `nx.json` at the root of the
-repository.
+configuration is defined in `nx.json` at the root of the repository, while
+individual project configurations are defined in `project.json` files inside the
+corresponding project directories.
 
-Workspace commands can be written in the form
+Commands can be written in the form
 ```sh
 npx nx <target> <project> [options]
 ```
@@ -58,8 +59,8 @@ or
 ```sh
 npx nx run <project>:<target> [options]
 ```
-Where `<project>` is a key of the `projects` object in `workspace.json`, and
-`<target>` is a key of the `targets` object for that project.
+Where `<project>` is the `name` specified in the `project.json` for a given
+project, and `<target>` is a key of the `targets` object in that same file.
 
 All of the heavy lifting is done with purpose-built Nx plugins maintained by
 this project's primary contributor:
