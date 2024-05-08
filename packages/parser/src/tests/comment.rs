@@ -169,6 +169,29 @@ const PI: f32 = 3.14159;
 }
 
 #[test]
+fn empty_block_comment() {
+	let input = "/**/";
+
+	assert_matches::<SyntaxTree>(
+		input,
+		r#"
+(SyntaxTree
+	inner: [
+	],
+)
+		"#,
+		r#"
+(Comment::Block (BlockComment
+	start: `/*` (CommentStart (1:1..1:3)),
+	children: [
+	],
+	end: `*/` (CommentEnd (1:3..1:5)),
+))
+		"#,
+	);
+}
+
+#[test]
 fn nested_block_comment() {
 	let input = r#"
 /*
