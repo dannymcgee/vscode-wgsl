@@ -1,0 +1,21 @@
+{
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"name": "utils",
+	"projectType": "library",
+	"sourceRoot": "packages/utils/src",
+	"tags": [],
+	"targets": {
+		"test": {
+			"executor": "@nxrs/cargo:test",
+			"options": {}
+		},
+		"lint": {
+			"executor": "@nxrs/cargo:clippy",
+			"options": {
+				"fix": false,
+				"failOnWarnings": true,
+				"noDeps": true
+			}
+		}
+	}
+}

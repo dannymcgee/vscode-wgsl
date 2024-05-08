@@ -1,0 +1,35 @@
+{
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"name": "server",
+	"projectType": "application",
+	"sourceRoot": "packages/server/src",
+	"tags": [],
+	"targets": {
+		"build": {
+			"executor": "@nxrs/cargo:build",
+			"options": {},
+			"configurations": {
+				"local": {
+					"profile": "dev-custom",
+					"outDir": "dist/vscode-wgsl"
+				},
+				"release": {
+					"profile": "release"
+				}
+			},
+			"defaultConfiguration": "local"
+		},
+		"test": {
+			"executor": "@nxrs/cargo:test",
+			"options": {}
+		},
+		"lint": {
+			"executor": "@nxrs/cargo:clippy",
+			"options": {
+				"fix": false,
+				"failOnWarnings": true,
+				"noDeps": true
+			}
+		}
+	}
+}

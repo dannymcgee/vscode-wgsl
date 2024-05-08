@@ -1,0 +1,20 @@
+{
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"name": "grammar-ast",
+	"projectType": "library",
+	"sourceRoot": "packages/grammar-ast/src",
+	"tags": [],
+	"targets": {
+		"build": {
+			"executor": "@vscode-devkit/nx:grammar",
+			"options": {
+				"name": "wgsl-ast",
+				"entryPoint": "packages/grammar-ast/src/index.ts",
+				"outputPath": "dist/vscode-wgsl"
+			}
+		},
+		"lint": {
+			"executor": "@nx/eslint:lint"
+		}
+	}
+}
