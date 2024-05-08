@@ -12,7 +12,7 @@ import ext from "./extensions";
 
 namespace client {
 	export function create() {
-		let exePath = path.join(__dirname, "./server.exe");
+		let exePath = path.join(__dirname, "./server");
 		let exe = { command: exePath };
 
 		// prettier-ignore
