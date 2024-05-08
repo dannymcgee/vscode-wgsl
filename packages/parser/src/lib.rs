@@ -246,8 +246,8 @@ impl Parse for SyntaxTree {
 		let mut inner = vec![];
 		let mut recovering = false;
 
-		while !input.is_empty() {
-			match input.peek().unwrap() {
+		while let Some(token) = input.peek() {
+			match token {
 				Token::Punct(lexeme, _) if lexeme == ";" => input.discard(),
 				_ => match input.parse::<Decl>() {
 					Ok(decl) => {

@@ -43,6 +43,85 @@ const PI: f32 = 3.14159;
 }
 
 #[test]
+fn sequential_line_comments() {
+	let input = r#"
+// Here is
+// a sequence
+// of line comments
+// back to back
+const PI: f32 = 3.14159; // And here's another
+// for good measure
+//
+	"#;
+
+	assert_matches::<SyntaxTree>(
+		input,
+		r#"
+(SyntaxTree
+	inner: [
+		(Decl::Const (VarDecl
+			storage: `const` (Keyword (6:1..6:6)),
+			name: `PI` (Ident (6:7..6:9)),
+			ty: (TypeDecl
+				annotator: `:` (Punct (6:9..6:10)),
+				name: (IdentExpr::Leaf `f32` (Type (6:11..6:14))),
+			),
+			assignment: (Expr::Primary (PrimaryExpr
+				expr: (Expr::Literal `3.14159` (FloatLiteral (6:17..6:24))),
+			)),
+			semicolon: `;` (Punct (6:24..6:25)),
+		)),
+	],
+)
+		"#,
+		r#"
+(Comment::Line (LineComment
+	start: `//` (CommentStart (2:1..2:3)),
+	text: (Text
+		`Here is` (2:4..2:11)
+	),
+))
+(Comment::Line (LineComment
+	start: `//` (CommentStart (3:1..3:3)),
+	text: (Text
+		`a sequence` (3:4..3:14)
+	),
+))
+(Comment::Line (LineComment
+	start: `//` (CommentStart (4:1..4:3)),
+	text: (Text
+		`of line comments` (4:4..4:20)
+	),
+))
+(Comment::Line (LineComment
+	start: `//` (CommentStart (5:1..5:3)),
+	text: (Text
+		`back to back` (5:4..5:16)
+	),
+))
+(Comment::Line (LineComment
+	start: `//` (CommentStart (6:26..6:28)),
+	text: (Text
+		`And here's another` (6:29..6:47)
+	),
+))
+(Comment::Line (LineComment
+	start: `//` (CommentStart (7:1..7:3)),
+	text: (Text
+		`for good measure` (7:4..7:20)
+	),
+))
+(Comment::Line (LineComment
+	start: `//` (CommentStart (8:1..8:3)),
+	text: (Text
+		`` (8:3..8:3)
+	),
+))
+		"#,
+	);
+}
+
+#[test]
 fn block_comment() {
 	let input = r#"
 /*
