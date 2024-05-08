@@ -39,6 +39,7 @@
 		]
 	},
 	"parallel": 1,
+	"useDaemonProcess": false,
 	"useInferencePlugins": false,
 	"defaultBase": "main"
 }
