@@ -1,4 +1,4 @@
-use gramatika::{ArcStr, ParseStreamer, Token as _, TokenCtor};
+use gramatika::{ArcStr, ParseStreamer, SpannedError, Token as _, TokenCtor};
 
 use crate::{
 	comment::Comment,
@@ -10,6 +10,14 @@ pub struct ParseStream {
 	inner: gramatika::ParseStream<Token, Lexer>,
 	comments: Vec<Comment>,
 	parsing_comment: bool,
+	pub(crate) errors: Vec<SpannedError>,
+}
+
+pub struct ParseResult {
+	pub source: ArcStr,
+	pub tokens: Vec<Token>,
+	pub comments: Vec<Comment>,
+	pub errors: Vec<SpannedError>,
 }
 
 impl ParseStream {
@@ -17,9 +25,14 @@ impl ParseStream {
 		self.inner.source()
 	}
 
-	pub fn into_inner(self) -> (ArcStr, Vec<Token>, Vec<Comment>) {
+	pub fn into_inner(self) -> ParseResult {
 		let (source, tokens) = self.inner.into_inner();
-		(source, tokens, self.comments)
+		ParseResult {
+			source,
+			tokens,
+			comments: self.comments,
+			errors: self.errors,
+		}
 	}
 
 	pub fn split_next(
@@ -46,8 +59,7 @@ impl ParseStream {
 						true
 					}
 					Err(error) => {
-						// FIXME: How do we handle this error?
-						eprintln!("Something has gone terribly wrong: {error}");
+						self.errors.push(error);
 						self.parsing_comment = false;
 						false
 					}
@@ -66,6 +78,7 @@ where S: Into<ArcStr>
 			inner: gramatika::ParseStream::from(value),
 			comments: vec![],
 			parsing_comment: false,
+			errors: vec![],
 		}
 	}
 }

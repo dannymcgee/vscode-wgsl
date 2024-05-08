@@ -2,7 +2,7 @@ use std::fmt::{self, Write};
 
 use gramatika::{Parse, ParseStreamer};
 
-use crate::{ParseStream, SyntaxTree};
+use crate::{ParseResult, ParseStream, SyntaxTree};
 
 #[test]
 fn line_comment() {
@@ -261,7 +261,7 @@ where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
 	let expected = expected_tree.trim().replace('\t', "  ");
 	assert_eq!(result, expected, "\n{}", super::diff(&result, &expected));
 
-	let (_, _, comments) = parser.into_inner();
+	let ParseResult { comments, .. } = parser.into_inner();
 	let result = comments
 		.into_iter()
 		.fold(String::new(), |mut accum, comment| {

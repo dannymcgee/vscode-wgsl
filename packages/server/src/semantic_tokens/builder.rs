@@ -45,7 +45,6 @@ impl Visitor for SemanticTokensBuilder {
 			Decl::ImportPath(_) => None, // TODO
 			Decl::Import(_) => None,
 			Decl::Module(_) => Some((TokenType::Namespace, TokenMod::DECL)),
-			Decl::Error(_) => None,
 		} {
 			self.result.insert(decl.name().clone(), (ttype, tmod));
 		}
@@ -186,7 +185,6 @@ impl Visitor for SemanticTokensBuilder {
 							Decl::ImportPath(_) => None,
 							Decl::Import(_) => None, // TODO
 							Decl::Module(_) => Some((TokenType::Namespace, TokenMod::NONE)),
-							Decl::Error(_) => None,
 							// Field declarations are not directly represented in the scope tree
 							Decl::Field(_) => unreachable!(),
 						}

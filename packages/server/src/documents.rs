@@ -12,13 +12,14 @@ use bevy_ecs::{
 	system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
 };
 use bevy_utils::{HashMap, HashSet};
-use gramatika::{ArcStr, ParseStreamer, Substr, Token as _};
+use gramatika::{ArcStr, ParseStreamer, SpannedError, Substr, Token as _};
 use lsp_server::{Message, Notification};
 use lsp_types::{notification::Notification as _, Url};
 use parser::{
+	comment::Comment,
 	decl::{Decl, ImportPathDecl},
 	scopes::Scope,
-	ParseStream, SyntaxTree, Token,
+	ParseResult, ParseStream, SyntaxTree, Token,
 };
 use ropey::Rope;
 
@@ -78,6 +79,12 @@ pub struct WgslTokens(pub Vec<Token>);
 #[derive(Component, Debug, Deref, DerefMut)]
 pub struct WgslAst(pub SyntaxTree);
 
+#[derive(Component, Debug, Deref, DerefMut)]
+pub struct WgslComments(pub Vec<Comment>);
+
+#[derive(Component, Debug, Deref, DerefMut)]
+pub struct ParseErrors(pub Vec<SpannedError>);
+
 #[derive(Component, Clone, Debug, Deref, DerefMut)]
 pub struct WgslRope(pub Rope);
 
@@ -94,6 +101,8 @@ pub struct WgslDocumentBundle {
 	pub uri: DocumentUri,
 	pub source: WgslSource,
 	pub tokens: WgslTokens,
+	pub comments: WgslComments,
+	pub errors: ParseErrors,
 	pub ast: WgslAst,
 	pub rope: WgslRope,
 	pub scopes: WgslScopes,
@@ -102,7 +111,16 @@ pub struct WgslDocumentBundle {
 
 impl WgslDocumentBundle {
 	pub fn new<S: Into<ArcStr>>(source: S, uri: Url) -> anyhow::Result<Self> {
-		let (ast, source, tokens) = parse(source)?;
+		let (
+			ast,
+			ParseResult {
+				source,
+				tokens,
+				comments,
+				errors,
+			},
+		) = parse(source)?;
+
 		let rope = Rope::from_str(&source);
 		let scopes = parser::scopes::build(&ast);
 
@@ -110,6 +128,8 @@ impl WgslDocumentBundle {
 			uri: uri.into(),
 			source: source.into(),
 			tokens: tokens.into(),
+			comments: comments.into(),
+			errors: errors.into(),
 			ast: ast.into(),
 			rope: rope.into(),
 			scopes: scopes.into(),
@@ -200,6 +220,8 @@ fn update_documents(
 		&mut WgslAst,
 		&mut WgslSource,
 		&mut WgslTokens,
+		&mut WgslComments,
+		&mut ParseErrors,
 		&mut WgslScopes,
 	)>,
 ) -> anyhow::Result<()> {
@@ -230,15 +252,32 @@ fn update_documents(
 			rope.insert(edit_start, &update.text);
 		}
 
-		let (mut doc_ast, mut doc_source, mut doc_tokens, mut doc_scopes) =
-			q_parse_results.get_mut(entity)?;
+		let (
+			mut doc_ast,
+			mut doc_source,
+			mut doc_tokens,
+			mut doc_comments,
+			mut doc_errors,
+			mut doc_scopes,
+		) = q_parse_results.get_mut(entity)?;
 
-		let (ast, source, tokens) = parse(rope.to_string())?;
+		let (
+			ast,
+			ParseResult {
+				source,
+				tokens,
+				comments,
+				errors,
+			},
+		) = parse(rope.to_string())?;
+
 		let scopes = parser::scopes::build(&ast);
 
 		*doc_ast = ast.into();
 		*doc_source = source.into();
 		*doc_tokens = tokens.into();
+		*doc_comments = comments.into();
+		*doc_errors = errors.into();
 		*doc_scopes = scopes.into();
 	}
 
@@ -310,12 +349,12 @@ fn register_module_path(map: &mut ModulePathsMap, import_path_decl: &ImportPathD
 	);
 }
 
-fn parse<S: Into<ArcStr>>(source: S) -> anyhow::Result<(SyntaxTree, ArcStr, Vec<Token>)> {
+fn parse<S: Into<ArcStr>>(source: S) -> anyhow::Result<(SyntaxTree, ParseResult)> {
 	let mut parser = ParseStream::from(source);
 	let ast = parser.parse::<SyntaxTree>()?;
-	let (source, tokens, _) = parser.into_inner();
+	let parse_result = parser.into_inner();
 
-	Ok((ast, source, tokens))
+	Ok((ast, parse_result))
 }
 
 fn collect_imported_symbols(ast: &WgslAst) -> Option<HashMap<Substr, Arc<[Substr]>>> {
@@ -361,6 +400,18 @@ impl From<ArcStr> for WgslSource {
 
 impl From<Vec<Token>> for WgslTokens {
 	fn from(value: Vec<Token>) -> Self {
+		Self(value)
+	}
+}
+
+impl From<Vec<Comment>> for WgslComments {
+	fn from(value: Vec<Comment>) -> Self {
+		Self(value)
+	}
+}
+
+impl From<Vec<SpannedError>> for ParseErrors {
+	fn from(value: Vec<SpannedError>) -> Self {
 		Self(value)
 	}
 }
