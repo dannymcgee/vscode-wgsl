@@ -13,7 +13,6 @@ pub struct ParseStream {
 }
 
 impl ParseStream {
-	#[inline(always)]
 	pub fn source(&self) -> ArcStr {
 		self.inner.source()
 	}
@@ -23,7 +22,6 @@ impl ParseStream {
 		(source, tokens, self.comments)
 	}
 
-	#[inline(always)]
 	pub fn split_next(
 		&mut self,
 		split_at: usize,
@@ -75,7 +73,6 @@ where S: Into<ArcStr>
 impl ParseStreamer for ParseStream {
 	type Token = Token;
 
-	#[inline(always)]
 	fn is_empty(&mut self) -> bool {
 		self.inner.is_empty()
 	}
@@ -151,6 +148,7 @@ impl ParseStreamer for ParseStream {
 	) -> gramatika::Result<Token> {
 		self.inner.upgrade(token, convert)
 	}
+
 	fn discard(&mut self) {
 		self.inner.discard();
 	}
