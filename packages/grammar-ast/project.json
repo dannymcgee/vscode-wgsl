@@ -1,8 +1,8 @@
 {
-	"name": "grammar-ast",
 	"$schema": "../../node_modules/nx/schemas/project-schema.json",
-	"sourceRoot": "packages/grammar-ast/src",
+	"name": "grammar-ast",
 	"projectType": "library",
+	"sourceRoot": "packages/grammar-ast/src",
 	"tags": [],
 	"targets": {
 		"build": {

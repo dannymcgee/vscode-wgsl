@@ -1,36 +1,11 @@
 {
-	"tasksRunnerOptions": {
-		"default": {
-			"runner": "@nx/workspace/tasks-runners/default",
-			"options": {}
-		}
-	},
-	"workspaceLayout": {
-		"appsDir": "packages",
-		"libsDir": "packages"
-	},
-	"plugins": ["@nxrs/cargo"],
 	"$schema": "./node_modules/nx/schemas/nx-schema.json",
-	"targetDefaults": {
-		"build": {
-			"dependsOn": ["^build"],
-			"inputs": ["production", "^production"],
-			"cache": true
-		},
-		"lint": {
-			"inputs": ["default", "{workspaceRoot}/.eslintrc.json"],
-			"cache": true
-		},
-		"test": {
-			"cache": true
-		},
-		"@nx/eslint:lint": {
-			"inputs": ["default", "{workspaceRoot}/.eslintrc.json"],
-			"cache": true
-		}
-	},
+	"defaultBase": "main",
 	"namedInputs": {
-		"default": ["{projectRoot}/**/*", "sharedGlobals"],
+		"default": [
+			"{projectRoot}/**/*",
+			"sharedGlobals"
+		],
 		"sharedGlobals": [],
 		"production": [
 			"default",
@@ -39,7 +14,48 @@
 		]
 	},
 	"parallel": 1,
+	"plugins": [
+		"@nxrs/cargo"
+	],
+	"targetDefaults": {
+		"build": {
+			"dependsOn": [
+				"^build"
+			],
+			"inputs": [
+				"production",
+				"^production"
+			],
+			"cache": true
+		},
+		"lint": {
+			"inputs": [
+				"default",
+				"{workspaceRoot}/.eslintrc.json"
+			],
+			"cache": true
+		},
+		"test": {
+			"cache": true
+		},
+		"@nx/eslint:lint": {
+			"inputs": [
+				"default",
+				"{workspaceRoot}/.eslintrc.json"
+			],
+			"cache": true
+		}
+	},
+	"tasksRunnerOptions": {
+		"default": {
+			"runner": "@nx/workspace/tasks-runners/default",
+			"options": {}
+		}
+	},
 	"useDaemonProcess": false,
 	"useInferencePlugins": false,
-	"defaultBase": "main"
+	"workspaceLayout": {
+		"appsDir": "packages",
+		"libsDir": "packages"
+	}
 }

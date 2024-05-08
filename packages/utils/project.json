@@ -1,8 +1,9 @@
 {
-	"name": "utils",
 	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"name": "utils",
 	"projectType": "library",
 	"sourceRoot": "packages/utils/src",
+	"tags": [],
 	"targets": {
 		"test": {
 			"executor": "@nxrs/cargo:test",
@@ -16,6 +17,5 @@
 				"noDeps": true
 			}
 		}
-	},
-	"tags": []
+	}
 }

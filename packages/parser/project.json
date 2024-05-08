@@ -1,8 +1,9 @@
 {
-	"name": "parser",
 	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"name": "parser",
 	"projectType": "library",
 	"sourceRoot": "packages/parser/src",
+	"tags": [],
 	"targets": {
 		"test": {
 			"executor": "@nxrs/cargo:test",
@@ -19,6 +20,5 @@
 				"noDeps": true
 			}
 		}
-	},
-	"tags": []
+	}
 }

@@ -1,8 +1,8 @@
 {
-	"name": "grammar",
 	"$schema": "../../node_modules/nx/schemas/project-schema.json",
-	"sourceRoot": "packages/grammar/src",
+	"name": "grammar",
 	"projectType": "library",
+	"sourceRoot": "packages/grammar/src",
 	"tags": [],
 	"targets": {
 		"build": {
