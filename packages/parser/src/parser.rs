@@ -61,7 +61,7 @@ impl ParseStream {
 					Err(error) => {
 						self.errors.push(error);
 						self.parsing_comment = false;
-						false
+						true
 					}
 				}
 			}
