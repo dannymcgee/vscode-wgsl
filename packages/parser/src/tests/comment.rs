@@ -94,7 +94,7 @@ fn nested_block_comment() {
 	let input = r#"
 /*
 Here's a /* nested block comment */
-it spans
+it spans // (this is not a nested comment)
 a few lines
  */
 const PI: f32 = 3.14159;
@@ -137,7 +137,7 @@ const PI: f32 = 3.14159;
 			end: `*/` (CommentEnd (3:34..3:36)),
 		)),
 		(BlockCommentChild::Text (Text """
-		   4 | it spans
+		   4 | it spans // (this is not a nested comment)
 		   5 | a few lines
 		""")),
 	],

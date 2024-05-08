@@ -176,7 +176,10 @@ impl Parse for BlockComment {
 				}
 				Some(_) => {
 					let text = match text_until(input, |peeked| {
-						matches!(peeked.kind(), CommentStart | CommentEnd)
+						matches!(
+							peeked.as_matchable(),
+							(CommentStart, "/*", _) | (CommentEnd, _, _)
+						)
 					}) {
 						Some(text) => text,
 						None => {
