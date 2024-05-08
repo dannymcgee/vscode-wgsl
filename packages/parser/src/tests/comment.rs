@@ -1,31 +1,49 @@
-use gramatika::ParseStreamer;
+use std::fmt::{self, Write};
+
+use gramatika::{Parse, ParseStreamer};
 
 use crate::{ParseStream, SyntaxTree};
 
 #[test]
 fn line_comment() {
-	// TODO: assertion
 	let input = r#"
 // Here's a line comment
 const PI: f32 = 3.14159;
 	"#;
-	let mut parser = ParseStream::from(input);
-	match parser.parse::<SyntaxTree>() {
-		Ok(_) => {
-			let (_, _, comments) = parser.into_inner();
-			for comment in comments {
-				eprintln!("{comment:#?}");
-			}
-		}
-		Err(error) => {
-			panic!("{error}");
-		}
-	}
+
+	assert_matches::<SyntaxTree>(
+		input,
+		r#"
+(SyntaxTree
+	inner: [
+		(Decl::Const (VarDecl
+			storage: `const` (Keyword (3:1..3:6)),
+			name: `PI` (Ident (3:7..3:9)),
+			ty: (TypeDecl
+				annotator: `:` (Punct (3:9..3:10)),
+				name: (IdentExpr::Leaf `f32` (Type (3:11..3:14))),
+			),
+			assignment: (Expr::Primary (PrimaryExpr
+				expr: (Expr::Literal `3.14159` (FloatLiteral (3:17..3:24))),
+			)),
+			semicolon: `;` (Punct (3:24..3:25)),
+		)),
+	],
+)
+		"#,
+		r#"
+(Comment::Line (LineComment
+	start: `//` (CommentStart (2:1..2:3)),
+	text: (Text
+		`Here's a line comment` (2:4..2:25)
+	),
+))
+		"#,
+	);
 }
 
 #[test]
 fn block_comment() {
-	// TODO: assertion
 	let input = r#"
 /*
 Here's a block comment
@@ -34,23 +52,45 @@ a few lines
  */
 const PI: f32 = 3.14159;
 	"#;
-	let mut parser = ParseStream::from(input);
-	match parser.parse::<SyntaxTree>() {
-		Ok(_) => {
-			let (_, _, comments) = parser.into_inner();
-			for comment in comments {
-				eprintln!("{comment:#?}");
-			}
-		}
-		Err(error) => {
-			panic!("{error}");
-		}
-	}
+
+	assert_matches::<SyntaxTree>(
+		input,
+		r#"
+(SyntaxTree
+	inner: [
+		(Decl::Const (VarDecl
+			storage: `const` (Keyword (7:1..7:6)),
+			name: `PI` (Ident (7:7..7:9)),
+			ty: (TypeDecl
+				annotator: `:` (Punct (7:9..7:10)),
+				name: (IdentExpr::Leaf `f32` (Type (7:11..7:14))),
+			),
+			assignment: (Expr::Primary (PrimaryExpr
+				expr: (Expr::Literal `3.14159` (FloatLiteral (7:17..7:24))),
+			)),
+			semicolon: `;` (Punct (7:24..7:25)),
+		)),
+	],
+)
+		"#,
+		r#"
+(Comment::Block (BlockComment
+	start: `/*` (CommentStart (2:1..2:3)),
+	children: [
+		(BlockCommentChild::Text (Text """
+		   3 | Here's a block comment
+		   4 | it spans
+		   5 | a few lines
+		""")),
+	],
+	end: `*/` (CommentEnd (6:2..6:4)),
+))
+		"#,
+	);
 }
 
 #[test]
 fn nested_block_comment() {
-	// TODO: assertion
 	let input = r#"
 /*
 Here's a /* nested block comment */
@@ -59,16 +99,74 @@ a few lines
  */
 const PI: f32 = 3.14159;
 	"#;
-	let mut parser = ParseStream::from(input);
-	match parser.parse::<SyntaxTree>() {
-		Ok(_) => {
-			let (_, _, comments) = parser.into_inner();
-			for comment in comments {
-				eprintln!("{comment:#?}");
-			}
+
+	assert_matches::<SyntaxTree>(
+		input,
+		r#"
+(SyntaxTree
+	inner: [
+		(Decl::Const (VarDecl
+			storage: `const` (Keyword (7:1..7:6)),
+			name: `PI` (Ident (7:7..7:9)),
+			ty: (TypeDecl
+				annotator: `:` (Punct (7:9..7:10)),
+				name: (IdentExpr::Leaf `f32` (Type (7:11..7:14))),
+			),
+			assignment: (Expr::Primary (PrimaryExpr
+				expr: (Expr::Literal `3.14159` (FloatLiteral (7:17..7:24))),
+			)),
+			semicolon: `;` (Punct (7:24..7:25)),
+		)),
+	],
+)
+		"#,
+		r#"
+(Comment::Block (BlockComment
+	start: `/*` (CommentStart (2:1..2:3)),
+	children: [
+		(BlockCommentChild::Text (Text
+			`Here's a` (3:1..3:9)
+		)),
+		(BlockCommentChild::Comment (BlockComment
+			start: `/*` (CommentStart (3:10..3:12)),
+			children: [
+				(BlockCommentChild::Text (Text
+					`nested block comment` (3:13..3:33)
+				)),
+			],
+			end: `*/` (CommentEnd (3:34..3:36)),
+		)),
+		(BlockCommentChild::Text (Text """
+		   4 | it spans
+		   5 | a few lines
+		""")),
+	],
+	end: `*/` (CommentEnd (6:2..6:4)),
+))
+		"#,
+	);
+}
+
+fn assert_matches<P>(source: &str, expected_tree: &str, expected_comments: &str)
+where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
+	let mut parser = ParseStream::from(source);
+	let result = match parser.parse::<P>() {
+		Ok(tree) => format!("{tree:#?}"),
+		Err(err) => {
+			panic!("{err}");
 		}
-		Err(error) => {
-			panic!("{error}");
-		}
-	}
+	};
+	let expected = expected_tree.trim().replace('\t', "  ");
+	assert_eq!(result, expected, "\n{}", super::diff(&result, &expected));
+
+	let (_, _, comments) = parser.into_inner();
+	let result = comments
+		.into_iter()
+		.fold(String::new(), |mut accum, comment| {
+			writeln!(&mut accum, "{comment:#?}").unwrap();
+			accum
+		});
+	let result = result.trim();
+	let expected = expected_comments.trim().replace('\t', "  ");
+	assert_eq!(result, expected, "\n{}", super::diff(result, &expected));
 }
