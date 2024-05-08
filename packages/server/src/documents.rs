@@ -12,13 +12,13 @@ use bevy_ecs::{
 	system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
 };
 use bevy_utils::{HashMap, HashSet};
-use gramatika::{ArcStr, ParseStream, ParseStreamer, Substr, Token as _};
+use gramatika::{ArcStr, ParseStreamer, Substr, Token as _};
 use lsp_server::{Message, Notification};
 use lsp_types::{notification::Notification as _, Url};
 use parser::{
 	decl::{Decl, ImportPathDecl},
 	scopes::Scope,
-	SyntaxTree, Token,
+	ParseStream, SyntaxTree, Token,
 };
 use ropey::Rope;
 
@@ -313,7 +313,7 @@ fn register_module_path(map: &mut ModulePathsMap, import_path_decl: &ImportPathD
 fn parse<S: Into<ArcStr>>(source: S) -> anyhow::Result<(SyntaxTree, ArcStr, Vec<Token>)> {
 	let mut parser = ParseStream::from(source);
 	let ast = parser.parse::<SyntaxTree>()?;
-	let (source, tokens) = parser.into_inner();
+	let (source, tokens, _) = parser.into_inner();
 
 	Ok((ast, source, tokens))
 }

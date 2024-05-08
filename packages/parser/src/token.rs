@@ -14,14 +14,12 @@ pub enum Token {
 	#[pattern = r"[\[\](){}]"]
 	Brace(Substr, Span),
 
-	#[discard]
-	#[multiline]
-	#[pattern = r"/\*.*?\*/"]
-	BlockComment(Substr, Span),
+	#[pattern = "//"]
+	#[pattern = r"/\*"]
+	CommentStart(Substr, Span),
 
-	#[discard]
-	#[pattern = "//.*"]
-	LineComment(Substr, Span),
+	#[pattern = r"\*/"]
+	CommentEnd(Substr, Span),
 
 	#[subset_of(Ident)]
 	#[pattern = r"(bool|[fiu](8|16|32|64))"] // Primitives
@@ -101,6 +99,7 @@ pub enum Token {
 	Field(Substr, Span),
 	// TODO: Rename this to `Namespace`
 	Module(Substr, Span),
+	Plain(Substr, Span),
 }
 
 impl fmt::Debug for Token {

@@ -1,5 +1,5 @@
 use criterion::{criterion_group, criterion_main, BatchSize, BenchmarkId, Criterion};
-use gramatika::{ParseStream, ParseStreamer};
+use gramatika::ParseStreamer;
 use utils::hashmap;
 use wgsl_parser::{
 	common::{AttributeList, TypeDecl},
@@ -7,7 +7,7 @@ use wgsl_parser::{
 	expr::*,
 	stmt::*,
 	traversal::{FlowControl, Visitor, Walk},
-	SyntaxTree, Token,
+	ParseStream, SyntaxTree, Token,
 };
 
 use FlowControl::*;

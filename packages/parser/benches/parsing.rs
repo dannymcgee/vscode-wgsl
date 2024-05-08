@@ -1,7 +1,7 @@
 use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
-use gramatika::{ParseStream, ParseStreamer};
+use gramatika::ParseStreamer;
 use utils::hashmap;
-use wgsl_parser::SyntaxTree;
+use wgsl_parser::{ParseStream, SyntaxTree};
 
 criterion_group!(benches, parsing);
 criterion_main!(benches);

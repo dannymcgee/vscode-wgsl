@@ -13,7 +13,7 @@
 //! let tree = parser.parse::<SyntaxTree>();
 //! assert!(tree.is_ok());
 //!
-//! let (source, _tokens) = parser.into_inner();
+//! let (source, _tokens, _comments) = parser.into_inner();
 //! assert_eq!(source.as_str(), INPUT);
 //! ```
 //!
@@ -215,21 +215,22 @@
 #[macro_use]
 pub extern crate gramatika;
 
+pub mod comment;
 pub mod common;
 pub mod decl;
 pub mod expr;
 pub mod fmt;
 mod modules;
+mod parser;
 pub mod scopes;
 pub mod stmt;
 pub mod token;
 pub mod traversal;
 pub mod utils;
 
-pub type ParseStream = gramatika::ParseStream<Token, Lexer>;
-
 use decl::Decl;
 pub use gramatika::{Parse, ParseStreamer, Result, Span, Spanned};
+pub use parser::ParseStream;
 pub use token::{Lexer, Token, TokenKind};
 
 /// The syntax tree for a WGSL program.

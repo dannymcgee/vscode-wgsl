@@ -103,7 +103,7 @@ impl ToRange for Span {
 ///
 /// - `start` and `end` point to different `ArcStr` allocations
 /// - `end.range().end` is less than or equal to `start.range().start`
-pub(crate) fn join_substrs_unchecked(start: &Substr, end: &Substr) -> Substr {
+pub(crate) fn join_substrs(start: &Substr, end: &Substr) -> Substr {
 	assert!(ArcStr::ptr_eq(start.parent(), end.parent()));
 	assert!(end.range().end > start.range().start);
 

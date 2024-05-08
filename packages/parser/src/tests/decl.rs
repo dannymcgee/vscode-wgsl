@@ -1,12 +1,13 @@
 use std::sync::Arc;
 
-use gramatika::{ParseStream, ParseStreamer};
+use gramatika::ParseStreamer;
 
 use super::token;
 
 use crate::{
 	decl::{Decl, FunctionDecl, StructDecl, TypeAliasDecl, VarDecl},
 	modules::ImportedSymbol,
+	ParseStream,
 };
 
 #[test]

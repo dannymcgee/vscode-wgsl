@@ -1,3 +1,4 @@
+mod comment;
 mod common;
 mod decl;
 mod e2e;
@@ -8,9 +9,11 @@ mod stmt;
 mod traversal;
 mod utils;
 
-use gramatika::{Parse, ParseStream, ParseStreamer};
+use gramatika::{Parse, ParseStreamer};
 use similar::{ChangeTag, TextDiff};
 use std::fmt::{self, Write};
+
+use crate::ParseStream;
 
 fn parse<P>(input: &str)
 where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
