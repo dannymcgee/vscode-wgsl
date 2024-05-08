@@ -1,7 +1,7 @@
 use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
-use gramatika::{ParseStream, ParseStreamer};
+use gramatika::ParseStreamer;
 use utils::hashmap;
-use wgsl_parser::SyntaxTree;
+use wgsl_parser::{ParseStream, SyntaxTree};
 
 criterion_group!(benches, parsing);
 criterion_main!(benches);
@@ -15,6 +15,8 @@ pub fn parsing(c: &mut Criterion) {
 		"boids.wgsl" => include_str!("../test-files/boids.wgsl"),
 		"shadow.wgsl" => include_str!("../test-files/shadow.wgsl"),
 		"water.wgsl" => include_str!("../test-files/water.wgsl"),
+		"mesh.wgsl" => include_str!("../test-files/mesh.wgsl"),
+		"modules/pbr_functions.wgsl" => include_str!("../test-files/modules/pbr_functions.wgsl"),
 	];
 
 	for (key, program) in programs {

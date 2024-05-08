@@ -38,7 +38,6 @@ pub enum Decl {
 	ImportPath(ImportPathDecl),
 	Import(ImportDecl),
 	Module(legacy::ModuleDecl), // TODO
-	Error(SpannedError),
 }
 
 lazy_static! {
@@ -59,7 +58,6 @@ impl Decl {
 			Decl::ImportPath(decl) => decl.name(),
 			Decl::Import(_) => &ERR_TOKEN,
 			Decl::Module(decl) => &decl.name,
-			Decl::Error(_) => &ERR_TOKEN,
 		}
 	}
 
@@ -76,7 +74,6 @@ impl Decl {
 			Decl::ImportPath(_) => None,
 			Decl::Import(_) => None,
 			Decl::Module(_) => None,
-			Decl::Error(_) => None,
 		}
 	}
 }
@@ -157,7 +154,6 @@ impl Spanned for Decl {
 			ImportPath(inner) => inner.span(),
 			Import(inner) => inner.span(),
 			Module(inner) => inner.span(),
-			Error(inner) => inner.span.unwrap_or_default(),
 		}
 	}
 }

@@ -83,7 +83,7 @@ impl ImportPathDecl {
 						(result, _) = namespace.as_inner();
 					} else {
 						let (next, _) = namespace.as_inner();
-						result = utils::join_substrs_unchecked(&result, &next);
+						result = utils::join_substrs(&result, &next);
 					}
 
 					import_path = path.as_ref();
@@ -93,7 +93,7 @@ impl ImportPathDecl {
 						(result, _) = name.as_inner();
 					} else {
 						let (next, _) = name.as_inner();
-						result = utils::join_substrs_unchecked(&result, &next);
+						result = utils::join_substrs(&result, &next);
 					}
 
 					break;

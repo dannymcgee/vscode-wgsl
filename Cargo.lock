@@ -591,9 +591,9 @@ dependencies = [
 
 [[package]]
 name = "gramatika"
-version = "0.5.0"
+version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7ef8132207ad6c36c7da40b00b590c279d56badd9df3e9cdad102e8d8deed6ab"
+checksum = "bae071c99a1e91e0d32fbd0bb830716cde6c8548ee0b6b0fe205f0ef6ef45ce6"
 dependencies = [
  "arcstr",
  "gramatika-macro",
@@ -603,9 +603,9 @@ dependencies = [
 
 [[package]]
 name = "gramatika-macro"
-version = "0.5.0"
+version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ae080a7fc8f99df8136e1a8c1c60339f4480f458bc7d0f53bf29151dc25d5a15"
+checksum = "67432e3ceba27487106ecb143c729720d07ec799a60fc7f46fa189e228ab3301"
 dependencies = [
  "anyhow",
  "arcstr",
@@ -1435,7 +1435,7 @@ dependencies = [
 
 [[package]]
 name = "wgsl-parser"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bitflags 2.5.0",
  "criterion",

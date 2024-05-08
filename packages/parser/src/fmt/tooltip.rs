@@ -32,7 +32,6 @@ impl Tooltip for Decl {
 				Ok(())
 			}
 			Module(inner) => Tooltip::fmt(inner, f),
-			Error(err) => fmt::Display::fmt(err, f),
 		}
 	}
 }

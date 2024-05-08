@@ -283,7 +283,6 @@ fn kitchen_sink() {
 	);
 
 	let input = r#"
-// Here's a comment describing the next line
 @group(0) @binding(0)
 var t_diffuse: texture_2d<f32>;
 	"#;
@@ -291,28 +290,25 @@ var t_diffuse: texture_2d<f32>;
 	#[rustfmt::skip]
 	let expected = vec![
 		// Line 1
-		// TODO: Figure out a way to optionally discard comments
-		// Comment(literal_substr!("// Here's a comment describing the next line"), span![1:0...1:44]),
+		Punct(     literal_substr!("@"),       span![2:1..2:2]),
+		Ident(     literal_substr!("group"),   span![2:2..2:7]),
+		Brace(     literal_substr!("("),       span![2:7..2:8]),
+		IntLiteral(literal_substr!("0"),       span![2:8..2:9]),
+		Brace(     literal_substr!(")"),       span![2:9..2:10]),
+		Punct(     literal_substr!("@"),       span![2:11..2:12]),
+		Ident(     literal_substr!("binding"), span![2:12..2:19]),
+		Brace(     literal_substr!("("),       span![2:19..2:20]),
+		IntLiteral(literal_substr!("0"),       span![2:20..2:21]),
+		Brace(     literal_substr!(")"),       span![2:21..2:22]),
 		// Line 2
-		Punct(     literal_substr!("@"),       span![3:1..3:2]),
-		Ident(     literal_substr!("group"),   span![3:2..3:7]),
-		Brace(     literal_substr!("("),       span![3:7..3:8]),
-		IntLiteral(literal_substr!("0"),       span![3:8..3:9]),
-		Brace(     literal_substr!(")"),       span![3:9..3:10]),
-		Punct(     literal_substr!("@"),       span![3:11..3:12]),
-		Ident(     literal_substr!("binding"), span![3:12..3:19]),
-		Brace(     literal_substr!("("),       span![3:19..3:20]),
-		IntLiteral(literal_substr!("0"),       span![3:20..3:21]),
-		Brace(     literal_substr!(")"),       span![3:21..3:22]),
-		// Line 3
-		Keyword( literal_substr!("var"),        span![4:1..4:4]),
-		Ident(   literal_substr!("t_diffuse"),  span![4:5..4:14]),
-		Punct(   literal_substr!(":"),          span![4:14..4:15]),
-		Type(    literal_substr!("texture_2d"), span![4:16..4:26]),
-		Operator(literal_substr!("<"),          span![4:26..4:27]),
-		Type(    literal_substr!("f32"),        span![4:27..4:30]),
-		Operator(literal_substr!(">"),          span![4:30..4:31]),
-		Punct(   literal_substr!(";"),          span![4:31..4:32]),
+		Keyword( literal_substr!("var"),        span![3:1..3:4]),
+		Ident(   literal_substr!("t_diffuse"),  span![3:5..3:14]),
+		Punct(   literal_substr!(":"),          span![3:14..3:15]),
+		Type(    literal_substr!("texture_2d"), span![3:16..3:26]),
+		Operator(literal_substr!("<"),          span![3:26..3:27]),
+		Type(    literal_substr!("f32"),        span![3:27..3:30]),
+		Operator(literal_substr!(">"),          span![3:30..3:31]),
+		Punct(   literal_substr!(";"),          span![3:31..3:32]),
 	];
 	assert_eq!(
 		result,

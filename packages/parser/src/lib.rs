@@ -4,7 +4,7 @@
 //! # Parsing a source file
 //!
 //! ```
-//! use wgsl_parser::{Parse, ParseStream, ParseStreamer, SyntaxTree};
+//! use wgsl_parser::{Parse, ParseResult, ParseStream, ParseStreamer, SyntaxTree};
 //!
 //! # const INPUT: &str = include_str!("../test-files/mesh.wgsl");
 //! // const INPUT: &str = include_str!("path/to/some/shader.wgsl");
@@ -13,7 +13,13 @@
 //! let tree = parser.parse::<SyntaxTree>();
 //! assert!(tree.is_ok());
 //!
-//! let (source, _tokens) = parser.into_inner();
+//! let ParseResult {
+//!     source,
+//!     tokens,
+//!     comments,
+//!     errors,
+//! } = parser.into_inner();
+//!
 //! assert_eq!(source.as_str(), INPUT);
 //! ```
 //!
@@ -215,21 +221,22 @@
 #[macro_use]
 pub extern crate gramatika;
 
+pub mod comment;
 pub mod common;
 pub mod decl;
 pub mod expr;
 pub mod fmt;
 mod modules;
+mod parser;
 pub mod scopes;
 pub mod stmt;
 pub mod token;
 pub mod traversal;
 pub mod utils;
 
-pub type ParseStream = gramatika::ParseStream<Token, Lexer>;
-
 use decl::Decl;
 pub use gramatika::{Parse, ParseStreamer, Result, Span, Spanned};
+pub use parser::{ParseResult, ParseStream};
 pub use token::{Lexer, Token, TokenKind};
 
 /// The syntax tree for a WGSL program.
@@ -242,11 +249,14 @@ impl Parse for SyntaxTree {
 	type Stream = ParseStream;
 
 	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
+		// TODO: With errors now stored on the `ParseStream`, it should be
+		//       possible to do more comprehensive error-recovery, e.g. in our
+		//       `<ParseStream as ParseStreamer>::parse` implementation
 		let mut inner = vec![];
 		let mut recovering = false;
 
-		while !input.is_empty() {
-			match input.peek().unwrap() {
+		while let Some(token) = input.peek() {
+			match token {
 				Token::Punct(lexeme, _) if lexeme == ";" => input.discard(),
 				_ => match input.parse::<Decl>() {
 					Ok(decl) => {
@@ -259,7 +269,7 @@ impl Parse for SyntaxTree {
 						if recovering {
 							input.discard();
 						} else {
-							inner.push(Decl::Error(err));
+							input.errors.push(err);
 							recovering = true;
 						}
 					}

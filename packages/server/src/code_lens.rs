@@ -49,7 +49,7 @@ fn handle_requests(
 			.inner
 			.iter()
 			.filter_map(|decl| -> Option<CodeLens> {
-				if matches!(decl, Decl::Import(_) | Decl::ImportPath(_) | Decl::Error(_)) {
+				if matches!(decl, Decl::Import(_) | Decl::ImportPath(_)) {
 					return None;
 				}
 

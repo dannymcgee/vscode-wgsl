@@ -23,7 +23,6 @@ pub enum Expr {
 	Literal(Token),
 	Ident(IdentExpr),
 	Primary(PrimaryExpr),
-	Error(SpannedError),
 }
 
 #[derive(Clone, DebugLisp)]
@@ -175,7 +174,6 @@ impl Spanned for Expr {
 			Expr::Literal(inner) => inner.span(),
 			Expr::Ident(inner) => inner.span(),
 			Expr::Primary(inner) => inner.span(),
-			Expr::Error(err) => err.span.unwrap_or_default(),
 		}
 	}
 }

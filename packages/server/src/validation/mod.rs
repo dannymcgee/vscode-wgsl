@@ -10,20 +10,16 @@ use bevy_ecs::{
 	system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
 };
 use bevy_utils::HashMap;
-use gramatika::SpannedError;
 use lsp_server::{Message, Notification};
 use lsp_types::{
 	notification::{Notification as _, PublishDiagnostics},
 	Diagnostic, DiagnosticSeverity, PublishDiagnosticsParams, Url,
 };
 use naga::valid::{Capabilities, ValidationFlags, Validator as NagaValidator};
-use parser::{
-	traversal::{Visitor, Walk},
-	utils::ToRange,
-};
+use parser::utils::ToRange;
 
 use crate::{
-	documents::{DocumentUri, WgslAst, WgslScopes, WgslSource, WgslTokens},
+	documents::{DocumentUri, ParseErrors, WgslAst, WgslScopes, WgslSource, WgslTokens},
 	ipc::Ipc,
 	utils,
 };
@@ -82,13 +78,13 @@ fn validate_documents(
 			&WgslSource,
 			&WgslTokens,
 			&WgslAst,
+			&ParseErrors,
 			&WgslScopes,
 		),
 		Changed<WgslSource>,
 	>,
 ) {
-	for (entity, uri, source, tokens, ast, scopes) in q_documents.iter() {
-		let parse_errors = ParseErrors::collect(ast);
+	for (entity, uri, source, tokens, ast, parse_errors, scopes) in q_documents.iter() {
 		if !parse_errors.is_empty() {
 			let diags = parse_errors.into_diagnostics(ErrorKind::Parse, &());
 			if let Some(entry) = r_collection.get_mut(&**uri) {
@@ -165,25 +161,7 @@ impl Default for Validator {
 	}
 }
 
-#[derive(Default, Deref, DerefMut)]
-struct ParseErrors(Vec<SpannedError>);
-
-impl ParseErrors {
-	fn collect(ast: &WgslAst) -> Self {
-		let mut visitor = Self::default();
-		ast.walk(&mut visitor);
-
-		visitor
-	}
-}
-
-impl Visitor for ParseErrors {
-	fn visit_error(&mut self, expr: &SpannedError) {
-		self.push(expr.clone());
-	}
-}
-
-impl<'a> IntoDiagnostics<'a> for ParseErrors {
+impl<'a> IntoDiagnostics<'a> for &ParseErrors {
 	type Data = ();
 
 	fn into_diagnostics(self, kind: ErrorKind, _: &'a ()) -> Vec<Diagnostic> {

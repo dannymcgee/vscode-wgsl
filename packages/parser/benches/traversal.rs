@@ -1,5 +1,5 @@
 use criterion::{criterion_group, criterion_main, BatchSize, BenchmarkId, Criterion};
-use gramatika::{ParseStream, ParseStreamer};
+use gramatika::ParseStreamer;
 use utils::hashmap;
 use wgsl_parser::{
 	common::{AttributeList, TypeDecl},
@@ -7,7 +7,7 @@ use wgsl_parser::{
 	expr::*,
 	stmt::*,
 	traversal::{FlowControl, Visitor, Walk},
-	SyntaxTree, Token,
+	ParseStream, SyntaxTree, Token,
 };
 
 use FlowControl::*;
@@ -35,6 +35,8 @@ pub fn traversal(c: &mut Criterion) {
 		"boids.wgsl" => include_str!("../test-files/boids.wgsl"),
 		"shadow.wgsl" => include_str!("../test-files/shadow.wgsl"),
 		"water.wgsl" => include_str!("../test-files/water.wgsl"),
+		"mesh.wgsl" => include_str!("../test-files/mesh.wgsl"),
+		"modules/pbr_functions.wgsl" => include_str!("../test-files/modules/pbr_functions.wgsl"),
 	];
 
 	for (key, program) in programs {
