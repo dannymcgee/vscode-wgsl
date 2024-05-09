@@ -47,27 +47,3 @@ fn block_comment() {
 		const PI: f32 = 3.14159;
 	"#);
 }
-
-fn assert_matches<P>(source: &str, expected_tree: &str, expected_comments: &str)
-where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
-	let mut parser = ParseStream::from(source);
-	let result = match parser.parse::<P>() {
-		Ok(tree) => format!("{tree:#?}"),
-		Err(err) => {
-			panic!("{err}");
-		}
-	};
-	let expected = expected_tree.trim().replace('\t', "  ");
-	assert_eq!(result, expected, "\n{}", super::diff(&result, &expected));
-
-	let ParseResult { comments, .. } = parser.into_inner();
-	let result = comments
-		.into_iter()
-		.fold(String::new(), |mut accum, comment| {
-			writeln!(&mut accum, "{comment:#?}").unwrap();
-			accum
-		});
-	let result = result.trim();
-	let expected = expected_comments.trim().replace('\t', "  ");
-	assert_eq!(result, expected, "\n{}", super::diff(result, &expected));
-}
