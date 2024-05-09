@@ -2,10 +2,12 @@
 	"name": "@wgsl/workspace-tools",
 	"version": "0.0.1",
 	"dependencies": {
+		"@nx/devkit": "18.3.4",
 		"tslib": "^2.3.0"
 	},
 	"type": "commonjs",
 	"main": "./src/index.js",
 	"typings": "./src/index.d.ts",
-	"private": true
+	"private": true,
+	"executors": "./executors.json"
 }

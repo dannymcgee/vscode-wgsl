@@ -1,15 +1,13 @@
 {
-	"$schema": "../../node_modules/nx/schemas/project-schema.json",
 	"name": "workspace-tools",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
 	"projectType": "library",
 	"sourceRoot": "plugins/workspace-tools/src",
 	"tags": [],
 	"targets": {
 		"build": {
 			"executor": "@nx/js:tsc",
-			"outputs": [
-				"{options.outputPath}"
-			],
+			"outputs": ["{options.outputPath}"],
 			"options": {
 				"outputPath": "dist/plugins/workspace-tools",
 				"main": "plugins/workspace-tools/src/index.ts",
@@ -44,9 +42,7 @@
 		},
 		"test": {
 			"executor": "@nx/jest:jest",
-			"outputs": [
-				"{workspaceRoot}/coverage/{projectRoot}"
-			],
+			"outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
 			"options": {
 				"jestConfig": "plugins/workspace-tools/jest.config.ts"
 			}

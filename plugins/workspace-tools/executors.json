@@ -1,0 +1,9 @@
+{
+	"executors": {
+		"cargo-snapshot-test": {
+			"implementation": "./src/executors/cargo-snapshot-test/executor",
+			"schema": "./src/executors/cargo-snapshot-test/schema.json",
+			"description": "cargo-snapshot-test executor"
+		}
+	}
+}

@@ -14,6 +14,7 @@
 		"skipLibCheck": true,
 		"skipDefaultLibCheck": true,
 		"baseUrl": ".",
+		"strict": true,
 		"paths": {
 			"@wgsl/grammar": ["packages/grammar/src/index.ts"],
 			"@wgsl/workspace-tools": ["plugins/workspace-tools/src/index.ts"]
