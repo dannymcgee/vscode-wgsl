@@ -1,5 +1,5 @@
 use proc_macro::TokenStream;
-use quote::quote;
+use quote::{format_ident, quote};
 use syn::{
 	parse::{Parse, ParseStream},
 	parse_macro_input, Expr, Ident, ItemFn,
@@ -31,7 +31,26 @@ pub fn begin_snapshots(_: TokenStream) -> TokenStream {
 /// ```
 #[proc_macro]
 pub fn snapshot(input: TokenStream) -> TokenStream {
-	let SnapshotTest { node_type, code } = parse_macro_input!(input as SnapshotTest);
+	match parse_macro_input!(input as SnapshotTest) {
+		SnapshotTest::Parse(parse_input) => snapshot_parse(parse_input),
+		SnapshotTest::FmtArgs(args) => snapshot_fmt(args),
+	}
+}
+
+fn snapshot_parse(input: SnapshotParse) -> TokenStream {
+	let SnapshotParse { node_type, code } = input;
+
+	let snapshot_index_ident = format_ident!("index");
+	let snapshot_index = make_snapshot_index_expr();
+
+	let module_path_ident = format_ident!("mod_path");
+	let module_path_expr = make_module_path_expr();
+
+	let snapshot_ident = format_ident!("snapshot");
+	let snapshot_header_expr = make_snapshot_header_expr(&module_path_ident, &snapshot_index_ident);
+
+	let check_and_update_snapshot =
+		make_snapshot_check_and_update_stmts(&module_path_ident, &snapshot_ident);
 
 	quote! {{
 		use ::std::fmt::Write;
@@ -39,19 +58,8 @@ pub fn snapshot(input: TokenStream) -> TokenStream {
 
 		use crate::ParseStreamer;
 
-		let snap_counts = __SNAPSHOT_COUNTS__.get_or_init(Default::default);
-		let index = {
-			let guard = snap_counts.lock();
-			let mut counts = guard.borrow_mut();
-			let index = if let Some(count) = counts.get_mut(__func_name__) {
-				*count += 1;
-				*count
-			} else {
-				counts.insert(__func_name__, 1);
-				1
-			};
-			index
-		};
+		let #snapshot_index_ident = #snapshot_index;
+		let #module_path_ident = #module_path_expr;
 
 		let input = #code;
 		let mut parser = crate::ParseStream::from(input);
@@ -83,26 +91,13 @@ pub fn snapshot(input: TokenStream) -> TokenStream {
 				accum
 			});
 
-		let mod_path = ::std::module_path!()
-			.split("::")
-			.skip(1)
-			.collect_vec();
+		let mut #snapshot_ident = #snapshot_header_expr;
 
-		let title = ::std::format!(
-			"{}::{__func_name__} / #{index}",
-			mod_path.iter().join("::"),
-		);
-
-		let mut snapshot = ::std::format!(
-			"================================================================================\n\
-			{title}\n\
-			================================================================================\n\
-			{result}"
-		);
+		::std::write!(&mut #snapshot_ident, "\n{result}").unwrap();
 
 		if !comments.is_empty() {
 			::std::write!(
-				&mut snapshot,
+				&mut #snapshot_ident,
 				"\n--- Comments -------------------------------------------------------------------\n\
 				{comments}"
 			).unwrap();
@@ -110,47 +105,130 @@ pub fn snapshot(input: TokenStream) -> TokenStream {
 
 		if !errors.is_empty() {
 			::std::write!(
-				&mut snapshot,
+				&mut #snapshot_ident,
 				"\n--- Errors ---------------------------------------------------------------------\n\
 				{errors}"
 			).unwrap();
 		}
 
-		::std::writeln!(&mut snapshot, "\n{}", "=".repeat(80)).unwrap();
+		::std::writeln!(&mut #snapshot_ident, "\n{}", "=".repeat(80)).unwrap();
 
+		#check_and_update_snapshot
+	}}
+	.into()
+}
+
+fn snapshot_fmt(args: pm2::TokenStream) -> TokenStream {
+	let snapshot_index_ident = format_ident!("index");
+	let snapshot_index = make_snapshot_index_expr();
+
+	let module_path_ident = format_ident!("mod_path");
+	let module_path_expr = make_module_path_expr();
+
+	let snapshot_ident = format_ident!("snapshot");
+	let snapshot_header_expr = make_snapshot_header_expr(&module_path_ident, &snapshot_index_ident);
+
+	let check_and_update_snapshot =
+		make_snapshot_check_and_update_stmts(&module_path_ident, &snapshot_ident);
+
+	quote! {{
+		use ::std::fmt::Write;
+		use ::itertools::Itertools;
+
+		let #snapshot_index_ident = #snapshot_index;
+		let #module_path_ident = #module_path_expr;
+
+		let mut #snapshot_ident = #snapshot_header_expr;
+
+		::std::write!(&mut #snapshot_ident, "\n{}", ::std::format!(#args)).unwrap();
+		::std::writeln!(&mut #snapshot_ident, "\n{}", "=".repeat(80)).unwrap();
+
+		#check_and_update_snapshot
+	}}
+	.into()
+}
+
+fn make_snapshot_index_expr() -> pm2::TokenStream {
+	quote! {{
+		let snap_counts = __SNAPSHOT_COUNTS__.get_or_init(Default::default);
+		let guard = snap_counts.lock();
+		let mut counts = guard.borrow_mut();
+		let index = if let Some(count) = counts.get_mut(__func_name__) {
+			*count += 1;
+			*count
+		} else {
+			counts.insert(__func_name__, 1);
+			1
+		};
+		index
+	}}
+}
+
+fn make_module_path_expr() -> pm2::TokenStream {
+	quote! {
+		::std::module_path!()
+			.split("::")
+			.skip(1)
+			.collect_vec()
+	}
+}
+
+fn make_snapshot_header_expr(
+	module_path: &pm2::Ident,
+	snapshot_index: &pm2::Ident,
+) -> pm2::TokenStream {
+	quote! {{
+		let title = ::std::format!(
+			"{}::{__func_name__} / #{}",
+			#module_path.iter().join("::"),
+			#snapshot_index,
+		);
+
+		::std::format!(
+			"================================================================================\n\
+			{title}\n\
+			================================================================================"
+		)
+	}}
+}
+
+fn make_snapshot_check_and_update_stmts(
+	module_path: &pm2::Ident,
+	snapshot: &pm2::Ident,
+) -> pm2::TokenStream {
+	quote! {
 		let crate_root = ::core::env!("CARGO_MANIFEST_DIR");
 		let mut dirname = ::std::path::PathBuf::from(crate_root);
 		dirname.push("snapshots");
-		dirname.extend(mod_path);
+		dirname.extend(#module_path);
 
 		let filename = ::std::format!("{__func_name__}-{:03}.wgsl-ast", index);
 		let full_path = dirname.join(&filename);
 
 		if full_path.exists() {
 			let existing = ::std::fs::read_to_string(&full_path).unwrap();
-			if (existing != snapshot) {
+			if (existing != #snapshot) {
 				if ::std::matches!(
 					::std::env::var("WGSL_UPDATE_SNAPSHOTS")
 						.as_ref()
 						.map(|var| var.as_str()),
 					Ok("true"),
 				) {
-					::std::fs::write(&full_path, &snapshot).unwrap();
+					::std::fs::write(&full_path, &#snapshot).unwrap();
 				} else {
 					::core::panic!(
 						"Snapshot for {filename:?} does not match!\n\
 						Review the diff below and run `nx test parser --update` to update the snapshot:\n\
 						{}",
-						crate::tests::diff(&existing, &snapshot),
+						crate::tests::diff(&existing, &#snapshot),
 					);
 				}
 			}
 		} else {
 			::std::fs::create_dir_all(&dirname).unwrap();
-			::std::fs::write(&full_path, &snapshot).unwrap();
+			::std::fs::write(&full_path, &#snapshot).unwrap();
 		}
-	}}
-	.into()
+	}
 }
 
 #[proc_macro_attribute]
@@ -172,12 +250,27 @@ pub fn snapshot_test(_attr: TokenStream, item: TokenStream) -> TokenStream {
 	.into()
 }
 
-struct SnapshotTest {
+enum SnapshotTest {
+	Parse(SnapshotParse),
+	FmtArgs(pm2::TokenStream),
+}
+
+struct SnapshotParse {
 	node_type: Ident,
 	code: Expr,
 }
 
 impl Parse for SnapshotTest {
+	fn parse(input: ParseStream) -> syn::Result<Self> {
+		if input.peek(syn::Ident) {
+			Ok(Self::Parse(input.parse()?))
+		} else {
+			Ok(Self::FmtArgs(input.parse()?))
+		}
+	}
+}
+
+impl Parse for SnapshotParse {
 	fn parse(input: ParseStream) -> syn::Result<Self> {
 		let node_type = input.parse()?;
 		let code = input.parse()?;

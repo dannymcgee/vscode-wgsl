@@ -1,0 +1,21 @@
+================================================================================
+tests::utils::find_binary_expr / #1
+================================================================================
+Some(
+    (Expr::Binary (BinaryExpr
+      lhs: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Ident (IdentExpr::Leaf `light` (Ident (78:22..78:27)))),
+        postfix: (PostfixExpr
+          accessor: (Accessor::Dot `.` (Punct (78:27..78:28))),
+          expr: (Expr::Primary (PrimaryExpr
+            expr: (Expr::Ident (IdentExpr::Leaf `color` (Field (78:28..78:33)))),
+          )),
+        ),
+      )),
+      op: `*` (Operator (78:34..78:35)),
+      rhs: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Ident (IdentExpr::Leaf `ambient_strength` (Ident (78:36..78:52)))),
+      )),
+    )),
+)
+================================================================================
