@@ -64,17 +64,23 @@ pub fn snapshot(input: TokenStream) -> TokenStream {
 
 		let crate::ParseResult { comments, errors, .. } = parser.into_inner();
 
+		let last = if comments.is_empty() { 0 } else { comments.len() - 1 };
 		let comments = comments
 			.into_iter()
-			.fold(::std::string::String::new(), |mut accum, comment| {
-				::std::writeln!(&mut accum, "{comment:#?}").unwrap();
+			.enumerate()
+			.fold(::std::string::String::new(), |mut accum, (idx, comment)| {
+				if idx == last {
+					::std::write!(&mut accum, "{comment:#?}").unwrap();
+				} else {
+					::std::writeln!(&mut accum, "{comment:#?}").unwrap();
+				}
 				accum
 			});
 
 		let errors = errors
 			.into_iter()
 			.fold(::std::string::String::new(), |mut accum, error| {
-				::std::writeln!(&mut accum, "{error}").unwrap();
+				::std::write!(&mut accum, "{error}").unwrap();
 				accum
 			});
 
@@ -92,26 +98,26 @@ pub fn snapshot(input: TokenStream) -> TokenStream {
 			"================================================================================\n\
 			{title}\n\
 			================================================================================\n\
-			{result}\n"
+			{result}"
 		);
 
 		if !comments.is_empty() {
-			::std::writeln!(
+			::std::write!(
 				&mut snapshot,
-				"--- Comments -------------------------------------------------------------------\n\
+				"\n--- Comments -------------------------------------------------------------------\n\
 				{comments}"
 			).unwrap();
 		}
 
 		if !errors.is_empty() {
-			::std::writeln!(
+			::std::write!(
 				&mut snapshot,
-				"--- Errors ---------------------------------------------------------------------\n\
+				"\n--- Errors ---------------------------------------------------------------------\n\
 				{errors}"
 			).unwrap();
 		}
 
-		::std::writeln!(&mut snapshot, "{}", "=".repeat(80)).unwrap();
+		::std::writeln!(&mut snapshot, "\n{}", "=".repeat(80)).unwrap();
 
 		let crate_root = ::core::env!("CARGO_MANIFEST_DIR");
 		let mut dirname = ::std::path::PathBuf::from(crate_root);
