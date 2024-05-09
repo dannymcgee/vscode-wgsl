@@ -19,6 +19,7 @@ parking_lot = "0.12"
 
 [dev-dependencies]
 similar = "2.1"
+snapshot = { path = "../../tools/snapshot" }
 utils = { path = "../utils" }
 
 [dev-dependencies.criterion]

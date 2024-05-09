@@ -1,0 +1,32 @@
+{
+	"name": "snapshot",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"projectType": "library",
+	"sourceRoot": "tools/snapshot/src",
+	"tags": [],
+	"targets": {
+		"build": {
+			"executor": "@nxrs/cargo:build",
+			"options": {
+				"profile": "dev"
+			},
+			"configurations": {
+				"production": {
+					"profile": "release"
+				}
+			}
+		},
+		"test": {
+			"executor": "@nxrs/cargo:test",
+			"options": {}
+		},
+		"lint": {
+			"executor": "@nxrs/cargo:clippy",
+			"options": {
+				"fix": false,
+				"failOnWarnings": true,
+				"noDeps": true
+			}
+		}
+	}
+}

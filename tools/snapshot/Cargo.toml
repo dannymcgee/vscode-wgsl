@@ -1,0 +1,19 @@
+[package]
+name = "snapshot"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+anyhow = { workspace = true }
+pm2 = { package = "proc-macro2", version = "1.0" }
+quote = "1.0"
+syn = { version = "2.0", features = [
+	"full",
+	"parsing",
+	"printing",
+	"visit",
+	"extra-traits",
+] }

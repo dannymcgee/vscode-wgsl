@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use gramatika::ParseStreamer;
+use snapshot::{snapshot, snapshot_test};
 
 use super::token;
 
@@ -22,6 +23,16 @@ fn var_decl() {
 #[test]
 fn type_alias_decl() {
 	super::parse::<TypeAliasDecl>("type ViewProjectionMatrix = mat4x4<f32>;");
+}
+
+#[snapshot_test]
+fn struct_snapshot() {
+	snapshot!(StructDecl r#"
+		struct Data {
+			a: i32,
+			b: vec2<f32>,
+		}
+	"#);
 }
 
 #[test]

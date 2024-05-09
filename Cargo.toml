@@ -4,9 +4,11 @@ members = [
 	"packages/parser",
 	"packages/server",
 	"packages/utils",
+	"tools/snapshot",
 ]
 
 [workspace.dependencies]
+anyhow = "1.0"
 bitflags = "2.5"
 gramatika = "0.5"
 
