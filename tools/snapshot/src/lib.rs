@@ -38,6 +38,8 @@ pub fn snapshot(input: TokenStream) -> TokenStream {
 		use ::std::fmt::Write;
 		use ::itertools::Itertools;
 
+		use crate::ParseStreamer;
+
 		let snap_counts = __SNAPSHOT_COUNTS__.get_or_init(Default::default);
 		let index = {
 			let guard = snap_counts.lock();
@@ -65,7 +67,6 @@ pub fn snapshot(input: TokenStream) -> TokenStream {
 		let comments = comments
 			.into_iter()
 			.fold(::std::string::String::new(), |mut accum, comment| {
-				use ::std::fmt::Write;
 				::std::writeln!(&mut accum, "{comment:#?}").unwrap();
 				accum
 			});
@@ -73,7 +74,6 @@ pub fn snapshot(input: TokenStream) -> TokenStream {
 		let errors = errors
 			.into_iter()
 			.fold(::std::string::String::new(), |mut accum, error| {
-				use ::std::fmt::Write;
 				::std::writeln!(&mut accum, "{error}").unwrap();
 				accum
 			});

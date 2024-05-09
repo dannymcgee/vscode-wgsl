@@ -1,0 +1,21 @@
+================================================================================
+tests::common::attributes / #2
+================================================================================
+(AttributeList
+  attributes: [
+    (Attribute
+      at_sign: `@` (Punct (1:1..1:2)),
+      name: `builtin` (Attribute (1:2..1:9)),
+      params: (ArgumentList
+        brace_open: `(` (Brace (1:9..1:10)),
+        arguments: [
+          (Expr::Primary (PrimaryExpr
+            expr: (Expr::Ident (IdentExpr::Leaf `position` (Ident (1:10..1:18)))),
+          )),
+        ],
+        brace_close: `)` (Brace (1:18..1:19)),
+      ),
+    ),
+  ],
+)
+================================================================================

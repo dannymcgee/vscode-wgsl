@@ -1,8 +1,12 @@
+use snapshot::{begin_snapshots, snapshot, snapshot_test};
+
 use crate::common::AttributeList;
 
-#[test]
+begin_snapshots!();
+
+#[snapshot_test]
 fn attributes() {
-	super::parse::<AttributeList>("@fragment");
-	super::parse::<AttributeList>("@builtin(position)");
-	super::parse::<AttributeList>("@group(0) @binding(0)");
+	snapshot!(AttributeList "@fragment");
+	snapshot!(AttributeList "@builtin(position)");
+	snapshot!(AttributeList "@group(0) @binding(0)");
 }
