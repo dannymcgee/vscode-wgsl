@@ -37,11 +37,7 @@ pub fn snapshot(input: TokenStream) -> TokenStream {
 	quote! {{
 		use ::std::fmt::Write;
 
-		eprintln!("Crate directory: {}", ::core::env!("CARGO_MANIFEST_DIR"));
-		eprintln!("Module path: {}", ::std::module_path!());
-		eprintln!("Function name: {__func_name__}\n");
-
-		let snap_counts = __SNAPSHOT_COUNTS__.get_or_init(|| Default::default());
+		let snap_counts = __SNAPSHOT_COUNTS__.get_or_init(Default::default);
 		let index = {
 			let guard = snap_counts.lock();
 			let mut counts = guard.borrow_mut();
@@ -116,9 +112,6 @@ pub fn snapshot(input: TokenStream) -> TokenStream {
 
 		let filename = ::std::format!("{__func_name__}-{:03}.wgsl-ast", index);
 		let full_path = dirname.join(&filename);
-
-		// eprintln!("{:?}", dirname.join(&filename));
-		// eprintln!("{snapshot}");
 
 		if full_path.exists() {
 			let existing = ::std::fs::read_to_string(&full_path).unwrap();
