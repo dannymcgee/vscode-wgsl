@@ -9,22 +9,8 @@ mod stmt;
 mod traversal;
 mod utils;
 
-use gramatika::{Parse, ParseStreamer};
 use similar::{ChangeTag, TextDiff};
-use std::fmt::{self, Write};
-
-use crate::ParseStream;
-
-fn parse<P>(input: &str)
-where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
-	match ParseStream::from(input).parse::<P>() {
-		Ok(tree) => eprintln!("{:#?}", tree),
-		Err(err) => {
-			eprintln!("{}", err);
-			panic!();
-		}
-	}
-}
+use std::fmt::Write;
 
 fn diff(a: &str, b: &str) -> String {
 	let diff = TextDiff::from_lines(a, b);

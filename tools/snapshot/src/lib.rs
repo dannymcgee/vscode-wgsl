@@ -1,9 +1,8 @@
-use pm2::Literal;
 use proc_macro::TokenStream;
 use quote::quote;
 use syn::{
 	parse::{Parse, ParseStream},
-	parse_macro_input, Ident, ItemFn,
+	parse_macro_input, Expr, Ident, ItemFn,
 };
 
 #[proc_macro]
@@ -175,7 +174,7 @@ pub fn snapshot_test(_attr: TokenStream, item: TokenStream) -> TokenStream {
 
 struct SnapshotTest {
 	node_type: Ident,
-	code: Literal,
+	code: Expr,
 }
 
 impl Parse for SnapshotTest {
