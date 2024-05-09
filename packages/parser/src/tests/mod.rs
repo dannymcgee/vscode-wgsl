@@ -55,18 +55,6 @@ where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
 	assert_eq!(result, expected, "\n{}", diff(&result, &expected));
 }
 
-fn expect_error<P>(source: &str, expected: &str)
-where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
-	let result = match ParseStream::from(source).parse::<P>() {
-		Ok(node) => format!("{node:#?}"),
-		Err(err) => format!("{err}"),
-	};
-	let result = result.trim();
-	let expected = expected.trim();
-
-	assert_eq!(result, expected, "\n{}", diff(result, expected));
-}
-
 macro_rules! token {
 	($Variant:ident $lexeme:literal $($span:tt)+) => {
 		$crate::token::Token::$Variant(

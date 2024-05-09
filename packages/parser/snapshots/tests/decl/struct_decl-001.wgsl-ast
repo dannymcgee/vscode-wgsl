@@ -1,0 +1,33 @@
+================================================================================
+struct_decl / #1
+================================================================================
+(StructDecl
+  storage: `struct` (Keyword (2:3..2:9)),
+  name: `Data` (Struct (2:10..2:14)),
+  body: (StructBody
+    open_brace: `{` (Brace (2:15..2:16)),
+    fields: [
+      (Decl::Field (FieldDecl
+        name: `a` (Field (3:4..3:5)),
+        ty: (TypeDecl
+          annotator: `:` (Punct (3:5..3:6)),
+          name: (IdentExpr::Leaf `i32` (Type (3:7..3:10))),
+        ),
+        separator: `,` (Punct (3:10..3:11)),
+      )),
+      (Decl::Field (FieldDecl
+        name: `b` (Field (4:4..4:5)),
+        ty: (TypeDecl
+          annotator: `:` (Punct (4:5..4:6)),
+          name: (IdentExpr::Leaf `vec2` (Type (4:7..4:11))),
+          child_ty: (TypeDecl
+            name: (IdentExpr::Leaf `f32` (Type (4:12..4:15))),
+          ),
+        ),
+        separator: `,` (Punct (4:16..4:17)),
+      )),
+    ],
+    close_brace: `}` (Brace (5:3..5:4)),
+  ),
+)
+================================================================================

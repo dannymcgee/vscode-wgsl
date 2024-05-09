@@ -1,0 +1,16 @@
+================================================================================
+import_path_decl / #1
+================================================================================
+(Decl::ImportPath (ImportPathDecl
+  keyword: `#define_import_path` (Directive (2:3..2:22)),
+  path: (ImportPath::Namespaced (NamespacedImportPath
+    namespace: `foo` (Module (2:23..2:26)),
+    path: (ImportPath::Namespaced (NamespacedImportPath
+      namespace: `bar` (Module (2:28..2:31)),
+      path: (ImportPath::Leaf (ImportPathLeaf
+        name: `baz` (Module (2:33..2:36)),
+      )),
+    )),
+  )),
+))
+================================================================================

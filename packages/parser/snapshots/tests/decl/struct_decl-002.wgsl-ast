@@ -1,0 +1,126 @@
+================================================================================
+struct_decl / #2
+================================================================================
+(StructDecl
+  storage: `struct` (Keyword (2:3..2:9)),
+  name: `VertexOutput` (Struct (2:10..2:22)),
+  body: (StructBody
+    open_brace: `{` (Brace (2:23..2:24)),
+    fields: [
+      (Decl::Field (FieldDecl
+        attributes: (AttributeList
+          attributes: [
+            (Attribute
+              at_sign: `@` (Punct (3:4..3:5)),
+              name: `builtin` (Attribute (3:5..3:12)),
+              params: (ArgumentList
+                brace_open: `(` (Brace (3:12..3:13)),
+                arguments: [
+                  (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `position` (Ident (3:13..3:21)))),
+                  )),
+                ],
+                brace_close: `)` (Brace (3:21..3:22)),
+              ),
+            ),
+          ],
+        ),
+        name: `clip_position` (Field (3:23..3:36)),
+        ty: (TypeDecl
+          annotator: `:` (Punct (3:36..3:37)),
+          name: (IdentExpr::Leaf `vec4` (Type (3:38..3:42))),
+          child_ty: (TypeDecl
+            name: (IdentExpr::Leaf `f32` (Type (3:43..3:46))),
+          ),
+        ),
+        separator: `,` (Punct (3:47..3:48)),
+      )),
+      (Decl::Field (FieldDecl
+        attributes: (AttributeList
+          attributes: [
+            (Attribute
+              at_sign: `@` (Punct (4:4..4:5)),
+              name: `location` (Attribute (4:5..4:13)),
+              params: (ArgumentList
+                brace_open: `(` (Brace (4:13..4:14)),
+                arguments: [
+                  (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Literal `0` (IntLiteral (4:14..4:15))),
+                  )),
+                ],
+                brace_close: `)` (Brace (4:15..4:16)),
+              ),
+            ),
+          ],
+        ),
+        name: `tex_coords` (Field (4:17..4:27)),
+        ty: (TypeDecl
+          annotator: `:` (Punct (4:27..4:28)),
+          name: (IdentExpr::Leaf `vec2` (Type (4:29..4:33))),
+          child_ty: (TypeDecl
+            name: (IdentExpr::Leaf `f32` (Type (4:34..4:37))),
+          ),
+        ),
+        separator: `,` (Punct (4:38..4:39)),
+      )),
+      (Decl::Field (FieldDecl
+        attributes: (AttributeList
+          attributes: [
+            (Attribute
+              at_sign: `@` (Punct (5:4..5:5)),
+              name: `location` (Attribute (5:5..5:13)),
+              params: (ArgumentList
+                brace_open: `(` (Brace (5:13..5:14)),
+                arguments: [
+                  (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Literal `1` (IntLiteral (5:14..5:15))),
+                  )),
+                ],
+                brace_close: `)` (Brace (5:15..5:16)),
+              ),
+            ),
+          ],
+        ),
+        name: `world_normal` (Field (5:17..5:29)),
+        ty: (TypeDecl
+          annotator: `:` (Punct (5:29..5:30)),
+          name: (IdentExpr::Leaf `vec3` (Type (5:31..5:35))),
+          child_ty: (TypeDecl
+            name: (IdentExpr::Leaf `f32` (Type (5:36..5:39))),
+          ),
+        ),
+        separator: `,` (Punct (5:40..5:41)),
+      )),
+      (Decl::Field (FieldDecl
+        attributes: (AttributeList
+          attributes: [
+            (Attribute
+              at_sign: `@` (Punct (6:4..6:5)),
+              name: `location` (Attribute (6:5..6:13)),
+              params: (ArgumentList
+                brace_open: `(` (Brace (6:13..6:14)),
+                arguments: [
+                  (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Literal `2` (IntLiteral (6:14..6:15))),
+                  )),
+                ],
+                brace_close: `)` (Brace (6:15..6:16)),
+              ),
+            ),
+          ],
+        ),
+        name: `world_position` (Field (6:17..6:31)),
+        ty: (TypeDecl
+          annotator: `:` (Punct (6:31..6:32)),
+          name: (IdentExpr::Leaf `vec3` (Type (6:33..6:37))),
+          child_ty: (TypeDecl
+            name: (IdentExpr::Leaf `f32` (Type (6:38..6:41))),
+          ),
+        ),
+        separator: `,` (Punct (6:42..6:43)),
+      )),
+    ],
+    close_brace: `}` (Brace (7:3..7:4)),
+  ),
+)
+================================================================================

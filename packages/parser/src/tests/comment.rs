@@ -6,15 +6,6 @@ use crate::{ParseResult, ParseStream, SyntaxTree};
 
 #[test]
 fn line_comment() {
-	if matches!(
-		std::env::var("WGSL_UPDATE_SNAPSHOTS")
-			.as_ref()
-			.map(|var| var.as_str()),
-		Ok("true"),
-	) {
-		panic!("It's working!");
-	}
-
 	let input = r#"
 // Here's a line comment
 const PI: f32 = 3.14159;

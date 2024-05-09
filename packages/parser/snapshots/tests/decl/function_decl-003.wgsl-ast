@@ -1,0 +1,47 @@
+================================================================================
+function_decl / #3
+================================================================================
+(FunctionDecl
+  storage: `fn` (Keyword (2:3..2:5)),
+  name: `mul` (Function (2:6..2:9)),
+  params: [
+    (Decl::Param (ParamDecl
+      name: `a` (Ident (2:10..2:11)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (2:11..2:12)),
+        name: (IdentExpr::Leaf `f32` (Type (2:13..2:16))),
+      ),
+    )),
+    (Decl::Param (ParamDecl
+      name: `b` (Ident (2:18..2:19)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (2:19..2:20)),
+        name: (IdentExpr::Leaf `f32` (Type (2:21..2:24))),
+      ),
+    )),
+  ],
+  return_ty: (TypeDecl
+    annotator: `->` (Operator (2:26..2:28)),
+    name: (IdentExpr::Leaf `f32` (Type (2:29..2:32))),
+  ),
+  body: (BlockStmt
+    brace_open: `{` (Brace (2:33..2:34)),
+    stmts: [
+      (Stmt::Return (ReturnStmt
+        keyword: `return` (Keyword (3:4..3:10)),
+        value: (Expr::Binary (BinaryExpr
+          lhs: (Expr::Primary (PrimaryExpr
+            expr: (Expr::Ident (IdentExpr::Leaf `a` (Ident (3:11..3:12)))),
+          )),
+          op: `*` (Operator (3:13..3:14)),
+          rhs: (Expr::Primary (PrimaryExpr
+            expr: (Expr::Ident (IdentExpr::Leaf `b` (Ident (3:15..3:16)))),
+          )),
+        )),
+        semicolon: `;` (Punct (3:16..3:17)),
+      )),
+    ],
+    brace_close: `}` (Brace (4:3..4:4)),
+  ),
+)
+================================================================================

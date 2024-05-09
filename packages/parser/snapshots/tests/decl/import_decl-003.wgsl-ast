@@ -1,0 +1,25 @@
+================================================================================
+import_decl / #3
+================================================================================
+(Decl::Import (ImportDecl
+  keyword: `#import` (Directive (1:1..1:8)),
+  path: (ImportPath::Namespaced (NamespacedImportPath
+    namespace: `lorem` (Module (1:9..1:14)),
+    path: (ImportPath::Namespaced (NamespacedImportPath
+      namespace: `ipsum` (Module (1:16..1:21)),
+      path: (ImportPath::Block (ImportPathBlock
+        brace_open: `{` (Brace (1:23..1:24)),
+        paths: [
+          (ImportPath::Leaf (ImportPathLeaf
+            name: `Dolor` (Module (1:24..1:29)),
+          )),
+          (ImportPath::Leaf (ImportPathLeaf
+            name: `SitAmet` (Module (1:31..1:38)),
+          )),
+        ],
+        brace_close: `}` (Brace (1:38..1:39)),
+      )),
+    )),
+  )),
+))
+================================================================================

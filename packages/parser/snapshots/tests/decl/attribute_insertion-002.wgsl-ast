@@ -1,0 +1,49 @@
+================================================================================
+attribute_insertion / #2
+================================================================================
+(Decl::Var (VarDecl
+  attributes: (AttributeList
+    attributes: [
+      (Attribute
+        at_sign: `@` (Punct (2:3..2:4)),
+        name: `group` (Attribute (2:4..2:9)),
+        params: (ArgumentList
+          brace_open: `(` (Brace (2:9..2:10)),
+          arguments: [
+            (Expr::Primary (PrimaryExpr
+              expr: (Expr::Literal `0` (IntLiteral (2:10..2:11))),
+            )),
+          ],
+          brace_close: `)` (Brace (2:11..2:12)),
+        ),
+      ),
+      (Attribute
+        at_sign: `@` (Punct (2:13..2:14)),
+        name: `binding` (Attribute (2:14..2:21)),
+        params: (ArgumentList
+          brace_open: `(` (Brace (2:21..2:22)),
+          arguments: [
+            (Expr::Primary (PrimaryExpr
+              expr: (Expr::Literal `0` (IntLiteral (2:22..2:23))),
+            )),
+          ],
+          brace_close: `)` (Brace (2:23..2:24)),
+        ),
+      ),
+    ],
+  ),
+  storage: `var` (Keyword (3:3..3:6)),
+  storage_qualifiers: [
+    `uniform` (Keyword (3:7..3:14)),
+  ],
+  name: `uniforms` (Ident (3:16..3:24)),
+  ty: (TypeDecl
+    annotator: `:` (Punct (3:24..3:25)),
+    name: (IdentExpr::Namespaced (NamespacedIdent
+      namespace: `common` (Module (3:26..3:32)),
+      ident: (IdentExpr::Leaf `Uniforms` (Struct (3:34..3:42))),
+    )),
+  ),
+  semicolon: `;` (Punct (3:42..3:43)),
+))
+================================================================================
