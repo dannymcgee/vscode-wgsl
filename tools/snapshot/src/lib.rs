@@ -36,6 +36,7 @@ pub fn snapshot(input: TokenStream) -> TokenStream {
 
 	quote! {{
 		use ::std::fmt::Write;
+		use ::itertools::Itertools;
 
 		let snap_counts = __SNAPSHOT_COUNTS__.get_or_init(Default::default);
 		let index = {
@@ -77,7 +78,15 @@ pub fn snapshot(input: TokenStream) -> TokenStream {
 				accum
 			});
 
-		let title = ::std::format!("{__func_name__} / #{index}");
+		let mod_path = ::std::module_path!()
+			.split("::")
+			.skip(1)
+			.collect_vec();
+
+		let title = ::std::format!(
+			"{}::{__func_name__} / #{index}",
+			mod_path.iter().join("::"),
+		);
 
 		let mut snapshot = ::std::format!(
 			"================================================================================\n\
@@ -105,7 +114,6 @@ pub fn snapshot(input: TokenStream) -> TokenStream {
 		::std::writeln!(&mut snapshot, "{}", "=".repeat(80)).unwrap();
 
 		let crate_root = ::core::env!("CARGO_MANIFEST_DIR");
-		let mod_path = ::std::module_path!().split("::").skip(1);
 		let mut dirname = ::std::path::PathBuf::from(crate_root);
 		dirname.push("snapshots");
 		dirname.extend(mod_path);

@@ -1,5 +1,5 @@
 ================================================================================
-import_path_decl / #1
+tests::decl::import_path_decl / #1
 ================================================================================
 (Decl::ImportPath (ImportPathDecl
   keyword: `#define_import_path` (Directive (2:3..2:22)),

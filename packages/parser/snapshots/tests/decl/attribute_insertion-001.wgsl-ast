@@ -1,5 +1,5 @@
 ================================================================================
-attribute_insertion / #1
+tests::decl::attribute_insertion / #1
 ================================================================================
 (Decl::Function (FunctionDecl
   attributes: (AttributeList
