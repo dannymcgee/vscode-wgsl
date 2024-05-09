@@ -1,5 +1,5 @@
 {
-	"name": "@wgsl/workspace-tools",
+	"name": "@wgsl/tools",
 	"version": "0.0.1",
 	"dependencies": {
 		"@nx/devkit": "18.3.4",

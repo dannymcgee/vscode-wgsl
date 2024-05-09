@@ -1,36 +1,36 @@
 {
-	"name": "workspace-tools",
+	"name": "plugin",
 	"$schema": "../../node_modules/nx/schemas/project-schema.json",
 	"projectType": "library",
-	"sourceRoot": "plugins/workspace-tools/src",
+	"sourceRoot": "tools/plugin/src",
 	"tags": [],
 	"targets": {
 		"build": {
 			"executor": "@nx/js:tsc",
 			"outputs": ["{options.outputPath}"],
 			"options": {
-				"outputPath": "dist/plugins/workspace-tools",
-				"main": "plugins/workspace-tools/src/index.ts",
-				"tsConfig": "plugins/workspace-tools/tsconfig.lib.json",
+				"outputPath": "dist/tools/plugin",
+				"main": "tools/plugin/src/index.ts",
+				"tsConfig": "tols/plugin/tsconfig.lib.json",
 				"assets": [
-					"plugins/workspace-tools/*.md",
+					"tools/plugin/*.md",
 					{
-						"input": "./plugins/workspace-tools/src",
+						"input": "./tools/plugin/src",
 						"glob": "**/!(*.ts)",
 						"output": "./src"
 					},
 					{
-						"input": "./plugins/workspace-tools/src",
+						"input": "./tools/plugin/src",
 						"glob": "**/*.d.ts",
 						"output": "./src"
 					},
 					{
-						"input": "./plugins/workspace-tools",
+						"input": "./tools/plugin",
 						"glob": "generators.json",
 						"output": "."
 					},
 					{
-						"input": "./plugins/workspace-tools",
+						"input": "./tools/plugin",
 						"glob": "executors.json",
 						"output": "."
 					}
@@ -44,7 +44,7 @@
 			"executor": "@nx/jest:jest",
 			"outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
 			"options": {
-				"jestConfig": "plugins/workspace-tools/jest.config.ts"
+				"jestConfig": "tools/plugin/jest.config.ts"
 			}
 		}
 	}

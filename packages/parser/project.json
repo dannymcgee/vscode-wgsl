@@ -6,7 +6,7 @@
 	"tags": [],
 	"targets": {
 		"test": {
-			"executor": "@wgsl/workspace-tools:cargo-snapshot-test",
+			"executor": "@wgsl/tools:cargo-snapshot-test",
 			"options": {
 				"package": "wgsl-parser"
 			}

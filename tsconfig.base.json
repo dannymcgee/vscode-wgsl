@@ -17,7 +17,7 @@
 		"strict": true,
 		"paths": {
 			"@wgsl/grammar": ["packages/grammar/src/index.ts"],
-			"@wgsl/workspace-tools": ["plugins/workspace-tools/src/index.ts"]
+			"@wgsl/tools": ["tools/plugin/src/index.ts"]
 		}
 	},
 	"exclude": ["node_modules", "tmp"]
