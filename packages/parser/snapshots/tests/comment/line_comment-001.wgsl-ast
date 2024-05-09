@@ -1,0 +1,28 @@
+================================================================================
+tests::comment::line_comment / #1
+================================================================================
+(SyntaxTree
+  inner: [
+    (Decl::Const (VarDecl
+      storage: `const` (Keyword (3:3..3:8)),
+      name: `PI` (Ident (3:9..3:11)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (3:11..3:12)),
+        name: (IdentExpr::Leaf `f32` (Type (3:13..3:16))),
+      ),
+      assignment: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Literal `3.14159` (FloatLiteral (3:19..3:26))),
+      )),
+      semicolon: `;` (Punct (3:26..3:27)),
+    )),
+  ],
+)
+--- Comments -------------------------------------------------------------------
+(Comment::Line (LineComment
+  start: `//` (CommentStart (2:3..2:5)),
+  text: (Text
+    `Here's a line comment` (2:6..2:27)
+  ),
+))
+
+================================================================================
