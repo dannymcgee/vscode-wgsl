@@ -109,17 +109,14 @@ fn attribute_insertion() {
 
 #[snapshot_test]
 fn import_path_decl() {
-	snapshot!(Decl r#"
-		#define_import_path foo::bar::baz
-	"#);
+	// Good
+	snapshot!(Decl "#define_import_path foo::bar::baz");
 
-	snapshot!(Decl r#"
-		#define_import_path foo::bar as baz
-	"#);
+	// Error (`as` binding)
+	snapshot!(Decl "#define_import_path foo::bar as baz");
 
-	snapshot!(Decl r#"
-		#define_import_path foo::bar::{baz}
-	"#);
+	// Error (block)
+	snapshot!(Decl r"#define_import_path foo::bar::{baz}");
 }
 
 #[test]

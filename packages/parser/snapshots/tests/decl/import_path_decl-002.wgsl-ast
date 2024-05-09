@@ -4,7 +4,7 @@ tests::decl::import_path_decl / #2
 
 ERROR: `as` bindings are not valid in `#define_import_path`
   |
-2 |         #define_import_path foo::bar as baz
-  |                                         ^--
+1 | #define_import_path foo::bar as baz
+  |                                 ^--
 
 ================================================================================
