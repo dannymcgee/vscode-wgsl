@@ -1,0 +1,139 @@
+================================================================================
+tests::stmt::loop_stmt / #2
+================================================================================
+(SyntaxTree
+  inner: [
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (2:3..2:5)),
+      name: `main` (Function (2:6..2:10)),
+      params: [
+      ],
+      body: (BlockStmt
+        brace_open: `{` (Brace (2:13..2:14)),
+        stmts: [
+          (Stmt::Var (VarDecl
+            storage: `var` (Keyword (3:4..3:7)),
+            name: `a` (Ident (3:8..3:9)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (3:9..3:10)),
+              name: (IdentExpr::Leaf `i32` (Type (3:11..3:14))),
+            ),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::Literal `2` (IntLiteral (3:17..3:18))),
+            )),
+            semicolon: `;` (Punct (3:18..3:19)),
+          )),
+          (Stmt::Var (VarDecl
+            storage: `var` (Keyword (4:4..4:7)),
+            name: `i` (Ident (4:8..4:9)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (4:9..4:10)),
+              name: (IdentExpr::Leaf `i32` (Type (4:11..4:14))),
+            ),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::Literal `0` (IntLiteral (4:17..4:18))),
+            )),
+            semicolon: `;` (Punct (4:18..4:19)),
+          )),
+          (Stmt::Loop (LoopStmt
+            keyword: `loop` (Keyword (5:4..5:8)),
+            body: (BlockStmt
+              brace_open: `{` (Brace (5:9..5:10)),
+              stmts: [
+                (Stmt::If (IfStmt
+                  keyword: `if` (Keyword (6:5..6:7)),
+                  condition: (Expr::Binary (BinaryExpr
+                    lhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `i` (Ident (6:8..6:9)))),
+                    )),
+                    op: `>=` (Operator (6:10..6:12)),
+                    rhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Literal `4` (IntLiteral (6:13..6:14))),
+                    )),
+                  )),
+                  then_branch: (BlockStmt
+                    brace_open: `{` (Brace (6:15..6:16)),
+                    stmts: [
+                      (Stmt::Break (KeywordStmt
+                        keyword: `break` (Keyword (6:17..6:22)),
+                        semicolon: `;` (Punct (6:22..6:23)),
+                      )),
+                    ],
+                    brace_close: `}` (Brace (6:24..6:25)),
+                  ),
+                )),
+                (Stmt::Var (VarDecl
+                  storage: `let` (Keyword (8:5..8:8)),
+                  name: `step` (Ident (8:9..8:13)),
+                  ty: (TypeDecl
+                    annotator: `:` (Punct (8:13..8:14)),
+                    name: (IdentExpr::Leaf `i32` (Type (8:15..8:18))),
+                  ),
+                  assignment: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Literal `1` (IntLiteral (8:21..8:22))),
+                  )),
+                  semicolon: `;` (Punct (8:22..8:23)),
+                )),
+                (Stmt::Expr (ExprStmt
+                  expr: (Expr::Assignment (BinaryExpr
+                    lhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `i` (Ident (9:5..9:6)))),
+                    )),
+                    op: `+=` (Operator (9:7..9:9)),
+                    rhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `step` (Ident (9:10..9:14)))),
+                    )),
+                  )),
+                  semicolon: `;` (Punct (9:14..9:15)),
+                )),
+                (Stmt::If (IfStmt
+                  keyword: `if` (Keyword (10:5..10:7)),
+                  condition: (Expr::Binary (BinaryExpr
+                    lhs: (Expr::Binary (BinaryExpr
+                      lhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `i` (Ident (10:8..10:9)))),
+                      )),
+                      op: `%` (Operator (10:10..10:11)),
+                      rhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `2` (IntLiteral (10:12..10:13))),
+                      )),
+                    )),
+                    op: `==` (Operator (10:14..10:16)),
+                    rhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Literal `0` (IntLiteral (10:17..10:18))),
+                    )),
+                  )),
+                  then_branch: (BlockStmt
+                    brace_open: `{` (Brace (10:19..10:20)),
+                    stmts: [
+                      (Stmt::Continue (KeywordStmt
+                        keyword: `continue` (Keyword (10:21..10:29)),
+                        semicolon: `;` (Punct (10:29..10:30)),
+                      )),
+                    ],
+                    brace_close: `}` (Brace (10:31..10:32)),
+                  ),
+                )),
+                (Stmt::Expr (ExprStmt
+                  expr: (Expr::Assignment (BinaryExpr
+                    lhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `a` (Ident (12:5..12:6)))),
+                    )),
+                    op: `*=` (Operator (12:7..12:9)),
+                    rhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Literal `2` (IntLiteral (12:10..12:11))),
+                    )),
+                  )),
+                  semicolon: `;` (Punct (12:11..12:12)),
+                )),
+              ],
+              brace_close: `}` (Brace (13:4..13:5)),
+            ),
+          )),
+        ],
+        brace_close: `}` (Brace (14:3..14:4)),
+      ),
+    )),
+  ],
+)
+================================================================================

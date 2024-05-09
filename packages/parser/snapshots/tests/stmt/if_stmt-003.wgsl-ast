@@ -1,0 +1,79 @@
+================================================================================
+tests::stmt::if_stmt / #3
+================================================================================
+(Stmt::If (IfStmt
+  keyword: `if` (Keyword (2:3..2:5)),
+  condition: (Expr::Primary (PrimaryExpr
+    expr: (Expr::Literal `false` (Keyword (2:6..2:11))),
+  )),
+  then_branch: (BlockStmt
+    brace_open: `{` (Brace (2:12..2:13)),
+    stmts: [
+      (Stmt::Return (ReturnStmt
+        keyword: `return` (Keyword (3:4..3:10)),
+        semicolon: `;` (Punct (3:10..3:11)),
+      )),
+    ],
+    brace_close: `}` (Brace (4:3..4:4)),
+  ),
+  else_branch: (ElseStmt
+    keyword: `else` (Keyword (4:5..4:9)),
+    body: (Stmt::If (IfStmt
+      keyword: `if` (Keyword (4:10..4:12)),
+      condition: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Literal `true` (Keyword (4:13..4:17))),
+      )),
+      then_branch: (BlockStmt
+        brace_open: `{` (Brace (4:18..4:19)),
+        stmts: [
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (5:4..5:10)),
+            semicolon: `;` (Punct (5:10..5:11)),
+          )),
+        ],
+        brace_close: `}` (Brace (6:3..6:4)),
+      ),
+      else_branch: (ElseStmt
+        keyword: `else` (Keyword (6:5..6:9)),
+        body: (Stmt::If (IfStmt
+          keyword: `if` (Keyword (6:10..6:12)),
+          condition: (Expr::Binary (BinaryExpr
+            lhs: (Expr::Binary (BinaryExpr
+              lhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Literal `2` (IntLiteral (6:13..6:14))),
+              )),
+              op: `+` (Operator (6:15..6:16)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Literal `2` (IntLiteral (6:17..6:18))),
+              )),
+            )),
+            op: `==` (Operator (6:19..6:21)),
+            rhs: (Expr::Primary (PrimaryExpr
+              expr: (Expr::Literal `5` (IntLiteral (6:22..6:23))),
+            )),
+          )),
+          then_branch: (BlockStmt
+            brace_open: `{` (Brace (6:24..6:25)),
+            stmts: [
+              (Stmt::Return (ReturnStmt
+                keyword: `return` (Keyword (7:4..7:10)),
+                semicolon: `;` (Punct (7:10..7:11)),
+              )),
+            ],
+            brace_close: `}` (Brace (8:3..8:4)),
+          ),
+          else_branch: (ElseStmt
+            keyword: `else` (Keyword (8:5..8:9)),
+            body: (Stmt::Block (BlockStmt
+              brace_open: `{` (Brace (8:10..8:11)),
+              stmts: [
+              ],
+              brace_close: `}` (Brace (8:11..8:12)),
+            )),
+          ),
+        )),
+      ),
+    )),
+  ),
+))
+================================================================================

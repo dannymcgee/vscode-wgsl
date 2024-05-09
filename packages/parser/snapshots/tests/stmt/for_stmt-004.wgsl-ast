@@ -1,0 +1,62 @@
+================================================================================
+tests::stmt::for_stmt / #4
+================================================================================
+(Stmt::For (ForStmt
+  keyword: `for` (Keyword (2:3..2:6)),
+  initializer: (Stmt::Empty `;` (Punct (2:8..2:9))),
+  condition: (Stmt::Expr (ExprStmt
+    expr: (Expr::Binary (BinaryExpr
+      lhs: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Ident (IdentExpr::Leaf `foo` (Ident (2:10..2:13)))),
+        postfix: (PostfixExpr
+          accessor: (Accessor::Dot `.` (Punct (2:13..2:14))),
+          expr: (Expr::Primary (PrimaryExpr
+            expr: (Expr::Ident (IdentExpr::Leaf `iter` (Field (2:14..2:18)))),
+          )),
+        ),
+      )),
+      op: `<` (Operator (2:19..2:20)),
+      rhs: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Literal `4` (IntLiteral (2:21..2:22))),
+      )),
+    )),
+    semicolon: `;` (Punct (2:22..2:23)),
+  )),
+  increment: (Expr::UnaryPost (UnaryPostExpr
+    expr: (Expr::Primary (PrimaryExpr
+      expr: (Expr::Ident (IdentExpr::Leaf `foo` (Ident (2:24..2:27)))),
+      postfix: (PostfixExpr
+        accessor: (Accessor::Dot `.` (Punct (2:27..2:28))),
+        expr: (Expr::Primary (PrimaryExpr
+          expr: (Expr::Ident (IdentExpr::Leaf `iter` (Field (2:28..2:32)))),
+        )),
+      ),
+    )),
+    op: `++` (Operator (2:32..2:34)),
+  )),
+  body: (BlockStmt
+    brace_open: `{` (Brace (2:36..2:37)),
+    stmts: [
+      (Stmt::Expr (ExprStmt
+        expr: (Expr::Assignment (BinaryExpr
+          lhs: (Expr::Primary (PrimaryExpr
+            expr: (Expr::Ident (IdentExpr::Leaf `foo` (Ident (3:4..3:7)))),
+            postfix: (PostfixExpr
+              accessor: (Accessor::Dot `.` (Punct (3:7..3:8))),
+              expr: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `value` (Field (3:8..3:13)))),
+              )),
+            ),
+          )),
+          op: `+=` (Operator (3:14..3:16)),
+          rhs: (Expr::Primary (PrimaryExpr
+            expr: (Expr::Literal `2` (IntLiteral (3:17..3:18))),
+          )),
+        )),
+        semicolon: `;` (Punct (3:18..3:19)),
+      )),
+    ],
+    brace_close: `}` (Brace (4:3..4:4)),
+  ),
+))
+================================================================================
