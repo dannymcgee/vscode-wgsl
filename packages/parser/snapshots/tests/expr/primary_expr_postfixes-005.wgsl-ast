@@ -1,0 +1,19 @@
+================================================================================
+tests::expr::primary_expr_postfixes / #5
+================================================================================
+(Expr::Binary (BinaryExpr
+  lhs: (Expr::Primary (PrimaryExpr
+    expr: (Expr::Ident (IdentExpr::Leaf `light` (Ident (1:1..1:6)))),
+    postfix: (PostfixExpr
+      accessor: (Accessor::Dot `.` (Punct (1:6..1:7))),
+      expr: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Ident (IdentExpr::Leaf `color` (Field (1:7..1:12)))),
+      )),
+    ),
+  )),
+  op: `*` (Operator (1:13..1:14)),
+  rhs: (Expr::Primary (PrimaryExpr
+    expr: (Expr::Ident (IdentExpr::Leaf `ambient_strength` (Ident (1:15..1:31)))),
+  )),
+))
+================================================================================

@@ -1,0 +1,19 @@
+================================================================================
+tests::expr::bitcast_expr / #1
+================================================================================
+(Expr::Primary (PrimaryExpr
+  expr: (Expr::Bitcast (BitcastExpr
+    keyword: `bitcast` (Keyword (1:1..1:8)),
+    ty: (TypeDecl
+      name: (IdentExpr::Leaf `f32` (Type (1:9..1:12))),
+    ),
+    expr: (GroupExpr
+      brace_open: `(` (Brace (1:13..1:14)),
+      expr: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Ident (IdentExpr::Leaf `foo` (Ident (1:14..1:17)))),
+      )),
+      brace_close: `)` (Brace (1:17..1:18)),
+    ),
+  )),
+))
+================================================================================

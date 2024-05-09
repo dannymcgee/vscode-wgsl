@@ -1,0 +1,13 @@
+================================================================================
+tests::expr::compound_assignment_expr / #8
+================================================================================
+(Expr::Assignment (BinaryExpr
+  lhs: (Expr::Primary (PrimaryExpr
+    expr: (Expr::Ident (IdentExpr::Leaf `foo` (Ident (1:1..1:4)))),
+  )),
+  op: `^=` (Operator (1:5..1:7)),
+  rhs: (Expr::Primary (PrimaryExpr
+    expr: (Expr::Literal `2` (IntLiteral (1:8..1:9))),
+  )),
+))
+================================================================================

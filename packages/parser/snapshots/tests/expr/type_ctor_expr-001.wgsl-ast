@@ -1,0 +1,29 @@
+================================================================================
+tests::expr::type_ctor_expr / #1
+================================================================================
+(Expr::Primary (PrimaryExpr
+  expr: (Expr::TypeCtor (TypeCtorExpr
+    ty: (TypeDecl
+      name: (IdentExpr::Leaf `vec3` (Type (1:1..1:5))),
+      child_ty: (TypeDecl
+        name: (IdentExpr::Leaf `f32` (Type (1:6..1:9))),
+      ),
+    ),
+    arguments: (ArgumentList
+      brace_open: `(` (Brace (1:10..1:11)),
+      arguments: [
+        (Expr::Primary (PrimaryExpr
+          expr: (Expr::Literal `1.0` (FloatLiteral (1:11..1:14))),
+        )),
+        (Expr::Primary (PrimaryExpr
+          expr: (Expr::Literal `1.0` (FloatLiteral (1:16..1:19))),
+        )),
+        (Expr::Primary (PrimaryExpr
+          expr: (Expr::Literal `1.0` (FloatLiteral (1:21..1:24))),
+        )),
+      ],
+      brace_close: `)` (Brace (1:24..1:25)),
+    ),
+  )),
+))
+================================================================================
