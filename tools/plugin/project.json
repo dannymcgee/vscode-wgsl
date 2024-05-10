@@ -44,7 +44,17 @@
 			"executor": "@nx/jest:jest",
 			"outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
 			"options": {
-				"jestConfig": "tools/plugin/jest.config.ts"
+				"jestConfig": "tools/plugin/jest.config.ts",
+				"passWithNoTests": true
+			}
+		},
+		"format": {
+			"executor": "nx:run-commands",
+			"options": {
+				"command": "\n"
+			},
+			"configurations": {
+				"ci": {}
 			}
 		}
 	}

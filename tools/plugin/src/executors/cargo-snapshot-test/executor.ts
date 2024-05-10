@@ -4,7 +4,7 @@ import cargoTest from "@nxrs/cargo/src/executors/test/executor";
 import CliOptions from "./schema";
 
 export default async function (opts: CliOptions, ctx: ExecutorContext) {
-	const options = { ...opts };
+	let options = { ...opts };
 	mergeEnv(options);
 
 	return cargoTest(options, ctx);

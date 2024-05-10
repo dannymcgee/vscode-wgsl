@@ -16,6 +16,17 @@
 				"failOnWarnings": true,
 				"noDeps": true
 			}
+		},
+		"format": {
+			"executor": "nx:run-commands",
+			"options": {
+				"command": "cargo +nightly fmt -p utils"
+			},
+			"configurations": {
+				"ci": {
+					"command": "cargo +nightly fmt -p utils -- --check"
+				}
+			}
 		}
 	}
 }

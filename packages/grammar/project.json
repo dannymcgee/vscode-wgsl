@@ -15,6 +15,15 @@
 		},
 		"lint": {
 			"executor": "@nx/eslint:lint"
+		},
+		"format": {
+			"executor": "nx:run-commands",
+			"options": {
+				"command": "\n"
+			},
+			"configurations": {
+				"ci": {}
+			}
 		}
 	}
 }

@@ -1,0 +1,15 @@
+name: PR Validation
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate-affected:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+      - uses: ./.github/actions/setup-node
+      - name: nx affected
+        run: npx nx affected -t format lint test --configuration ci
