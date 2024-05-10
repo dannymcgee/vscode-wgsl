@@ -298,6 +298,9 @@ impl Walk for SwitchStmt {
 impl Walk for CaseStmt {
 	fn walk(&self, visitor: &mut dyn Visitor) {
 		if visitor.visit_case_stmt(self) == FlowControl::Continue {
+			for expr in self.selectors.iter() {
+				expr.walk(visitor);
+			}
 			self.body.walk(visitor);
 		}
 	}
