@@ -1,0 +1,24 @@
+================================================================================
+tests::expr::fn_call_expr / #2
+================================================================================
+(Expr::Primary (PrimaryExpr
+  expr: (Expr::FnCall (FnCallExpr
+    ident: (IdentExpr::Namespaced (NamespacedIdent
+      namespace: `some` (Module (1:1..1:5)),
+      ident: (IdentExpr::Leaf `imported_fn` (Function (1:7..1:18))),
+    )),
+    arguments: (ArgumentList
+      brace_open: `(` (Brace (1:18..1:19)),
+      arguments: [
+        (Expr::Primary (PrimaryExpr
+          expr: (Expr::Literal `4` (IntLiteral (1:19..1:20))),
+        )),
+        (Expr::Primary (PrimaryExpr
+          expr: (Expr::Literal `2` (IntLiteral (1:22..1:23))),
+        )),
+      ],
+      brace_close: `)` (Brace (1:23..1:24)),
+    ),
+  )),
+))
+================================================================================

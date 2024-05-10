@@ -1,0 +1,29 @@
+================================================================================
+tests::stmt::if_stmt / #1
+================================================================================
+(Stmt::If (IfStmt
+  keyword: `if` (Keyword (2:3..2:5)),
+  condition: (Expr::Primary (PrimaryExpr
+    expr: (Expr::Literal `true` (Keyword (2:6..2:10))),
+  )),
+  then_branch: (BlockStmt
+    brace_open: `{` (Brace (2:11..2:12)),
+    stmts: [
+      (Stmt::Discard (KeywordStmt
+        keyword: `discard` (Keyword (3:4..3:11)),
+        semicolon: `;` (Punct (3:11..3:12)),
+      )),
+    ],
+    brace_close: `}` (Brace (4:3..4:4)),
+  ),
+  else_branch: (ElseStmt
+    keyword: `else` (Keyword (4:5..4:9)),
+    body: (Stmt::Block (BlockStmt
+      brace_open: `{` (Brace (4:10..4:11)),
+      stmts: [
+      ],
+      brace_close: `}` (Brace (4:11..4:12)),
+    )),
+  ),
+))
+================================================================================

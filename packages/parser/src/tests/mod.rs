@@ -9,22 +9,8 @@ mod stmt;
 mod traversal;
 mod utils;
 
-use gramatika::{Parse, ParseStreamer};
 use similar::{ChangeTag, TextDiff};
-use std::fmt::{self, Write};
-
-use crate::ParseStream;
-
-fn parse<P>(input: &str)
-where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
-	match ParseStream::from(input).parse::<P>() {
-		Ok(tree) => eprintln!("{:#?}", tree),
-		Err(err) => {
-			eprintln!("{}", err);
-			panic!();
-		}
-	}
-}
+use std::fmt::Write;
 
 fn diff(a: &str, b: &str) -> String {
 	let diff = TextDiff::from_lines(a, b);
@@ -40,31 +26,6 @@ fn diff(a: &str, b: &str) -> String {
 			let _ = write!(accum, "{}{}", sign, change);
 			accum
 		})
-}
-
-fn assert_matches<P>(source: &str, expected: &str)
-where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
-	let result = match ParseStream::from(source).parse::<P>() {
-		Ok(node) => format!("{node:#?}"),
-		Err(err) => {
-			panic!("{err}");
-		}
-	};
-	let expected = expected.trim().replace('\t', "  ");
-
-	assert_eq!(result, expected, "\n{}", diff(&result, &expected));
-}
-
-fn expect_error<P>(source: &str, expected: &str)
-where P: Parse<Stream = crate::ParseStream> + fmt::Debug {
-	let result = match ParseStream::from(source).parse::<P>() {
-		Ok(node) => format!("{node:#?}"),
-		Err(err) => format!("{err}"),
-	};
-	let result = result.trim();
-	let expected = expected.trim();
-
-	assert_eq!(result, expected, "\n{}", diff(result, expected));
 }
 
 macro_rules! token {

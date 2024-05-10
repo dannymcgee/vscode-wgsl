@@ -1,0 +1,25 @@
+================================================================================
+tests::expr::group_expr / #1
+================================================================================
+(Expr::Binary (BinaryExpr
+  lhs: (Expr::Primary (PrimaryExpr
+    expr: (Expr::Group (GroupExpr
+      brace_open: `(` (Brace (1:1..1:2)),
+      expr: (Expr::Binary (BinaryExpr
+        lhs: (Expr::Primary (PrimaryExpr
+          expr: (Expr::Literal `2` (IntLiteral (1:2..1:3))),
+        )),
+        op: `+` (Operator (1:4..1:5)),
+        rhs: (Expr::Primary (PrimaryExpr
+          expr: (Expr::Literal `2` (IntLiteral (1:6..1:7))),
+        )),
+      )),
+      brace_close: `)` (Brace (1:7..1:8)),
+    )),
+  )),
+  op: `*` (Operator (1:9..1:10)),
+  rhs: (Expr::Primary (PrimaryExpr
+    expr: (Expr::Literal `4` (IntLiteral (1:11..1:12))),
+  )),
+))
+================================================================================

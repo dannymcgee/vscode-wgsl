@@ -14,8 +14,10 @@
 		"skipLibCheck": true,
 		"skipDefaultLibCheck": true,
 		"baseUrl": ".",
+		"strict": true,
 		"paths": {
-			"@wgsl/grammar": ["packages/grammar/src/index.ts"]
+			"@wgsl/grammar": ["packages/grammar/src/index.ts"],
+			"@wgsl/tools": ["tools/plugin/src/index.ts"]
 		}
 	},
 	"exclude": ["node_modules", "tmp"]

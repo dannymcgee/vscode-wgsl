@@ -1,0 +1,19 @@
+================================================================================
+tests::decl::var_decl / #5
+================================================================================
+(VarDecl
+  storage: `var` (Keyword (1:1..1:4)),
+  storage_qualifiers: [
+    `uniform` (Keyword (1:5..1:12)),
+  ],
+  name: `uniforms` (Ident (1:14..1:22)),
+  ty: (TypeDecl
+    annotator: `:` (Punct (1:22..1:23)),
+    name: (IdentExpr::Namespaced (NamespacedIdent
+      namespace: `common` (Module (1:24..1:30)),
+      ident: (IdentExpr::Leaf `Uniforms` (Struct (1:32..1:40))),
+    )),
+  ),
+  semicolon: `;` (Punct (1:40..1:41)),
+)
+================================================================================

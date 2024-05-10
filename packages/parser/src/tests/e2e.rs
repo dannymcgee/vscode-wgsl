@@ -1,13 +1,10 @@
+use snapshot::{begin_snapshots, snapshot, snapshot_test};
+
 use crate::SyntaxTree;
 
-#[test]
-fn e2e() {
-	for program in [
-		include_str!("../../test-files/shader.wgsl"),
-		include_str!("../../test-files/boids.wgsl"),
-		include_str!("../../test-files/shadow.wgsl"),
-		include_str!("../../test-files/water.wgsl"),
-	] {
-		super::parse::<SyntaxTree>(program);
-	}
+begin_snapshots!();
+
+#[snapshot_test]
+fn bevy_mesh_expanded() {
+	snapshot!(SyntaxTree include_str!("../../test-files/mesh.wgsl"));
 }

@@ -1,0 +1,43 @@
+================================================================================
+tests::comment::block_comment / #3
+================================================================================
+(SyntaxTree
+  inner: [
+    (Decl::Const (VarDecl
+      storage: `const` (Keyword (7:3..7:8)),
+      name: `PI` (Ident (7:9..7:11)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (7:11..7:12)),
+        name: (IdentExpr::Leaf `f32` (Type (7:13..7:16))),
+      ),
+      assignment: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Literal `3.14159` (FloatLiteral (7:19..7:26))),
+      )),
+      semicolon: `;` (Punct (7:26..7:27)),
+    )),
+  ],
+)
+--- Comments -------------------------------------------------------------------
+(Comment::Block (BlockComment
+  start: `/*` (CommentStart (2:3..2:5)),
+  children: [
+    (BlockCommentChild::Text (Text
+      `Here's a` (3:3..3:11)
+    )),
+    (BlockCommentChild::Comment (BlockComment
+      start: `/*` (CommentStart (3:12..3:14)),
+      children: [
+        (BlockCommentChild::Text (Text
+          `nested block comment` (3:15..3:35)
+        )),
+      ],
+      end: `*/` (CommentEnd (3:36..3:38)),
+    )),
+    (BlockCommentChild::Text (Text """
+       4 | it spans // (this is not a nested comment)
+       5 | 		a few lines
+    """)),
+  ],
+  end: `*/` (CommentEnd (6:3..6:5)),
+))
+================================================================================

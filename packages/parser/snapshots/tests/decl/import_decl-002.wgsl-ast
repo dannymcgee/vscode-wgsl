@@ -1,0 +1,17 @@
+================================================================================
+tests::decl::import_decl / #2
+================================================================================
+(Decl::Import (ImportDecl
+  keyword: `#import` (Directive (1:1..1:8)),
+  path: (ImportPath::Namespaced (NamespacedImportPath
+    namespace: `foo` (Module (1:9..1:12)),
+    path: (ImportPath::Namespaced (NamespacedImportPath
+      namespace: `bar` (Module (1:14..1:17)),
+      path: (ImportPath::Leaf (ImportPathLeaf
+        name: `baz` (Module (1:19..1:22)),
+        as_binding: `foo_bar_baz` (Module (1:26..1:37)),
+      )),
+    )),
+  )),
+))
+================================================================================

@@ -1,0 +1,19 @@
+================================================================================
+tests::expr::binary_expr / #4
+================================================================================
+(Expr::Binary (BinaryExpr
+  lhs: (Expr::Binary (BinaryExpr
+    lhs: (Expr::Primary (PrimaryExpr
+      expr: (Expr::Ident (IdentExpr::Leaf `idx` (Ident (1:1..1:4)))),
+    )),
+    op: `%` (Operator (1:5..1:6)),
+    rhs: (Expr::Primary (PrimaryExpr
+      expr: (Expr::Literal `15` (IntLiteral (1:7..1:9))),
+    )),
+  )),
+  op: `==` (Operator (1:10..1:12)),
+  rhs: (Expr::Primary (PrimaryExpr
+    expr: (Expr::Literal `0` (IntLiteral (1:13..1:14))),
+  )),
+))
+================================================================================

@@ -1,0 +1,14 @@
+{
+	"$schema": "https://json-schema.org/schema",
+	"version": 2,
+	"title": "CargoSnapshotTest executor",
+	"description": "",
+	"type": "object",
+	"properties": {
+		"update": {
+			"type": "boolean",
+			"description": "Update the snapshots instead of failing if they don't match."
+		}
+	},
+	"required": []
+}

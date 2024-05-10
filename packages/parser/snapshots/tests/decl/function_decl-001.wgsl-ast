@@ -1,0 +1,72 @@
+================================================================================
+tests::decl::function_decl / #1
+================================================================================
+(FunctionDecl
+  storage: `fn` (Keyword (2:3..2:5)),
+  name: `main` (Function (2:6..2:10)),
+  params: [
+  ],
+  return_ty: (TypeDecl
+    annotator: `->` (Operator (2:13..2:15)),
+    attributes: (AttributeList
+      attributes: [
+        (Attribute
+          at_sign: `@` (Punct (2:16..2:17)),
+          name: `location` (Attribute (2:17..2:25)),
+          params: (ArgumentList
+            brace_open: `(` (Brace (2:25..2:26)),
+            arguments: [
+              (Expr::Primary (PrimaryExpr
+                expr: (Expr::Literal `0` (IntLiteral (2:26..2:27))),
+              )),
+            ],
+            brace_close: `)` (Brace (2:27..2:28)),
+          ),
+        ),
+      ],
+    ),
+    name: (IdentExpr::Leaf `vec4` (Type (2:29..2:33))),
+    child_ty: (TypeDecl
+      name: (IdentExpr::Leaf `f32` (Type (2:34..2:37))),
+    ),
+  ),
+  body: (BlockStmt
+    brace_open: `{` (Brace (2:39..2:40)),
+    stmts: [
+      (Stmt::Return (ReturnStmt
+        keyword: `return` (Keyword (3:4..3:10)),
+        value: (Expr::Primary (PrimaryExpr
+          expr: (Expr::TypeCtor (TypeCtorExpr
+            ty: (TypeDecl
+              name: (IdentExpr::Leaf `vec4` (Type (3:11..3:15))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (3:16..3:19))),
+              ),
+            ),
+            arguments: (ArgumentList
+              brace_open: `(` (Brace (3:20..3:21)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `0.4` (FloatLiteral (3:21..3:24))),
+                )),
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `0.4` (FloatLiteral (3:26..3:29))),
+                )),
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `0.8` (FloatLiteral (3:31..3:34))),
+                )),
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `1.0` (FloatLiteral (3:36..3:39))),
+                )),
+              ],
+              brace_close: `)` (Brace (3:39..3:40)),
+            ),
+          )),
+        )),
+        semicolon: `;` (Punct (3:40..3:41)),
+      )),
+    ],
+    brace_close: `}` (Brace (4:3..4:4)),
+  ),
+)
+================================================================================

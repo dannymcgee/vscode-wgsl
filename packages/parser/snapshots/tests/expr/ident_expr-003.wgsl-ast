@@ -1,0 +1,13 @@
+================================================================================
+tests::expr::ident_expr / #3
+================================================================================
+(Expr::Primary (PrimaryExpr
+  expr: (Expr::Ident (IdentExpr::Namespaced (NamespacedIdent
+    namespace: `foo` (Module (1:1..1:4)),
+    ident: (IdentExpr::Namespaced (NamespacedIdent
+      namespace: `bar` (Module (1:6..1:9)),
+      ident: (IdentExpr::Leaf `baz` (Ident (1:11..1:14))),
+    )),
+  ))),
+))
+================================================================================

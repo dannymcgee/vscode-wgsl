@@ -5,7 +5,7 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 
 [dependencies]
-anyhow = "1.0"
+anyhow = { workspace = true }
 bevy_app = "0.13.2"
 bevy_core = "0.13.2"
 bevy_derive = "0.13.2"

@@ -1124,6 +1124,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "snapshot"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.60",
+]
+
+[[package]]
 name = "str_indices"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1445,6 +1455,7 @@ dependencies = [
  "lsp-types",
  "parking_lot",
  "similar",
+ "snapshot",
  "utils",
 ]
 

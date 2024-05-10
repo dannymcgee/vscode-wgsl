@@ -1,0 +1,19 @@
+================================================================================
+tests::expr::assignment_expr / #2
+================================================================================
+(Expr::Assignment (BinaryExpr
+  lhs: (Expr::Primary (PrimaryExpr
+    expr: (Expr::Ident (IdentExpr::Leaf `foo` (Ident (1:1..1:4)))),
+    postfix: (PostfixExpr
+      accessor: (Accessor::Dot `.` (Punct (1:4..1:5))),
+      expr: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Ident (IdentExpr::Leaf `bar` (Field (1:5..1:8)))),
+      )),
+    ),
+  )),
+  op: `=` (Operator (1:9..1:10)),
+  rhs: (Expr::Primary (PrimaryExpr
+    expr: (Expr::Literal `2` (IntLiteral (1:11..1:12))),
+  )),
+))
+================================================================================

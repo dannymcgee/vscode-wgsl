@@ -1,0 +1,22 @@
+================================================================================
+tests::stmt::if_stmt / #2
+================================================================================
+(Stmt::If (IfStmt
+  keyword: `if` (Keyword (2:3..2:5)),
+  condition: (Expr::Binary (BinaryExpr
+    lhs: (Expr::Primary (PrimaryExpr
+      expr: (Expr::Literal `0` (IntLiteral (2:6..2:7))),
+    )),
+    op: `!=` (Operator (2:8..2:10)),
+    rhs: (Expr::Primary (PrimaryExpr
+      expr: (Expr::Literal `1` (IntLiteral (2:11..2:12))),
+    )),
+  )),
+  then_branch: (BlockStmt
+    brace_open: `{` (Brace (2:13..2:14)),
+    stmts: [
+    ],
+    brace_close: `}` (Brace (2:14..2:15)),
+  ),
+))
+================================================================================

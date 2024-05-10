@@ -1,0 +1,50 @@
+================================================================================
+tests::expr::primary_expr_postfixes / #3
+================================================================================
+(Expr::Primary (PrimaryExpr
+  expr: (Expr::Ident (IdentExpr::Leaf `foo` (Ident (1:1..1:4)))),
+  postfix: (PostfixExpr
+    accessor: (Accessor::Dot `.` (Punct (1:4..1:5))),
+    expr: (Expr::Primary (PrimaryExpr
+      expr: (Expr::FnCall (FnCallExpr
+        ident: (IdentExpr::Leaf `bar` (Function (1:5..1:8))),
+        arguments: (ArgumentList
+          brace_open: `(` (Brace (1:8..1:9)),
+          arguments: [
+            (Expr::Primary (PrimaryExpr
+              expr: (Expr::Literal `4` (IntLiteral (1:9..1:10))),
+            )),
+          ],
+          brace_close: `)` (Brace (1:10..1:11)),
+        ),
+      )),
+      postfix: (PostfixExpr
+        accessor: (Accessor::Dot `.` (Punct (1:11..1:12))),
+        expr: (Expr::Primary (PrimaryExpr
+          expr: (Expr::FnCall (FnCallExpr
+            ident: (IdentExpr::Leaf `baz` (Function (1:12..1:15))),
+            arguments: (ArgumentList
+              brace_open: `(` (Brace (1:15..1:16)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `2` (IntLiteral (1:16..1:17))),
+                )),
+              ],
+              brace_close: `)` (Brace (1:17..1:18)),
+            ),
+          )),
+          postfix: (PostfixExpr
+            accessor: (Accessor::Index
+              `[` (Brace (1:18..1:19)),
+              `]` (Brace (1:20..1:21)),
+            ),
+            expr: (Expr::Primary (PrimaryExpr
+              expr: (Expr::Literal `0` (IntLiteral (1:19..1:20))),
+            )),
+          ),
+        )),
+      ),
+    )),
+  ),
+))
+================================================================================

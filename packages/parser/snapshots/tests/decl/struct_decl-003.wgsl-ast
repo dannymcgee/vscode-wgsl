@@ -1,0 +1,117 @@
+================================================================================
+tests::decl::struct_decl / #3
+================================================================================
+(StructDecl
+  storage: `struct` (Keyword (2:3..2:9)),
+  name: `View` (Struct (2:10..2:14)),
+  body: (StructBody
+    open_brace: `{` (Brace (2:15..2:16)),
+    fields: [
+      (Decl::Field (FieldDecl
+        name: `view_proj` (Field (3:4..3:13)),
+        ty: (TypeDecl
+          annotator: `:` (Punct (3:13..3:14)),
+          name: (IdentExpr::Leaf `mat4x4` (Type (3:15..3:21))),
+          child_ty: (TypeDecl
+            name: (IdentExpr::Leaf `f32` (Type (3:22..3:25))),
+          ),
+        ),
+        separator: `,` (Punct (3:26..3:27)),
+      )),
+      (Decl::Field (FieldDecl
+        name: `inverse_view_proj` (Field (4:4..4:21)),
+        ty: (TypeDecl
+          annotator: `:` (Punct (4:21..4:22)),
+          name: (IdentExpr::Leaf `mat4x4` (Type (4:23..4:29))),
+          child_ty: (TypeDecl
+            name: (IdentExpr::Leaf `f32` (Type (4:30..4:33))),
+          ),
+        ),
+        separator: `,` (Punct (4:34..4:35)),
+      )),
+      (Decl::Field (FieldDecl
+        name: `view` (Field (5:4..5:8)),
+        ty: (TypeDecl
+          annotator: `:` (Punct (5:8..5:9)),
+          name: (IdentExpr::Leaf `mat4x4` (Type (5:10..5:16))),
+          child_ty: (TypeDecl
+            name: (IdentExpr::Leaf `f32` (Type (5:17..5:20))),
+          ),
+        ),
+        separator: `,` (Punct (5:21..5:22)),
+      )),
+      (Decl::Field (FieldDecl
+        name: `inverse_view` (Field (6:4..6:16)),
+        ty: (TypeDecl
+          annotator: `:` (Punct (6:16..6:17)),
+          name: (IdentExpr::Leaf `mat4x4` (Type (6:18..6:24))),
+          child_ty: (TypeDecl
+            name: (IdentExpr::Leaf `f32` (Type (6:25..6:28))),
+          ),
+        ),
+        separator: `,` (Punct (6:29..6:30)),
+      )),
+      (Decl::Field (FieldDecl
+        name: `projection` (Field (7:4..7:14)),
+        ty: (TypeDecl
+          annotator: `:` (Punct (7:14..7:15)),
+          name: (IdentExpr::Leaf `mat4x4` (Type (7:16..7:22))),
+          child_ty: (TypeDecl
+            name: (IdentExpr::Leaf `f32` (Type (7:23..7:26))),
+          ),
+        ),
+        separator: `,` (Punct (7:27..7:28)),
+      )),
+      (Decl::Field (FieldDecl
+        name: `inverse_projection` (Field (8:4..8:22)),
+        ty: (TypeDecl
+          annotator: `:` (Punct (8:22..8:23)),
+          name: (IdentExpr::Leaf `mat4x4` (Type (8:24..8:30))),
+          child_ty: (TypeDecl
+            name: (IdentExpr::Leaf `f32` (Type (8:31..8:34))),
+          ),
+        ),
+        separator: `,` (Punct (8:35..8:36)),
+      )),
+      (Decl::Field (FieldDecl
+        name: `world_position` (Field (9:4..9:18)),
+        ty: (TypeDecl
+          annotator: `:` (Punct (9:18..9:19)),
+          name: (IdentExpr::Leaf `vec3` (Type (9:20..9:24))),
+          child_ty: (TypeDecl
+            name: (IdentExpr::Leaf `f32` (Type (9:25..9:28))),
+          ),
+        ),
+        separator: `,` (Punct (9:29..9:30)),
+      )),
+      (Decl::Field (FieldDecl
+        name: `viewport` (Field (10:4..10:12)),
+        ty: (TypeDecl
+          annotator: `:` (Punct (10:12..10:13)),
+          name: (IdentExpr::Leaf `vec4` (Type (10:14..10:18))),
+          child_ty: (TypeDecl
+            name: (IdentExpr::Leaf `f32` (Type (10:19..10:22))),
+          ),
+        ),
+        separator: `,` (Punct (10:23..10:24)),
+      )),
+      (Decl::Field (FieldDecl
+        name: `frustum` (Field (11:4..11:11)),
+        ty: (TypeDecl
+          annotator: `:` (Punct (11:11..11:12)),
+          name: (IdentExpr::Leaf `array` (Type (11:13..11:18))),
+          child_ty: (TypeDecl
+            name: (IdentExpr::Leaf `vec4` (Type (11:19..11:23))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (11:24..11:27))),
+            ),
+          ),
+          element_count: `6` (IntLiteral (11:30..11:31)),
+        ),
+        separator: `,` (Punct (11:32..11:33)),
+      )),
+    ],
+    close_brace: `}` (Brace (12:3..12:4)),
+  ),
+)
+================================================================================

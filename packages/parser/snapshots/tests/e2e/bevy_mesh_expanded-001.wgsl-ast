@@ -1,0 +1,4408 @@
+================================================================================
+tests::e2e::bevy_mesh_expanded / #1
+================================================================================
+(SyntaxTree
+  inner: [
+    (Decl::Struct (StructDecl
+      storage: `struct` (Keyword (4:1..4:7)),
+      name: `Mesh` (Struct (4:8..4:12)),
+      body: (StructBody
+        open_brace: `{` (Brace (4:13..4:14)),
+        fields: [
+          (Decl::Field (FieldDecl
+            name: `model` (Field (7:5..7:10)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (7:10..7:11)),
+              name: (IdentExpr::Leaf `mat3x4` (Type (7:12..7:18))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (7:19..7:22))),
+              ),
+            ),
+            separator: `,` (Punct (7:23..7:24)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `previous_model` (Field (8:5..8:19)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (8:19..8:20)),
+              name: (IdentExpr::Leaf `mat3x4` (Type (8:21..8:27))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (8:28..8:31))),
+              ),
+            ),
+            separator: `,` (Punct (8:32..8:33)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `lightmap_uv_rect` (Field (9:5..9:21)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (9:21..9:22)),
+              name: (IdentExpr::Leaf `vec2` (Type (9:23..9:27))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `u32` (Type (9:28..9:31))),
+              ),
+            ),
+            separator: `,` (Punct (9:32..9:33)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `inverse_transpose_model_a` (Field (15:5..15:30)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (15:30..15:31)),
+              name: (IdentExpr::Leaf `mat2x4` (Type (15:32..15:38))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (15:39..15:42))),
+              ),
+            ),
+            separator: `,` (Punct (15:43..15:44)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `inverse_transpose_model_b` (Field (16:5..16:30)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (16:30..16:31)),
+              name: (IdentExpr::Leaf `f32` (Type (16:32..16:35))),
+            ),
+            separator: `,` (Punct (16:35..16:36)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `flags` (Field (18:5..18:10)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (18:10..18:11)),
+              name: (IdentExpr::Leaf `u32` (Type (18:12..18:15))),
+            ),
+            separator: `,` (Punct (18:15..18:16)),
+          )),
+        ],
+        close_brace: `}` (Brace (19:1..19:2)),
+      ),
+    )),
+    (Decl::Struct (StructDecl
+      storage: `struct` (Keyword (21:1..21:7)),
+      name: `SkinnedMesh` (Struct (21:8..21:19)),
+      body: (StructBody
+        open_brace: `{` (Brace (21:20..21:21)),
+        fields: [
+          (Decl::Field (FieldDecl
+            name: `data` (Field (22:5..22:9)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (22:9..22:10)),
+              name: (IdentExpr::Leaf `array` (Type (22:11..22:16))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `mat4x4` (Type (22:17..22:23))),
+                child_ty: (TypeDecl
+                  name: (IdentExpr::Leaf `f32` (Type (22:24..22:27))),
+                ),
+              ),
+              element_count: `256u` (IntLiteral (22:30..22:34)),
+            ),
+            separator: `,` (Punct (22:35..22:36)),
+          )),
+        ],
+        close_brace: `}` (Brace (23:1..23:2)),
+      ),
+    )),
+    (Decl::Struct (StructDecl
+      storage: `struct` (Keyword (25:1..25:7)),
+      name: `MorphWeights` (Struct (25:8..25:20)),
+      body: (StructBody
+        open_brace: `{` (Brace (25:21..25:22)),
+        fields: [
+          (Decl::Field (FieldDecl
+            name: `weights` (Field (26:5..26:12)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (26:12..26:13)),
+              name: (IdentExpr::Leaf `array` (Type (26:14..26:19))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `vec4` (Type (26:20..26:24))),
+                child_ty: (TypeDecl
+                  name: (IdentExpr::Leaf `f32` (Type (26:25..26:28))),
+                ),
+              ),
+              element_count: `16u` (IntLiteral (26:31..26:34)),
+            ),
+            separator: `,` (Punct (26:35..26:36)),
+          )),
+        ],
+        close_brace: `}` (Brace (27:1..27:2)),
+      ),
+    )),
+    (Decl::Const (VarDecl
+      storage: `const` (Keyword (29:1..29:6)),
+      name: `MESH_FLAGS_SHADOW_RECEIVER_BIT` (Ident (29:7..29:37)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (29:37..29:38)),
+        name: (IdentExpr::Leaf `u32` (Type (29:39..29:42))),
+      ),
+      assignment: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Literal `1u` (IntLiteral (29:45..29:47))),
+      )),
+      semicolon: `;` (Punct (29:47..29:48)),
+    )),
+    (Decl::Const (VarDecl
+      storage: `const` (Keyword (30:1..30:6)),
+      name: `MESH_FLAGS_TRANSMITTED_SHADOW_RECEIVER_BIT` (Ident (30:7..30:49)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (30:49..30:50)),
+        name: (IdentExpr::Leaf `u32` (Type (30:51..30:54))),
+      ),
+      assignment: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Literal `2u` (IntLiteral (30:57..30:59))),
+      )),
+      semicolon: `;` (Punct (30:59..30:60)),
+    )),
+    (Decl::Const (VarDecl
+      storage: `const` (Keyword (32:1..32:6)),
+      name: `MESH_FLAGS_SIGN_DETERMINANT_MODEL_3X3_BIT` (Ident (32:7..32:48)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (32:48..32:49)),
+        name: (IdentExpr::Leaf `u32` (Type (32:50..32:53))),
+      ),
+      assignment: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Literal `2147483648u` (IntLiteral (32:56..32:67))),
+      )),
+      semicolon: `;` (Punct (32:67..32:68)),
+    )),
+    (Decl::Var (VarDecl
+      attributes: (AttributeList
+        attributes: [
+          (Attribute
+            at_sign: `@` (Punct (35:1..35:2)),
+            name: `group` (Attribute (35:2..35:7)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (35:7..35:8)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `1` (IntLiteral (35:8..35:9))),
+                )),
+              ],
+              brace_close: `)` (Brace (35:9..35:10)),
+            ),
+          ),
+          (Attribute
+            at_sign: `@` (Punct (35:11..35:12)),
+            name: `binding` (Attribute (35:12..35:19)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (35:19..35:20)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `0` (IntLiteral (35:20..35:21))),
+                )),
+              ],
+              brace_close: `)` (Brace (35:21..35:22)),
+            ),
+          ),
+        ],
+      ),
+      storage: `var` (Keyword (35:23..35:26)),
+      storage_qualifiers: [
+        `storage` (Keyword (35:27..35:34)),
+      ],
+      name: `mesh` (Ident (35:36..35:40)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (35:40..35:41)),
+        name: (IdentExpr::Leaf `array` (Type (35:42..35:47))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `Mesh` (Struct (35:48..35:52))),
+        ),
+      ),
+      semicolon: `;` (Punct (35:53..35:54)),
+    )),
+    (Decl::Struct (StructDecl
+      storage: `struct` (Keyword (38:1..38:7)),
+      name: `ColorGrading` (Struct (38:8..38:20)),
+      body: (StructBody
+        open_brace: `{` (Brace (38:21..38:22)),
+        fields: [
+          (Decl::Field (FieldDecl
+            name: `exposure` (Field (39:5..39:13)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (39:13..39:14)),
+              name: (IdentExpr::Leaf `f32` (Type (39:15..39:18))),
+            ),
+            separator: `,` (Punct (39:18..39:19)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `gamma` (Field (40:5..40:10)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (40:10..40:11)),
+              name: (IdentExpr::Leaf `f32` (Type (40:12..40:15))),
+            ),
+            separator: `,` (Punct (40:15..40:16)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `pre_saturation` (Field (41:5..41:19)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (41:19..41:20)),
+              name: (IdentExpr::Leaf `f32` (Type (41:21..41:24))),
+            ),
+            separator: `,` (Punct (41:24..41:25)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `post_saturation` (Field (42:5..42:20)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (42:20..42:21)),
+              name: (IdentExpr::Leaf `f32` (Type (42:22..42:25))),
+            ),
+            separator: `,` (Punct (42:25..42:26)),
+          )),
+        ],
+        close_brace: `}` (Brace (43:1..43:2)),
+      ),
+    )),
+    (Decl::Struct (StructDecl
+      storage: `struct` (Keyword (45:1..45:7)),
+      name: `View` (Struct (45:8..45:12)),
+      body: (StructBody
+        open_brace: `{` (Brace (45:13..45:14)),
+        fields: [
+          (Decl::Field (FieldDecl
+            name: `view_proj` (Field (46:5..46:14)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (46:14..46:15)),
+              name: (IdentExpr::Leaf `mat4x4` (Type (46:16..46:22))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (46:23..46:26))),
+              ),
+            ),
+            separator: `,` (Punct (46:27..46:28)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `unjittered_view_proj` (Field (47:5..47:25)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (47:25..47:26)),
+              name: (IdentExpr::Leaf `mat4x4` (Type (47:27..47:33))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (47:34..47:37))),
+              ),
+            ),
+            separator: `,` (Punct (47:38..47:39)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `inverse_view_proj` (Field (48:5..48:22)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (48:22..48:23)),
+              name: (IdentExpr::Leaf `mat4x4` (Type (48:24..48:30))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (48:31..48:34))),
+              ),
+            ),
+            separator: `,` (Punct (48:35..48:36)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `view` (Field (49:5..49:9)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (49:9..49:10)),
+              name: (IdentExpr::Leaf `mat4x4` (Type (49:11..49:17))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (49:18..49:21))),
+              ),
+            ),
+            separator: `,` (Punct (49:22..49:23)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `inverse_view` (Field (50:5..50:17)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (50:17..50:18)),
+              name: (IdentExpr::Leaf `mat4x4` (Type (50:19..50:25))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (50:26..50:29))),
+              ),
+            ),
+            separator: `,` (Punct (50:30..50:31)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `projection` (Field (51:5..51:15)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (51:15..51:16)),
+              name: (IdentExpr::Leaf `mat4x4` (Type (51:17..51:23))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (51:24..51:27))),
+              ),
+            ),
+            separator: `,` (Punct (51:28..51:29)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `inverse_projection` (Field (52:5..52:23)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (52:23..52:24)),
+              name: (IdentExpr::Leaf `mat4x4` (Type (52:25..52:31))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (52:32..52:35))),
+              ),
+            ),
+            separator: `,` (Punct (52:36..52:37)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `world_position` (Field (53:5..53:19)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (53:19..53:20)),
+              name: (IdentExpr::Leaf `vec3` (Type (53:21..53:25))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (53:26..53:29))),
+              ),
+            ),
+            separator: `,` (Punct (53:30..53:31)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `exposure` (Field (54:5..54:13)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (54:13..54:14)),
+              name: (IdentExpr::Leaf `f32` (Type (54:15..54:18))),
+            ),
+            separator: `,` (Punct (54:18..54:19)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `viewport` (Field (56:5..56:13)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (56:13..56:14)),
+              name: (IdentExpr::Leaf `vec4` (Type (56:15..56:19))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (56:20..56:23))),
+              ),
+            ),
+            separator: `,` (Punct (56:24..56:25)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `frustum` (Field (57:5..57:12)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (57:12..57:13)),
+              name: (IdentExpr::Leaf `array` (Type (57:14..57:19))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `vec4` (Type (57:20..57:24))),
+                child_ty: (TypeDecl
+                  name: (IdentExpr::Leaf `f32` (Type (57:25..57:28))),
+                ),
+              ),
+              element_count: `6` (IntLiteral (57:31..57:32)),
+            ),
+            separator: `,` (Punct (57:33..57:34)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `color_grading` (Field (58:5..58:18)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (58:18..58:19)),
+              name: (IdentExpr::Leaf `ColorGrading` (Struct (58:20..58:32))),
+            ),
+            separator: `,` (Punct (58:32..58:33)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `mip_bias` (Field (59:5..59:13)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (59:13..59:14)),
+              name: (IdentExpr::Leaf `f32` (Type (59:15..59:18))),
+            ),
+            separator: `,` (Punct (59:18..59:19)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `render_layers` (Field (60:5..60:18)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (60:18..60:19)),
+              name: (IdentExpr::Leaf `u32` (Type (60:20..60:23))),
+            ),
+            separator: `,` (Punct (60:23..60:24)),
+          )),
+        ],
+        close_brace: `}` (Brace (61:1..61:2)),
+      ),
+    )),
+    (Decl::Var (VarDecl
+      attributes: (AttributeList
+        attributes: [
+          (Attribute
+            at_sign: `@` (Punct (65:1..65:2)),
+            name: `group` (Attribute (65:2..65:7)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (65:7..65:8)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `0` (IntLiteral (65:8..65:9))),
+                )),
+              ],
+              brace_close: `)` (Brace (65:9..65:10)),
+            ),
+          ),
+          (Attribute
+            at_sign: `@` (Punct (65:11..65:12)),
+            name: `binding` (Attribute (65:12..65:19)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (65:19..65:20)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `0` (IntLiteral (65:20..65:21))),
+                )),
+              ],
+              brace_close: `)` (Brace (65:21..65:22)),
+            ),
+          ),
+        ],
+      ),
+      storage: `var` (Keyword (65:23..65:26)),
+      storage_qualifiers: [
+        `uniform` (Keyword (65:27..65:34)),
+      ],
+      name: `view` (Ident (65:36..65:40)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (65:40..65:41)),
+        name: (IdentExpr::Leaf `View` (Struct (65:42..65:46))),
+      ),
+      semicolon: `;` (Punct (65:46..65:47)),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (69:1..69:3)),
+      name: `position_world_to_clip` (Function (69:4..69:26)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `world_pos` (Ident (69:27..69:36)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (69:36..69:37)),
+            name: (IdentExpr::Leaf `vec3` (Type (69:38..69:42))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (69:43..69:46))),
+            ),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (69:49..69:51)),
+        name: (IdentExpr::Leaf `vec4` (Type (69:52..69:56))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (69:57..69:60))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (69:62..69:63)),
+        stmts: [
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (70:5..70:8)),
+            name: `clip_pos` (Ident (70:9..70:17)),
+            assignment: (Expr::Binary (BinaryExpr
+              lhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `view` (Ident (70:20..70:24)))),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (70:24..70:25))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `view_proj` (Field (70:25..70:34)))),
+                  )),
+                ),
+              )),
+              op: `*` (Operator (70:35..70:36)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::TypeCtor (TypeCtorExpr
+                  ty: (TypeDecl
+                    name: (IdentExpr::Leaf `vec4` (Type (70:37..70:41))),
+                  ),
+                  arguments: (ArgumentList
+                    brace_open: `(` (Brace (70:41..70:42)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `world_pos` (Ident (70:42..70:51)))),
+                      )),
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `1.0` (FloatLiteral (70:53..70:56))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (70:56..70:57)),
+                  ),
+                )),
+              )),
+            )),
+            semicolon: `;` (Punct (70:57..70:58)),
+          )),
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (71:5..71:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::Ident (IdentExpr::Leaf `clip_pos` (Ident (71:12..71:20)))),
+            )),
+            semicolon: `;` (Punct (71:20..71:21)),
+          )),
+        ],
+        brace_close: `}` (Brace (72:1..72:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (75:1..75:3)),
+      name: `affine_to_square` (Function (75:4..75:20)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `affine` (Ident (75:21..75:27)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (75:27..75:28)),
+            name: (IdentExpr::Leaf `mat3x4` (Type (75:29..75:35))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (75:36..75:39))),
+            ),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (75:42..75:44)),
+        name: (IdentExpr::Leaf `mat4x4` (Type (75:45..75:51))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (75:52..75:55))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (75:57..75:58)),
+        stmts: [
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (76:5..76:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `transpose` (Function (76:12..76:21))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (76:21..76:22)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::TypeCtor (TypeCtorExpr
+                        ty: (TypeDecl
+                          name: (IdentExpr::Leaf `mat4x4` (Type (76:22..76:28))),
+                          child_ty: (TypeDecl
+                            name: (IdentExpr::Leaf `f32` (Type (76:29..76:32))),
+                          ),
+                        ),
+                        arguments: (ArgumentList
+                          brace_open: `(` (Brace (76:33..76:34)),
+                          arguments: [
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `affine` (Ident (77:9..77:15)))),
+                              postfix: (PostfixExpr
+                                accessor: (Accessor::Index
+                                  `[` (Brace (77:15..77:16)),
+                                  `]` (Brace (77:17..77:18)),
+                                ),
+                                expr: (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Literal `0` (IntLiteral (77:16..77:17))),
+                                )),
+                              ),
+                            )),
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `affine` (Ident (78:9..78:15)))),
+                              postfix: (PostfixExpr
+                                accessor: (Accessor::Index
+                                  `[` (Brace (78:15..78:16)),
+                                  `]` (Brace (78:17..78:18)),
+                                ),
+                                expr: (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Literal `1` (IntLiteral (78:16..78:17))),
+                                )),
+                              ),
+                            )),
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `affine` (Ident (79:9..79:15)))),
+                              postfix: (PostfixExpr
+                                accessor: (Accessor::Index
+                                  `[` (Brace (79:15..79:16)),
+                                  `]` (Brace (79:17..79:18)),
+                                ),
+                                expr: (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Literal `2` (IntLiteral (79:16..79:17))),
+                                )),
+                              ),
+                            )),
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::TypeCtor (TypeCtorExpr
+                                ty: (TypeDecl
+                                  name: (IdentExpr::Leaf `vec4` (Type (80:9..80:13))),
+                                  child_ty: (TypeDecl
+                                    name: (IdentExpr::Leaf `f32` (Type (80:14..80:17))),
+                                  ),
+                                ),
+                                arguments: (ArgumentList
+                                  brace_open: `(` (Brace (80:18..80:19)),
+                                  arguments: [
+                                    (Expr::Primary (PrimaryExpr
+                                      expr: (Expr::Literal `0.0` (FloatLiteral (80:19..80:22))),
+                                    )),
+                                    (Expr::Primary (PrimaryExpr
+                                      expr: (Expr::Literal `0.0` (FloatLiteral (80:24..80:27))),
+                                    )),
+                                    (Expr::Primary (PrimaryExpr
+                                      expr: (Expr::Literal `0.0` (FloatLiteral (80:29..80:32))),
+                                    )),
+                                    (Expr::Primary (PrimaryExpr
+                                      expr: (Expr::Literal `1.0` (FloatLiteral (80:34..80:37))),
+                                    )),
+                                  ],
+                                  brace_close: `)` (Brace (80:37..80:38)),
+                                ),
+                              )),
+                            )),
+                          ],
+                          brace_close: `)` (Brace (81:5..81:6)),
+                        ),
+                      )),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (81:6..81:7)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (81:7..81:8)),
+          )),
+        ],
+        brace_close: `}` (Brace (82:1..82:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (84:1..84:3)),
+      name: `mat2x4_f32_to_mat3x3_unpack` (Function (84:4..84:31)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `a` (Ident (85:5..85:6)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (85:6..85:7)),
+            name: (IdentExpr::Leaf `mat2x4` (Type (85:8..85:14))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (85:15..85:18))),
+            ),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `b` (Ident (86:5..86:6)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (86:6..86:7)),
+            name: (IdentExpr::Leaf `f32` (Type (86:8..86:11))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (87:3..87:5)),
+        name: (IdentExpr::Leaf `mat3x3` (Type (87:6..87:12))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (87:13..87:16))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (87:18..87:19)),
+        stmts: [
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (88:5..88:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::TypeCtor (TypeCtorExpr
+                ty: (TypeDecl
+                  name: (IdentExpr::Leaf `mat3x3` (Type (88:12..88:18))),
+                  child_ty: (TypeDecl
+                    name: (IdentExpr::Leaf `f32` (Type (88:19..88:22))),
+                  ),
+                ),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (88:23..88:24)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `a` (Ident (89:9..89:10)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Index
+                          `[` (Brace (89:10..89:11)),
+                          `]` (Brace (89:12..89:13)),
+                        ),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Literal `0` (IntLiteral (89:11..89:12))),
+                        )),
+                        postfix: (PostfixExpr
+                          accessor: (Accessor::Dot `.` (Punct (89:13..89:14))),
+                          expr: (Expr::Primary (PrimaryExpr
+                            expr: (Expr::Ident (IdentExpr::Leaf `xyz` (Field (89:14..89:17)))),
+                          )),
+                        ),
+                      ),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::TypeCtor (TypeCtorExpr
+                        ty: (TypeDecl
+                          name: (IdentExpr::Leaf `vec3` (Type (90:9..90:13))),
+                          child_ty: (TypeDecl
+                            name: (IdentExpr::Leaf `f32` (Type (90:14..90:17))),
+                          ),
+                        ),
+                        arguments: (ArgumentList
+                          brace_open: `(` (Brace (90:18..90:19)),
+                          arguments: [
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `a` (Ident (90:19..90:20)))),
+                              postfix: (PostfixExpr
+                                accessor: (Accessor::Index
+                                  `[` (Brace (90:20..90:21)),
+                                  `]` (Brace (90:22..90:23)),
+                                ),
+                                expr: (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Literal `0` (IntLiteral (90:21..90:22))),
+                                )),
+                                postfix: (PostfixExpr
+                                  accessor: (Accessor::Dot `.` (Punct (90:23..90:24))),
+                                  expr: (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Ident (IdentExpr::Leaf `w` (Field (90:24..90:25)))),
+                                  )),
+                                ),
+                              ),
+                            )),
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `a` (Ident (90:27..90:28)))),
+                              postfix: (PostfixExpr
+                                accessor: (Accessor::Index
+                                  `[` (Brace (90:28..90:29)),
+                                  `]` (Brace (90:30..90:31)),
+                                ),
+                                expr: (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Literal `1` (IntLiteral (90:29..90:30))),
+                                )),
+                                postfix: (PostfixExpr
+                                  accessor: (Accessor::Dot `.` (Punct (90:31..90:32))),
+                                  expr: (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Ident (IdentExpr::Leaf `xy` (Field (90:32..90:34)))),
+                                  )),
+                                ),
+                              ),
+                            )),
+                          ],
+                          brace_close: `)` (Brace (90:34..90:35)),
+                        ),
+                      )),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::TypeCtor (TypeCtorExpr
+                        ty: (TypeDecl
+                          name: (IdentExpr::Leaf `vec3` (Type (91:9..91:13))),
+                          child_ty: (TypeDecl
+                            name: (IdentExpr::Leaf `f32` (Type (91:14..91:17))),
+                          ),
+                        ),
+                        arguments: (ArgumentList
+                          brace_open: `(` (Brace (91:18..91:19)),
+                          arguments: [
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `a` (Ident (91:19..91:20)))),
+                              postfix: (PostfixExpr
+                                accessor: (Accessor::Index
+                                  `[` (Brace (91:20..91:21)),
+                                  `]` (Brace (91:22..91:23)),
+                                ),
+                                expr: (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Literal `1` (IntLiteral (91:21..91:22))),
+                                )),
+                                postfix: (PostfixExpr
+                                  accessor: (Accessor::Dot `.` (Punct (91:23..91:24))),
+                                  expr: (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Ident (IdentExpr::Leaf `zw` (Field (91:24..91:26)))),
+                                  )),
+                                ),
+                              ),
+                            )),
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `b` (Ident (91:28..91:29)))),
+                            )),
+                          ],
+                          brace_close: `)` (Brace (91:29..91:30)),
+                        ),
+                      )),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (92:5..92:6)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (92:6..92:7)),
+          )),
+        ],
+        brace_close: `}` (Brace (93:1..93:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (96:1..96:3)),
+      name: `get_model_matrix` (Function (96:4..96:20)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `instance_index` (Ident (96:21..96:35)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (96:35..96:36)),
+            name: (IdentExpr::Leaf `u32` (Type (96:37..96:40))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (96:42..96:44)),
+        name: (IdentExpr::Leaf `mat4x4` (Type (96:45..96:51))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (96:52..96:55))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (96:57..96:58)),
+        stmts: [
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (97:5..97:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `affine_to_square` (Function (97:12..97:28))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (97:28..97:29)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `mesh` (Ident (97:29..97:33)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Index
+                          `[` (Brace (97:33..97:34)),
+                          `]` (Brace (97:48..97:49)),
+                        ),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `instance_index` (Ident (97:34..97:48)))),
+                        )),
+                        postfix: (PostfixExpr
+                          accessor: (Accessor::Dot `.` (Punct (97:49..97:50))),
+                          expr: (Expr::Primary (PrimaryExpr
+                            expr: (Expr::Ident (IdentExpr::Leaf `model` (Field (97:50..97:55)))),
+                          )),
+                        ),
+                      ),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (97:55..97:56)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (97:56..97:57)),
+          )),
+        ],
+        brace_close: `}` (Brace (98:1..98:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (100:1..100:3)),
+      name: `get_previous_model_matrix` (Function (100:4..100:29)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `instance_index` (Ident (100:30..100:44)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (100:44..100:45)),
+            name: (IdentExpr::Leaf `u32` (Type (100:46..100:49))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (100:51..100:53)),
+        name: (IdentExpr::Leaf `mat4x4` (Type (100:54..100:60))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (100:61..100:64))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (100:66..100:67)),
+        stmts: [
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (101:5..101:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `affine_to_square` (Function (101:12..101:28))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (101:28..101:29)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `mesh` (Ident (101:29..101:33)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Index
+                          `[` (Brace (101:33..101:34)),
+                          `]` (Brace (101:48..101:49)),
+                        ),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `instance_index` (Ident (101:34..101:48)))),
+                        )),
+                        postfix: (PostfixExpr
+                          accessor: (Accessor::Dot `.` (Punct (101:49..101:50))),
+                          expr: (Expr::Primary (PrimaryExpr
+                            expr: (Expr::Ident (IdentExpr::Leaf `previous_model` (Field (101:50..101:64)))),
+                          )),
+                        ),
+                      ),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (101:64..101:65)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (101:65..101:66)),
+          )),
+        ],
+        brace_close: `}` (Brace (102:1..102:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (104:1..104:3)),
+      name: `mesh_position_local_to_world` (Function (104:4..104:32)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `model` (Ident (104:33..104:38)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (104:38..104:39)),
+            name: (IdentExpr::Leaf `mat4x4` (Type (104:40..104:46))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (104:47..104:50))),
+            ),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `vertex_position` (Ident (104:53..104:68)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (104:68..104:69)),
+            name: (IdentExpr::Leaf `vec4` (Type (104:70..104:74))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (104:75..104:78))),
+            ),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (104:81..104:83)),
+        name: (IdentExpr::Leaf `vec4` (Type (104:84..104:88))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (104:89..104:92))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (104:94..104:95)),
+        stmts: [
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (105:5..105:11)),
+            value: (Expr::Binary (BinaryExpr
+              lhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `model` (Ident (105:12..105:17)))),
+              )),
+              op: `*` (Operator (105:18..105:19)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `vertex_position` (Ident (105:20..105:35)))),
+              )),
+            )),
+            semicolon: `;` (Punct (105:35..105:36)),
+          )),
+        ],
+        brace_close: `}` (Brace (106:1..106:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (108:1..108:3)),
+      name: `mesh_position_local_to_clip` (Function (108:4..108:31)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `model` (Ident (108:32..108:37)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (108:37..108:38)),
+            name: (IdentExpr::Leaf `mat4x4` (Type (108:39..108:45))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (108:46..108:49))),
+            ),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `vertex_position` (Ident (108:52..108:67)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (108:67..108:68)),
+            name: (IdentExpr::Leaf `vec4` (Type (108:69..108:73))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (108:74..108:77))),
+            ),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (108:80..108:82)),
+        name: (IdentExpr::Leaf `vec4` (Type (108:83..108:87))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (108:88..108:91))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (108:93..108:94)),
+        stmts: [
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (109:5..109:8)),
+            name: `world_position` (Ident (109:9..109:23)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `mesh_position_local_to_world` (Function (109:26..109:54))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (109:54..109:55)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `model` (Ident (109:55..109:60)))),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `vertex_position` (Ident (109:62..109:77)))),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (109:77..109:78)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (109:78..109:79)),
+          )),
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (110:5..110:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `position_world_to_clip` (Function (110:12..110:34))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (110:34..110:35)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `world_position` (Ident (110:35..110:49)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Dot `.` (Punct (110:49..110:50))),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `xyz` (Field (110:50..110:53)))),
+                        )),
+                      ),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (110:53..110:54)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (110:54..110:55)),
+          )),
+        ],
+        brace_close: `}` (Brace (111:1..111:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (113:1..113:3)),
+      name: `mesh_normal_local_to_world` (Function (113:4..113:30)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `vertex_normal` (Ident (113:31..113:44)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (113:44..113:45)),
+            name: (IdentExpr::Leaf `vec3` (Type (113:46..113:50))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (113:51..113:54))),
+            ),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `instance_index` (Ident (113:57..113:71)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (113:71..113:72)),
+            name: (IdentExpr::Leaf `u32` (Type (113:73..113:76))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (113:78..113:80)),
+        name: (IdentExpr::Leaf `vec3` (Type (113:81..113:85))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (113:86..113:89))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (113:91..113:92)),
+        stmts: [
+          (Stmt::If (IfStmt
+            keyword: `if` (Keyword (121:5..121:7)),
+            condition: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `any` (Function (121:8..121:11))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (121:11..121:12)),
+                  arguments: [
+                    (Expr::Binary (BinaryExpr
+                      lhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `vertex_normal` (Ident (121:12..121:25)))),
+                      )),
+                      op: `!=` (Operator (121:26..121:28)),
+                      rhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::TypeCtor (TypeCtorExpr
+                          ty: (TypeDecl
+                            name: (IdentExpr::Leaf `vec3` (Type (121:29..121:33))),
+                            child_ty: (TypeDecl
+                              name: (IdentExpr::Leaf `f32` (Type (121:34..121:37))),
+                            ),
+                          ),
+                          arguments: (ArgumentList
+                            brace_open: `(` (Brace (121:38..121:39)),
+                            arguments: [
+                              (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Literal `0.0` (FloatLiteral (121:39..121:42))),
+                              )),
+                            ],
+                            brace_close: `)` (Brace (121:42..121:43)),
+                          ),
+                        )),
+                      )),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (121:43..121:44)),
+                ),
+              )),
+            )),
+            then_branch: (BlockStmt
+              brace_open: `{` (Brace (121:45..121:46)),
+              stmts: [
+                (Stmt::Return (ReturnStmt
+                  keyword: `return` (Keyword (122:9..122:15)),
+                  value: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::FnCall (FnCallExpr
+                      ident: (IdentExpr::Leaf `normalize` (Function (122:16..122:25))),
+                      arguments: (ArgumentList
+                        brace_open: `(` (Brace (122:25..122:26)),
+                        arguments: [
+                          (Expr::Binary (BinaryExpr
+                            lhs: (Expr::Primary (PrimaryExpr
+                              expr: (Expr::FnCall (FnCallExpr
+                                ident: (IdentExpr::Leaf `mat2x4_f32_to_mat3x3_unpack` (Function (123:13..123:40))),
+                                arguments: (ArgumentList
+                                  brace_open: `(` (Brace (123:40..123:41)),
+                                  arguments: [
+                                    (Expr::Primary (PrimaryExpr
+                                      expr: (Expr::Ident (IdentExpr::Leaf `mesh` (Ident (124:17..124:21)))),
+                                      postfix: (PostfixExpr
+                                        accessor: (Accessor::Index
+                                          `[` (Brace (124:21..124:22)),
+                                          `]` (Brace (124:36..124:37)),
+                                        ),
+                                        expr: (Expr::Primary (PrimaryExpr
+                                          expr: (Expr::Ident (IdentExpr::Leaf `instance_index` (Ident (124:22..124:36)))),
+                                        )),
+                                        postfix: (PostfixExpr
+                                          accessor: (Accessor::Dot `.` (Punct (124:37..124:38))),
+                                          expr: (Expr::Primary (PrimaryExpr
+                                            expr: (Expr::Ident (IdentExpr::Leaf `inverse_transpose_model_a` (Field (124:38..124:63)))),
+                                          )),
+                                        ),
+                                      ),
+                                    )),
+                                    (Expr::Primary (PrimaryExpr
+                                      expr: (Expr::Ident (IdentExpr::Leaf `mesh` (Ident (125:17..125:21)))),
+                                      postfix: (PostfixExpr
+                                        accessor: (Accessor::Index
+                                          `[` (Brace (125:21..125:22)),
+                                          `]` (Brace (125:36..125:37)),
+                                        ),
+                                        expr: (Expr::Primary (PrimaryExpr
+                                          expr: (Expr::Ident (IdentExpr::Leaf `instance_index` (Ident (125:22..125:36)))),
+                                        )),
+                                        postfix: (PostfixExpr
+                                          accessor: (Accessor::Dot `.` (Punct (125:37..125:38))),
+                                          expr: (Expr::Primary (PrimaryExpr
+                                            expr: (Expr::Ident (IdentExpr::Leaf `inverse_transpose_model_b` (Field (125:38..125:63)))),
+                                          )),
+                                        ),
+                                      ),
+                                    )),
+                                  ],
+                                  brace_close: `)` (Brace (126:13..126:14)),
+                                ),
+                              )),
+                            )),
+                            op: `*` (Operator (126:15..126:16)),
+                            rhs: (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `vertex_normal` (Ident (126:17..126:30)))),
+                            )),
+                          )),
+                        ],
+                        brace_close: `)` (Brace (127:9..127:10)),
+                      ),
+                    )),
+                  )),
+                  semicolon: `;` (Punct (127:10..127:11)),
+                )),
+              ],
+              brace_close: `}` (Brace (128:5..128:6)),
+            ),
+            else_branch: (ElseStmt
+              keyword: `else` (Keyword (128:7..128:11)),
+              body: (Stmt::Block (BlockStmt
+                brace_open: `{` (Brace (128:12..128:13)),
+                stmts: [
+                  (Stmt::Return (ReturnStmt
+                    keyword: `return` (Keyword (129:9..129:15)),
+                    value: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `vertex_normal` (Ident (129:16..129:29)))),
+                    )),
+                    semicolon: `;` (Punct (129:29..129:30)),
+                  )),
+                ],
+                brace_close: `}` (Brace (130:5..130:6)),
+              )),
+            ),
+          )),
+        ],
+        brace_close: `}` (Brace (131:1..131:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (135:1..135:3)),
+      name: `sign_determinant_model_3x3m` (Function (135:4..135:31)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `instance_index` (Ident (135:32..135:46)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (135:46..135:47)),
+            name: (IdentExpr::Leaf `u32` (Type (135:48..135:51))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (135:53..135:55)),
+        name: (IdentExpr::Leaf `f32` (Type (135:56..135:59))),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (135:60..135:61)),
+        stmts: [
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (139:5..139:11)),
+            value: (Expr::Binary (BinaryExpr
+              lhs: (Expr::Binary (BinaryExpr
+                lhs: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::TypeCtor (TypeCtorExpr
+                    ty: (TypeDecl
+                      name: (IdentExpr::Leaf `f32` (Type (139:12..139:15))),
+                    ),
+                    arguments: (ArgumentList
+                      brace_open: `(` (Brace (139:15..139:16)),
+                      arguments: [
+                        (Expr::Primary (PrimaryExpr
+                          expr: (Expr::TypeCtor (TypeCtorExpr
+                            ty: (TypeDecl
+                              name: (IdentExpr::Leaf `bool` (Type (139:16..139:20))),
+                            ),
+                            arguments: (ArgumentList
+                              brace_open: `(` (Brace (139:20..139:21)),
+                              arguments: [
+                                (Expr::Binary (BinaryExpr
+                                  lhs: (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Ident (IdentExpr::Leaf `mesh` (Ident (139:21..139:25)))),
+                                    postfix: (PostfixExpr
+                                      accessor: (Accessor::Index
+                                        `[` (Brace (139:25..139:26)),
+                                        `]` (Brace (139:40..139:41)),
+                                      ),
+                                      expr: (Expr::Primary (PrimaryExpr
+                                        expr: (Expr::Ident (IdentExpr::Leaf `instance_index` (Ident (139:26..139:40)))),
+                                      )),
+                                      postfix: (PostfixExpr
+                                        accessor: (Accessor::Dot `.` (Punct (139:41..139:42))),
+                                        expr: (Expr::Primary (PrimaryExpr
+                                          expr: (Expr::Ident (IdentExpr::Leaf `flags` (Field (139:42..139:47)))),
+                                        )),
+                                      ),
+                                    ),
+                                  )),
+                                  op: `&` (Operator (139:48..139:49)),
+                                  rhs: (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Ident (IdentExpr::Leaf `MESH_FLAGS_SIGN_DETERMINANT_MODEL_3X3_BIT` (Ident (139:50..139:91)))),
+                                  )),
+                                )),
+                              ],
+                              brace_close: `)` (Brace (139:91..139:92)),
+                            ),
+                          )),
+                        )),
+                      ],
+                      brace_close: `)` (Brace (139:92..139:93)),
+                    ),
+                  )),
+                )),
+                op: `*` (Operator (139:94..139:95)),
+                rhs: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `2.0` (FloatLiteral (139:96..139:99))),
+                )),
+              )),
+              op: `-` (Operator (139:100..139:101)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Literal `1.0` (FloatLiteral (139:102..139:105))),
+              )),
+            )),
+            semicolon: `;` (Punct (139:105..139:106)),
+          )),
+        ],
+        brace_close: `}` (Brace (140:1..140:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (142:1..142:3)),
+      name: `mesh_tangent_local_to_world` (Function (142:4..142:31)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `model` (Ident (142:32..142:37)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (142:37..142:38)),
+            name: (IdentExpr::Leaf `mat4x4` (Type (142:39..142:45))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (142:46..142:49))),
+            ),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `vertex_tangent` (Ident (142:52..142:66)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (142:66..142:67)),
+            name: (IdentExpr::Leaf `vec4` (Type (142:68..142:72))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (142:73..142:76))),
+            ),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `instance_index` (Ident (142:79..142:93)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (142:93..142:94)),
+            name: (IdentExpr::Leaf `u32` (Type (142:95..142:98))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (142:100..142:102)),
+        name: (IdentExpr::Leaf `vec4` (Type (142:103..142:107))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (142:108..142:111))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (142:113..142:114)),
+        stmts: [
+          (Stmt::If (IfStmt
+            keyword: `if` (Keyword (150:5..150:7)),
+            condition: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `any` (Function (150:8..150:11))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (150:11..150:12)),
+                  arguments: [
+                    (Expr::Binary (BinaryExpr
+                      lhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `vertex_tangent` (Ident (150:12..150:26)))),
+                      )),
+                      op: `!=` (Operator (150:27..150:29)),
+                      rhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::TypeCtor (TypeCtorExpr
+                          ty: (TypeDecl
+                            name: (IdentExpr::Leaf `vec4` (Type (150:30..150:34))),
+                            child_ty: (TypeDecl
+                              name: (IdentExpr::Leaf `f32` (Type (150:35..150:38))),
+                            ),
+                          ),
+                          arguments: (ArgumentList
+                            brace_open: `(` (Brace (150:39..150:40)),
+                            arguments: [
+                              (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Literal `0.0` (FloatLiteral (150:40..150:43))),
+                              )),
+                            ],
+                            brace_close: `)` (Brace (150:43..150:44)),
+                          ),
+                        )),
+                      )),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (150:44..150:45)),
+                ),
+              )),
+            )),
+            then_branch: (BlockStmt
+              brace_open: `{` (Brace (150:46..150:47)),
+              stmts: [
+                (Stmt::Return (ReturnStmt
+                  keyword: `return` (Keyword (151:9..151:15)),
+                  value: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::TypeCtor (TypeCtorExpr
+                      ty: (TypeDecl
+                        name: (IdentExpr::Leaf `vec4` (Type (151:16..151:20))),
+                        child_ty: (TypeDecl
+                          name: (IdentExpr::Leaf `f32` (Type (151:21..151:24))),
+                        ),
+                      ),
+                      arguments: (ArgumentList
+                        brace_open: `(` (Brace (151:25..151:26)),
+                        arguments: [
+                          (Expr::Primary (PrimaryExpr
+                            expr: (Expr::FnCall (FnCallExpr
+                              ident: (IdentExpr::Leaf `normalize` (Function (152:13..152:22))),
+                              arguments: (ArgumentList
+                                brace_open: `(` (Brace (152:22..152:23)),
+                                arguments: [
+                                  (Expr::Binary (BinaryExpr
+                                    lhs: (Expr::Primary (PrimaryExpr
+                                      expr: (Expr::TypeCtor (TypeCtorExpr
+                                        ty: (TypeDecl
+                                          name: (IdentExpr::Leaf `mat3x3` (Type (153:17..153:23))),
+                                          child_ty: (TypeDecl
+                                            name: (IdentExpr::Leaf `f32` (Type (153:24..153:27))),
+                                          ),
+                                        ),
+                                        arguments: (ArgumentList
+                                          brace_open: `(` (Brace (153:28..153:29)),
+                                          arguments: [
+                                            (Expr::Primary (PrimaryExpr
+                                              expr: (Expr::Ident (IdentExpr::Leaf `model` (Ident (154:21..154:26)))),
+                                              postfix: (PostfixExpr
+                                                accessor: (Accessor::Index
+                                                  `[` (Brace (154:26..154:27)),
+                                                  `]` (Brace (154:28..154:29)),
+                                                ),
+                                                expr: (Expr::Primary (PrimaryExpr
+                                                  expr: (Expr::Literal `0` (IntLiteral (154:27..154:28))),
+                                                )),
+                                                postfix: (PostfixExpr
+                                                  accessor: (Accessor::Dot `.` (Punct (154:29..154:30))),
+                                                  expr: (Expr::Primary (PrimaryExpr
+                                                    expr: (Expr::Ident (IdentExpr::Leaf `xyz` (Field (154:30..154:33)))),
+                                                  )),
+                                                ),
+                                              ),
+                                            )),
+                                            (Expr::Primary (PrimaryExpr
+                                              expr: (Expr::Ident (IdentExpr::Leaf `model` (Ident (155:21..155:26)))),
+                                              postfix: (PostfixExpr
+                                                accessor: (Accessor::Index
+                                                  `[` (Brace (155:26..155:27)),
+                                                  `]` (Brace (155:28..155:29)),
+                                                ),
+                                                expr: (Expr::Primary (PrimaryExpr
+                                                  expr: (Expr::Literal `1` (IntLiteral (155:27..155:28))),
+                                                )),
+                                                postfix: (PostfixExpr
+                                                  accessor: (Accessor::Dot `.` (Punct (155:29..155:30))),
+                                                  expr: (Expr::Primary (PrimaryExpr
+                                                    expr: (Expr::Ident (IdentExpr::Leaf `xyz` (Field (155:30..155:33)))),
+                                                  )),
+                                                ),
+                                              ),
+                                            )),
+                                            (Expr::Primary (PrimaryExpr
+                                              expr: (Expr::Ident (IdentExpr::Leaf `model` (Ident (156:21..156:26)))),
+                                              postfix: (PostfixExpr
+                                                accessor: (Accessor::Index
+                                                  `[` (Brace (156:26..156:27)),
+                                                  `]` (Brace (156:28..156:29)),
+                                                ),
+                                                expr: (Expr::Primary (PrimaryExpr
+                                                  expr: (Expr::Literal `2` (IntLiteral (156:27..156:28))),
+                                                )),
+                                                postfix: (PostfixExpr
+                                                  accessor: (Accessor::Dot `.` (Punct (156:29..156:30))),
+                                                  expr: (Expr::Primary (PrimaryExpr
+                                                    expr: (Expr::Ident (IdentExpr::Leaf `xyz` (Field (156:30..156:33)))),
+                                                  )),
+                                                ),
+                                              ),
+                                            )),
+                                          ],
+                                          brace_close: `)` (Brace (157:17..157:18)),
+                                        ),
+                                      )),
+                                    )),
+                                    op: `*` (Operator (157:19..157:20)),
+                                    rhs: (Expr::Primary (PrimaryExpr
+                                      expr: (Expr::Ident (IdentExpr::Leaf `vertex_tangent` (Ident (157:21..157:35)))),
+                                      postfix: (PostfixExpr
+                                        accessor: (Accessor::Dot `.` (Punct (157:35..157:36))),
+                                        expr: (Expr::Primary (PrimaryExpr
+                                          expr: (Expr::Ident (IdentExpr::Leaf `xyz` (Field (157:36..157:39)))),
+                                        )),
+                                      ),
+                                    )),
+                                  )),
+                                ],
+                                brace_close: `)` (Brace (158:13..158:14)),
+                              ),
+                            )),
+                          )),
+                          (Expr::Binary (BinaryExpr
+                            lhs: (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `vertex_tangent` (Ident (161:13..161:27)))),
+                              postfix: (PostfixExpr
+                                accessor: (Accessor::Dot `.` (Punct (161:27..161:28))),
+                                expr: (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Ident (IdentExpr::Leaf `w` (Field (161:28..161:29)))),
+                                )),
+                              ),
+                            )),
+                            op: `*` (Operator (161:30..161:31)),
+                            rhs: (Expr::Primary (PrimaryExpr
+                              expr: (Expr::FnCall (FnCallExpr
+                                ident: (IdentExpr::Leaf `sign_determinant_model_3x3m` (Function (161:32..161:59))),
+                                arguments: (ArgumentList
+                                  brace_open: `(` (Brace (161:59..161:60)),
+                                  arguments: [
+                                    (Expr::Primary (PrimaryExpr
+                                      expr: (Expr::Ident (IdentExpr::Leaf `instance_index` (Ident (161:60..161:74)))),
+                                    )),
+                                  ],
+                                  brace_close: `)` (Brace (161:74..161:75)),
+                                ),
+                              )),
+                            )),
+                          )),
+                        ],
+                        brace_close: `)` (Brace (162:9..162:10)),
+                      ),
+                    )),
+                  )),
+                  semicolon: `;` (Punct (162:10..162:11)),
+                )),
+              ],
+              brace_close: `}` (Brace (163:5..163:6)),
+            ),
+            else_branch: (ElseStmt
+              keyword: `else` (Keyword (163:7..163:11)),
+              body: (Stmt::Block (BlockStmt
+                brace_open: `{` (Brace (163:12..163:13)),
+                stmts: [
+                  (Stmt::Return (ReturnStmt
+                    keyword: `return` (Keyword (164:9..164:15)),
+                    value: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `vertex_tangent` (Ident (164:16..164:30)))),
+                    )),
+                    semicolon: `;` (Punct (164:30..164:31)),
+                  )),
+                ],
+                brace_close: `}` (Brace (165:5..165:6)),
+              )),
+            ),
+          )),
+        ],
+        brace_close: `}` (Brace (166:1..166:2)),
+      ),
+    )),
+    (Decl::Var (VarDecl
+      attributes: (AttributeList
+        attributes: [
+          (Attribute
+            at_sign: `@` (Punct (169:1..169:2)),
+            name: `group` (Attribute (169:2..169:7)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (169:7..169:8)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `1` (IntLiteral (169:8..169:9))),
+                )),
+              ],
+              brace_close: `)` (Brace (169:9..169:10)),
+            ),
+          ),
+          (Attribute
+            at_sign: `@` (Punct (169:11..169:12)),
+            name: `binding` (Attribute (169:12..169:19)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (169:19..169:20)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `2` (IntLiteral (169:20..169:21))),
+                )),
+              ],
+              brace_close: `)` (Brace (169:21..169:22)),
+            ),
+          ),
+        ],
+      ),
+      storage: `var` (Keyword (169:23..169:26)),
+      storage_qualifiers: [
+        `uniform` (Keyword (169:27..169:34)),
+      ],
+      name: `morph_weights` (Ident (169:36..169:49)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (169:49..169:50)),
+        name: (IdentExpr::Leaf `MorphWeights` (Struct (169:51..169:63))),
+      ),
+      semicolon: `;` (Punct (169:63..169:64)),
+    )),
+    (Decl::Var (VarDecl
+      attributes: (AttributeList
+        attributes: [
+          (Attribute
+            at_sign: `@` (Punct (170:1..170:2)),
+            name: `group` (Attribute (170:2..170:7)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (170:7..170:8)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `1` (IntLiteral (170:8..170:9))),
+                )),
+              ],
+              brace_close: `)` (Brace (170:9..170:10)),
+            ),
+          ),
+          (Attribute
+            at_sign: `@` (Punct (170:11..170:12)),
+            name: `binding` (Attribute (170:12..170:19)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (170:19..170:20)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `3` (IntLiteral (170:20..170:21))),
+                )),
+              ],
+              brace_close: `)` (Brace (170:21..170:22)),
+            ),
+          ),
+        ],
+      ),
+      storage: `var` (Keyword (170:23..170:26)),
+      name: `morph_targets` (Ident (170:27..170:40)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (170:40..170:41)),
+        name: (IdentExpr::Leaf `texture_3d` (Type (170:42..170:52))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (170:53..170:56))),
+        ),
+      ),
+      semicolon: `;` (Punct (170:57..170:58)),
+    )),
+    (Decl::Const (VarDecl
+      storage: `const` (Keyword (176:1..176:6)),
+      name: `position_offset` (Ident (176:7..176:22)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (176:22..176:23)),
+        name: (IdentExpr::Leaf `u32` (Type (176:24..176:27))),
+      ),
+      assignment: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Literal `0u` (IntLiteral (176:30..176:32))),
+      )),
+      semicolon: `;` (Punct (176:32..176:33)),
+    )),
+    (Decl::Const (VarDecl
+      storage: `const` (Keyword (177:1..177:6)),
+      name: `normal_offset` (Ident (177:7..177:20)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (177:20..177:21)),
+        name: (IdentExpr::Leaf `u32` (Type (177:22..177:25))),
+      ),
+      assignment: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Literal `3u` (IntLiteral (177:28..177:30))),
+      )),
+      semicolon: `;` (Punct (177:30..177:31)),
+    )),
+    (Decl::Const (VarDecl
+      storage: `const` (Keyword (178:1..178:6)),
+      name: `tangent_offset` (Ident (178:7..178:21)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (178:21..178:22)),
+        name: (IdentExpr::Leaf `u32` (Type (178:23..178:26))),
+      ),
+      assignment: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Literal `6u` (IntLiteral (178:29..178:31))),
+      )),
+      semicolon: `;` (Punct (178:31..178:32)),
+    )),
+    (Decl::Const (VarDecl
+      storage: `const` (Keyword (179:1..179:6)),
+      name: `total_component_count` (Ident (179:7..179:28)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (179:28..179:29)),
+        name: (IdentExpr::Leaf `u32` (Type (179:30..179:33))),
+      ),
+      assignment: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Literal `9u` (IntLiteral (179:36..179:38))),
+      )),
+      semicolon: `;` (Punct (179:38..179:39)),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (181:1..181:3)),
+      name: `layer_count` (Function (181:4..181:15)),
+      params: [
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (181:18..181:20)),
+        name: (IdentExpr::Leaf `u32` (Type (181:21..181:24))),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (181:25..181:26)),
+        stmts: [
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (182:5..182:8)),
+            name: `dimensions` (Ident (182:9..182:19)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `textureDimensions` (Function (182:22..182:39))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (182:39..182:40)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `morph_targets` (Ident (182:40..182:53)))),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (182:53..182:54)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (182:54..182:55)),
+          )),
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (183:5..183:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::TypeCtor (TypeCtorExpr
+                ty: (TypeDecl
+                  name: (IdentExpr::Leaf `u32` (Type (183:12..183:15))),
+                ),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (183:15..183:16)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `dimensions` (Ident (183:16..183:26)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Dot `.` (Punct (183:26..183:27))),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `z` (Field (183:27..183:28)))),
+                        )),
+                      ),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (183:28..183:29)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (183:29..183:30)),
+          )),
+        ],
+        brace_close: `}` (Brace (184:1..184:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (186:1..186:3)),
+      name: `component_texture_coord` (Function (186:4..186:27)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `vertex_index` (Ident (186:28..186:40)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (186:40..186:41)),
+            name: (IdentExpr::Leaf `u32` (Type (186:42..186:45))),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `component_offset` (Ident (186:47..186:63)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (186:63..186:64)),
+            name: (IdentExpr::Leaf `u32` (Type (186:65..186:68))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (186:70..186:72)),
+        name: (IdentExpr::Leaf `vec2` (Type (186:73..186:77))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `u32` (Type (186:78..186:81))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (186:83..186:84)),
+        stmts: [
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (187:5..187:8)),
+            name: `width` (Ident (187:9..187:14)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::TypeCtor (TypeCtorExpr
+                ty: (TypeDecl
+                  name: (IdentExpr::Leaf `u32` (Type (187:17..187:20))),
+                ),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (187:20..187:21)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::FnCall (FnCallExpr
+                        ident: (IdentExpr::Leaf `textureDimensions` (Function (187:21..187:38))),
+                        arguments: (ArgumentList
+                          brace_open: `(` (Brace (187:38..187:39)),
+                          arguments: [
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `morph_targets` (Ident (187:39..187:52)))),
+                            )),
+                          ],
+                          brace_close: `)` (Brace (187:52..187:53)),
+                        ),
+                      )),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Dot `.` (Punct (187:53..187:54))),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `x` (Field (187:54..187:55)))),
+                        )),
+                      ),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (187:55..187:56)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (187:56..187:57)),
+          )),
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (188:5..188:8)),
+            name: `component_index` (Ident (188:9..188:24)),
+            assignment: (Expr::Binary (BinaryExpr
+              lhs: (Expr::Binary (BinaryExpr
+                lhs: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Ident (IdentExpr::Leaf `total_component_count` (Ident (188:27..188:48)))),
+                )),
+                op: `*` (Operator (188:49..188:50)),
+                rhs: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Ident (IdentExpr::Leaf `vertex_index` (Ident (188:51..188:63)))),
+                )),
+              )),
+              op: `+` (Operator (188:64..188:65)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `component_offset` (Ident (188:66..188:82)))),
+              )),
+            )),
+            semicolon: `;` (Punct (188:82..188:83)),
+          )),
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (189:5..189:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::TypeCtor (TypeCtorExpr
+                ty: (TypeDecl
+                  name: (IdentExpr::Leaf `vec2` (Type (189:12..189:16))),
+                  child_ty: (TypeDecl
+                    name: (IdentExpr::Leaf `u32` (Type (189:17..189:20))),
+                  ),
+                ),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (189:21..189:22)),
+                  arguments: [
+                    (Expr::Binary (BinaryExpr
+                      lhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `component_index` (Ident (189:22..189:37)))),
+                      )),
+                      op: `%` (Operator (189:38..189:39)),
+                      rhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `width` (Ident (189:40..189:45)))),
+                      )),
+                    )),
+                    (Expr::Binary (BinaryExpr
+                      lhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `component_index` (Ident (189:47..189:62)))),
+                      )),
+                      op: `/` (Operator (189:63..189:64)),
+                      rhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `width` (Ident (189:65..189:70)))),
+                      )),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (189:70..189:71)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (189:71..189:72)),
+          )),
+        ],
+        brace_close: `}` (Brace (190:1..190:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (192:1..192:3)),
+      name: `weight_at` (Function (192:4..192:13)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `weight_index` (Ident (192:14..192:26)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (192:26..192:27)),
+            name: (IdentExpr::Leaf `u32` (Type (192:28..192:31))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (192:33..192:35)),
+        name: (IdentExpr::Leaf `f32` (Type (192:36..192:39))),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (192:40..192:41)),
+        stmts: [
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (193:5..193:8)),
+            name: `i` (Ident (193:9..193:10)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::Ident (IdentExpr::Leaf `weight_index` (Ident (193:13..193:25)))),
+            )),
+            semicolon: `;` (Punct (193:25..193:26)),
+          )),
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (194:5..194:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::Ident (IdentExpr::Leaf `morph_weights` (Ident (194:12..194:25)))),
+              postfix: (PostfixExpr
+                accessor: (Accessor::Dot `.` (Punct (194:25..194:26))),
+                expr: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Ident (IdentExpr::Leaf `weights` (Field (194:26..194:33)))),
+                  postfix: (PostfixExpr
+                    accessor: (Accessor::Index
+                      `[` (Brace (194:33..194:34)),
+                      `]` (Brace (194:40..194:41)),
+                    ),
+                    expr: (Expr::Binary (BinaryExpr
+                      lhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `i` (Ident (194:34..194:35)))),
+                      )),
+                      op: `/` (Operator (194:36..194:37)),
+                      rhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `4u` (IntLiteral (194:38..194:40))),
+                      )),
+                    )),
+                    postfix: (PostfixExpr
+                      accessor: (Accessor::Index
+                        `[` (Brace (194:41..194:42)),
+                        `]` (Brace (194:48..194:49)),
+                      ),
+                      expr: (Expr::Binary (BinaryExpr
+                        lhs: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `i` (Ident (194:42..194:43)))),
+                        )),
+                        op: `%` (Operator (194:44..194:45)),
+                        rhs: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Literal `4u` (IntLiteral (194:46..194:48))),
+                        )),
+                      )),
+                    ),
+                  ),
+                )),
+              ),
+            )),
+            semicolon: `;` (Punct (194:49..194:50)),
+          )),
+        ],
+        brace_close: `}` (Brace (195:1..195:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (197:1..197:3)),
+      name: `morph_pixel` (Function (197:4..197:15)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `vertex` (Ident (197:16..197:22)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (197:22..197:23)),
+            name: (IdentExpr::Leaf `u32` (Type (197:24..197:27))),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `component` (Ident (197:29..197:38)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (197:38..197:39)),
+            name: (IdentExpr::Leaf `u32` (Type (197:40..197:43))),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `weight` (Ident (197:45..197:51)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (197:51..197:52)),
+            name: (IdentExpr::Leaf `u32` (Type (197:53..197:56))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (197:58..197:60)),
+        name: (IdentExpr::Leaf `f32` (Type (197:61..197:64))),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (197:65..197:66)),
+        stmts: [
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (198:5..198:8)),
+            name: `coord` (Ident (198:9..198:14)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `component_texture_coord` (Function (198:17..198:40))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (198:40..198:41)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `vertex` (Ident (198:41..198:47)))),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `component` (Ident (198:49..198:58)))),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (198:58..198:59)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (198:59..198:60)),
+          )),
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (202:5..202:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `textureLoad` (Function (202:12..202:23))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (202:23..202:24)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `morph_targets` (Ident (202:24..202:37)))),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::TypeCtor (TypeCtorExpr
+                        ty: (TypeDecl
+                          name: (IdentExpr::Leaf `vec3` (Type (202:39..202:43))),
+                        ),
+                        arguments: (ArgumentList
+                          brace_open: `(` (Brace (202:43..202:44)),
+                          arguments: [
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `coord` (Ident (202:44..202:49)))),
+                            )),
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `weight` (Ident (202:51..202:57)))),
+                            )),
+                          ],
+                          brace_close: `)` (Brace (202:57..202:58)),
+                        ),
+                      )),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Literal `0` (IntLiteral (202:60..202:61))),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (202:61..202:62)),
+                ),
+              )),
+              postfix: (PostfixExpr
+                accessor: (Accessor::Dot `.` (Punct (202:62..202:63))),
+                expr: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Ident (IdentExpr::Leaf `r` (Field (202:63..202:64)))),
+                )),
+              ),
+            )),
+            semicolon: `;` (Punct (202:64..202:65)),
+          )),
+        ],
+        brace_close: `}` (Brace (203:1..203:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (205:1..205:3)),
+      name: `morph` (Function (205:4..205:9)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `vertex_index` (Ident (205:10..205:22)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (205:22..205:23)),
+            name: (IdentExpr::Leaf `u32` (Type (205:24..205:27))),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `component_offset` (Ident (205:29..205:45)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (205:45..205:46)),
+            name: (IdentExpr::Leaf `u32` (Type (205:47..205:50))),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `weight_index` (Ident (205:52..205:64)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (205:64..205:65)),
+            name: (IdentExpr::Leaf `u32` (Type (205:66..205:69))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (205:71..205:73)),
+        name: (IdentExpr::Leaf `vec3` (Type (205:74..205:78))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (205:79..205:82))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (205:84..205:85)),
+        stmts: [
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (206:5..206:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::TypeCtor (TypeCtorExpr
+                ty: (TypeDecl
+                  name: (IdentExpr::Leaf `vec3` (Type (206:12..206:16))),
+                  child_ty: (TypeDecl
+                    name: (IdentExpr::Leaf `f32` (Type (206:17..206:20))),
+                  ),
+                ),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (206:21..206:22)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::FnCall (FnCallExpr
+                        ident: (IdentExpr::Leaf `morph_pixel` (Function (207:9..207:20))),
+                        arguments: (ArgumentList
+                          brace_open: `(` (Brace (207:20..207:21)),
+                          arguments: [
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `vertex_index` (Ident (207:21..207:33)))),
+                            )),
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `component_offset` (Ident (207:35..207:51)))),
+                            )),
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `weight_index` (Ident (207:53..207:65)))),
+                            )),
+                          ],
+                          brace_close: `)` (Brace (207:65..207:66)),
+                        ),
+                      )),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::FnCall (FnCallExpr
+                        ident: (IdentExpr::Leaf `morph_pixel` (Function (208:9..208:20))),
+                        arguments: (ArgumentList
+                          brace_open: `(` (Brace (208:20..208:21)),
+                          arguments: [
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `vertex_index` (Ident (208:21..208:33)))),
+                            )),
+                            (Expr::Binary (BinaryExpr
+                              lhs: (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Ident (IdentExpr::Leaf `component_offset` (Ident (208:35..208:51)))),
+                              )),
+                              op: `+` (Operator (208:52..208:53)),
+                              rhs: (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Literal `1u` (IntLiteral (208:54..208:56))),
+                              )),
+                            )),
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `weight_index` (Ident (208:58..208:70)))),
+                            )),
+                          ],
+                          brace_close: `)` (Brace (208:70..208:71)),
+                        ),
+                      )),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::FnCall (FnCallExpr
+                        ident: (IdentExpr::Leaf `morph_pixel` (Function (209:9..209:20))),
+                        arguments: (ArgumentList
+                          brace_open: `(` (Brace (209:20..209:21)),
+                          arguments: [
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `vertex_index` (Ident (209:21..209:33)))),
+                            )),
+                            (Expr::Binary (BinaryExpr
+                              lhs: (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Ident (IdentExpr::Leaf `component_offset` (Ident (209:35..209:51)))),
+                              )),
+                              op: `+` (Operator (209:52..209:53)),
+                              rhs: (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Literal `2u` (IntLiteral (209:54..209:56))),
+                              )),
+                            )),
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `weight_index` (Ident (209:58..209:70)))),
+                            )),
+                          ],
+                          brace_close: `)` (Brace (209:70..209:71)),
+                        ),
+                      )),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (210:5..210:6)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (210:6..210:7)),
+          )),
+        ],
+        brace_close: `}` (Brace (211:1..211:2)),
+      ),
+    )),
+    (Decl::Struct (StructDecl
+      storage: `struct` (Keyword (214:1..214:7)),
+      name: `Vertex` (Struct (214:8..214:14)),
+      body: (StructBody
+        open_brace: `{` (Brace (214:15..214:16)),
+        fields: [
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (215:5..215:6)),
+                  name: `builtin` (Attribute (215:6..215:13)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (215:13..215:14)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `instance_index` (Ident (215:14..215:28)))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (215:28..215:29)),
+                  ),
+                ),
+              ],
+            ),
+            name: `instance_index` (Field (215:30..215:44)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (215:44..215:45)),
+              name: (IdentExpr::Leaf `u32` (Type (215:46..215:49))),
+            ),
+            separator: `,` (Punct (215:49..215:50)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (216:5..216:6)),
+                  name: `location` (Attribute (216:6..216:14)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (216:14..216:15)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `0` (IntLiteral (216:15..216:16))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (216:16..216:17)),
+                  ),
+                ),
+              ],
+            ),
+            name: `position` (Field (216:18..216:26)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (216:26..216:27)),
+              name: (IdentExpr::Leaf `vec3` (Type (216:28..216:32))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (216:33..216:36))),
+              ),
+            ),
+            separator: `,` (Punct (216:37..216:38)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (217:5..217:6)),
+                  name: `location` (Attribute (217:6..217:14)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (217:14..217:15)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `1` (IntLiteral (217:15..217:16))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (217:16..217:17)),
+                  ),
+                ),
+              ],
+            ),
+            name: `normal` (Field (217:18..217:24)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (217:24..217:25)),
+              name: (IdentExpr::Leaf `vec3` (Type (217:26..217:30))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (217:31..217:34))),
+              ),
+            ),
+            separator: `,` (Punct (217:35..217:36)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (218:5..218:6)),
+                  name: `location` (Attribute (218:6..218:14)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (218:14..218:15)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `2` (IntLiteral (218:15..218:16))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (218:16..218:17)),
+                  ),
+                ),
+              ],
+            ),
+            name: `uv` (Field (218:18..218:20)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (218:20..218:21)),
+              name: (IdentExpr::Leaf `vec2` (Type (218:22..218:26))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (218:27..218:30))),
+              ),
+            ),
+            separator: `,` (Punct (218:31..218:32)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (219:5..219:6)),
+                  name: `location` (Attribute (219:6..219:14)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (219:14..219:15)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `3` (IntLiteral (219:15..219:16))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (219:16..219:17)),
+                  ),
+                ),
+              ],
+            ),
+            name: `uv_b` (Field (219:18..219:22)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (219:22..219:23)),
+              name: (IdentExpr::Leaf `vec2` (Type (219:24..219:28))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (219:29..219:32))),
+              ),
+            ),
+            separator: `,` (Punct (219:33..219:34)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (220:5..220:6)),
+                  name: `location` (Attribute (220:6..220:14)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (220:14..220:15)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `4` (IntLiteral (220:15..220:16))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (220:16..220:17)),
+                  ),
+                ),
+              ],
+            ),
+            name: `tangent` (Field (220:18..220:25)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (220:25..220:26)),
+              name: (IdentExpr::Leaf `vec4` (Type (220:27..220:31))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (220:32..220:35))),
+              ),
+            ),
+            separator: `,` (Punct (220:36..220:37)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (221:5..221:6)),
+                  name: `location` (Attribute (221:6..221:14)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (221:14..221:15)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `5` (IntLiteral (221:15..221:16))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (221:16..221:17)),
+                  ),
+                ),
+              ],
+            ),
+            name: `color` (Field (221:18..221:23)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (221:23..221:24)),
+              name: (IdentExpr::Leaf `vec4` (Type (221:25..221:29))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (221:30..221:33))),
+              ),
+            ),
+            separator: `,` (Punct (221:34..221:35)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (222:5..222:6)),
+                  name: `location` (Attribute (222:6..222:14)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (222:14..222:15)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `6` (IntLiteral (222:15..222:16))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (222:16..222:17)),
+                  ),
+                ),
+              ],
+            ),
+            name: `joint_indices` (Field (222:18..222:31)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (222:31..222:32)),
+              name: (IdentExpr::Leaf `vec4` (Type (222:33..222:37))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `u32` (Type (222:38..222:41))),
+              ),
+            ),
+            separator: `,` (Punct (222:42..222:43)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (223:5..223:6)),
+                  name: `location` (Attribute (223:6..223:14)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (223:14..223:15)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `7` (IntLiteral (223:15..223:16))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (223:16..223:17)),
+                  ),
+                ),
+              ],
+            ),
+            name: `joint_weights` (Field (223:18..223:31)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (223:31..223:32)),
+              name: (IdentExpr::Leaf `vec4` (Type (223:33..223:37))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (223:38..223:41))),
+              ),
+            ),
+            separator: `,` (Punct (223:42..223:43)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (224:5..224:6)),
+                  name: `builtin` (Attribute (224:6..224:13)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (224:13..224:14)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `vertex_index` (Ident (224:14..224:26)))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (224:26..224:27)),
+                  ),
+                ),
+              ],
+            ),
+            name: `index` (Field (224:28..224:33)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (224:33..224:34)),
+              name: (IdentExpr::Leaf `u32` (Type (224:35..224:38))),
+            ),
+            separator: `,` (Punct (224:38..224:39)),
+          )),
+        ],
+        close_brace: `}` (Brace (225:1..225:2)),
+      ),
+    )),
+    (Decl::Struct (StructDecl
+      storage: `struct` (Keyword (227:1..227:7)),
+      name: `VertexOutput` (Struct (227:8..227:20)),
+      body: (StructBody
+        open_brace: `{` (Brace (227:21..227:22)),
+        fields: [
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (230:5..230:6)),
+                  name: `builtin` (Attribute (230:6..230:13)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (230:13..230:14)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `position` (Ident (230:14..230:22)))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (230:22..230:23)),
+                  ),
+                ),
+              ],
+            ),
+            name: `position` (Field (230:24..230:32)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (230:32..230:33)),
+              name: (IdentExpr::Leaf `vec4` (Type (230:34..230:38))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (230:39..230:42))),
+              ),
+            ),
+            separator: `,` (Punct (230:43..230:44)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (231:5..231:6)),
+                  name: `location` (Attribute (231:6..231:14)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (231:14..231:15)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `0` (IntLiteral (231:15..231:16))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (231:16..231:17)),
+                  ),
+                ),
+              ],
+            ),
+            name: `world_position` (Field (231:18..231:32)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (231:32..231:33)),
+              name: (IdentExpr::Leaf `vec4` (Type (231:34..231:38))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (231:39..231:42))),
+              ),
+            ),
+            separator: `,` (Punct (231:43..231:44)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (232:5..232:6)),
+                  name: `location` (Attribute (232:6..232:14)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (232:14..232:15)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `1` (IntLiteral (232:15..232:16))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (232:16..232:17)),
+                  ),
+                ),
+              ],
+            ),
+            name: `world_normal` (Field (232:18..232:30)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (232:30..232:31)),
+              name: (IdentExpr::Leaf `vec3` (Type (232:32..232:36))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (232:37..232:40))),
+              ),
+            ),
+            separator: `,` (Punct (232:41..232:42)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (233:5..233:6)),
+                  name: `location` (Attribute (233:6..233:14)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (233:14..233:15)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `2` (IntLiteral (233:15..233:16))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (233:16..233:17)),
+                  ),
+                ),
+              ],
+            ),
+            name: `uv` (Field (233:18..233:20)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (233:20..233:21)),
+              name: (IdentExpr::Leaf `vec2` (Type (233:22..233:26))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (233:27..233:30))),
+              ),
+            ),
+            separator: `,` (Punct (233:31..233:32)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (234:5..234:6)),
+                  name: `location` (Attribute (234:6..234:14)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (234:14..234:15)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `3` (IntLiteral (234:15..234:16))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (234:16..234:17)),
+                  ),
+                ),
+              ],
+            ),
+            name: `uv_b` (Field (234:18..234:22)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (234:22..234:23)),
+              name: (IdentExpr::Leaf `vec2` (Type (234:24..234:28))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (234:29..234:32))),
+              ),
+            ),
+            separator: `,` (Punct (234:33..234:34)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (235:5..235:6)),
+                  name: `location` (Attribute (235:6..235:14)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (235:14..235:15)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `4` (IntLiteral (235:15..235:16))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (235:16..235:17)),
+                  ),
+                ),
+              ],
+            ),
+            name: `world_tangent` (Field (235:18..235:31)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (235:31..235:32)),
+              name: (IdentExpr::Leaf `vec4` (Type (235:33..235:37))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (235:38..235:41))),
+              ),
+            ),
+            separator: `,` (Punct (235:42..235:43)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (236:5..236:6)),
+                  name: `location` (Attribute (236:6..236:14)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (236:14..236:15)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `5` (IntLiteral (236:15..236:16))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (236:16..236:17)),
+                  ),
+                ),
+              ],
+            ),
+            name: `color` (Field (236:18..236:23)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (236:23..236:24)),
+              name: (IdentExpr::Leaf `vec4` (Type (236:25..236:29))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (236:30..236:33))),
+              ),
+            ),
+            separator: `,` (Punct (236:34..236:35)),
+          )),
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (237:5..237:6)),
+                  name: `location` (Attribute (237:6..237:14)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (237:14..237:15)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `6` (IntLiteral (237:15..237:16))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (237:16..237:17)),
+                  ),
+                ),
+                (Attribute
+                  at_sign: `@` (Punct (237:18..237:19)),
+                  name: `interpolate` (Attribute (237:19..237:30)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (237:30..237:31)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `flat` (Ident (237:31..237:35)))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (237:35..237:36)),
+                  ),
+                ),
+              ],
+            ),
+            name: `instance_index` (Field (237:37..237:51)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (237:51..237:52)),
+              name: (IdentExpr::Leaf `u32` (Type (237:53..237:56))),
+            ),
+            separator: `,` (Punct (237:56..237:57)),
+          )),
+        ],
+        close_brace: `}` (Brace (238:1..238:2)),
+      ),
+    )),
+    (Decl::Var (VarDecl
+      attributes: (AttributeList
+        attributes: [
+          (Attribute
+            at_sign: `@` (Punct (241:1..241:2)),
+            name: `group` (Attribute (241:2..241:7)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (241:7..241:8)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `1` (IntLiteral (241:8..241:9))),
+                )),
+              ],
+              brace_close: `)` (Brace (241:9..241:10)),
+            ),
+          ),
+          (Attribute
+            at_sign: `@` (Punct (241:11..241:12)),
+            name: `binding` (Attribute (241:12..241:19)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (241:19..241:20)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `1` (IntLiteral (241:20..241:21))),
+                )),
+              ],
+              brace_close: `)` (Brace (241:21..241:22)),
+            ),
+          ),
+        ],
+      ),
+      storage: `var` (Keyword (242:1..242:4)),
+      storage_qualifiers: [
+        `uniform` (Keyword (242:5..242:12)),
+      ],
+      name: `joint_matrices` (Ident (242:14..242:28)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (242:28..242:29)),
+        name: (IdentExpr::Leaf `SkinnedMesh` (Struct (242:30..242:41))),
+      ),
+      semicolon: `;` (Punct (242:41..242:42)),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (244:1..244:3)),
+      name: `skin_model` (Function (244:4..244:14)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `indexes` (Ident (245:5..245:12)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (245:12..245:13)),
+            name: (IdentExpr::Leaf `vec4` (Type (245:14..245:18))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `u32` (Type (245:19..245:22))),
+            ),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `weights` (Ident (246:5..246:12)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (246:12..246:13)),
+            name: (IdentExpr::Leaf `vec4` (Type (246:14..246:18))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (246:19..246:22))),
+            ),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (247:3..247:5)),
+        name: (IdentExpr::Leaf `mat4x4` (Type (247:6..247:12))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (247:13..247:16))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (247:18..247:19)),
+        stmts: [
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (248:5..248:11)),
+            value: (Expr::Binary (BinaryExpr
+              lhs: (Expr::Binary (BinaryExpr
+                lhs: (Expr::Binary (BinaryExpr
+                  lhs: (Expr::Binary (BinaryExpr
+                    lhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `weights` (Ident (248:12..248:19)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Dot `.` (Punct (248:19..248:20))),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `x` (Field (248:20..248:21)))),
+                        )),
+                      ),
+                    )),
+                    op: `*` (Operator (248:22..248:23)),
+                    rhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `joint_matrices` (Ident (248:24..248:38)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Dot `.` (Punct (248:38..248:39))),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `data` (Field (248:39..248:43)))),
+                          postfix: (PostfixExpr
+                            accessor: (Accessor::Index
+                              `[` (Brace (248:43..248:44)),
+                              `]` (Brace (248:53..248:54)),
+                            ),
+                            expr: (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `indexes` (Ident (248:44..248:51)))),
+                              postfix: (PostfixExpr
+                                accessor: (Accessor::Dot `.` (Punct (248:51..248:52))),
+                                expr: (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Ident (IdentExpr::Leaf `x` (Field (248:52..248:53)))),
+                                )),
+                              ),
+                            )),
+                          ),
+                        )),
+                      ),
+                    )),
+                  )),
+                  op: `+` (Operator (249:9..249:10)),
+                  rhs: (Expr::Binary (BinaryExpr
+                    lhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `weights` (Ident (249:11..249:18)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Dot `.` (Punct (249:18..249:19))),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `y` (Field (249:19..249:20)))),
+                        )),
+                      ),
+                    )),
+                    op: `*` (Operator (249:21..249:22)),
+                    rhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `joint_matrices` (Ident (249:23..249:37)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Dot `.` (Punct (249:37..249:38))),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `data` (Field (249:38..249:42)))),
+                          postfix: (PostfixExpr
+                            accessor: (Accessor::Index
+                              `[` (Brace (249:42..249:43)),
+                              `]` (Brace (249:52..249:53)),
+                            ),
+                            expr: (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `indexes` (Ident (249:43..249:50)))),
+                              postfix: (PostfixExpr
+                                accessor: (Accessor::Dot `.` (Punct (249:50..249:51))),
+                                expr: (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Ident (IdentExpr::Leaf `y` (Field (249:51..249:52)))),
+                                )),
+                              ),
+                            )),
+                          ),
+                        )),
+                      ),
+                    )),
+                  )),
+                )),
+                op: `+` (Operator (250:9..250:10)),
+                rhs: (Expr::Binary (BinaryExpr
+                  lhs: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `weights` (Ident (250:11..250:18)))),
+                    postfix: (PostfixExpr
+                      accessor: (Accessor::Dot `.` (Punct (250:18..250:19))),
+                      expr: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `z` (Field (250:19..250:20)))),
+                      )),
+                    ),
+                  )),
+                  op: `*` (Operator (250:21..250:22)),
+                  rhs: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `joint_matrices` (Ident (250:23..250:37)))),
+                    postfix: (PostfixExpr
+                      accessor: (Accessor::Dot `.` (Punct (250:37..250:38))),
+                      expr: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `data` (Field (250:38..250:42)))),
+                        postfix: (PostfixExpr
+                          accessor: (Accessor::Index
+                            `[` (Brace (250:42..250:43)),
+                            `]` (Brace (250:52..250:53)),
+                          ),
+                          expr: (Expr::Primary (PrimaryExpr
+                            expr: (Expr::Ident (IdentExpr::Leaf `indexes` (Ident (250:43..250:50)))),
+                            postfix: (PostfixExpr
+                              accessor: (Accessor::Dot `.` (Punct (250:50..250:51))),
+                              expr: (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Ident (IdentExpr::Leaf `z` (Field (250:51..250:52)))),
+                              )),
+                            ),
+                          )),
+                        ),
+                      )),
+                    ),
+                  )),
+                )),
+              )),
+              op: `+` (Operator (251:9..251:10)),
+              rhs: (Expr::Binary (BinaryExpr
+                lhs: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Ident (IdentExpr::Leaf `weights` (Ident (251:11..251:18)))),
+                  postfix: (PostfixExpr
+                    accessor: (Accessor::Dot `.` (Punct (251:18..251:19))),
+                    expr: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `w` (Field (251:19..251:20)))),
+                    )),
+                  ),
+                )),
+                op: `*` (Operator (251:21..251:22)),
+                rhs: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Ident (IdentExpr::Leaf `joint_matrices` (Ident (251:23..251:37)))),
+                  postfix: (PostfixExpr
+                    accessor: (Accessor::Dot `.` (Punct (251:37..251:38))),
+                    expr: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `data` (Field (251:38..251:42)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Index
+                          `[` (Brace (251:42..251:43)),
+                          `]` (Brace (251:52..251:53)),
+                        ),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `indexes` (Ident (251:43..251:50)))),
+                          postfix: (PostfixExpr
+                            accessor: (Accessor::Dot `.` (Punct (251:50..251:51))),
+                            expr: (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `w` (Field (251:51..251:52)))),
+                            )),
+                          ),
+                        )),
+                      ),
+                    )),
+                  ),
+                )),
+              )),
+            )),
+            semicolon: `;` (Punct (251:53..251:54)),
+          )),
+        ],
+        brace_close: `}` (Brace (252:1..252:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (254:1..254:3)),
+      name: `inverse_transpose_3x3m` (Function (254:4..254:26)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `in` (Ident (254:27..254:29)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (254:29..254:30)),
+            name: (IdentExpr::Leaf `mat3x3` (Type (254:31..254:37))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (254:38..254:41))),
+            ),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (254:44..254:46)),
+        name: (IdentExpr::Leaf `mat3x3` (Type (254:47..254:53))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (254:54..254:57))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (254:59..254:60)),
+        stmts: [
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (255:5..255:8)),
+            name: `x` (Ident (255:9..255:10)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `cross` (Function (255:13..255:18))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (255:18..255:19)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `in` (Ident (255:19..255:21)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Index
+                          `[` (Brace (255:21..255:22)),
+                          `]` (Brace (255:23..255:24)),
+                        ),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Literal `1` (IntLiteral (255:22..255:23))),
+                        )),
+                      ),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `in` (Ident (255:26..255:28)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Index
+                          `[` (Brace (255:28..255:29)),
+                          `]` (Brace (255:30..255:31)),
+                        ),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Literal `2` (IntLiteral (255:29..255:30))),
+                        )),
+                      ),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (255:31..255:32)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (255:32..255:33)),
+          )),
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (256:5..256:8)),
+            name: `y` (Ident (256:9..256:10)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `cross` (Function (256:13..256:18))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (256:18..256:19)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `in` (Ident (256:19..256:21)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Index
+                          `[` (Brace (256:21..256:22)),
+                          `]` (Brace (256:23..256:24)),
+                        ),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Literal `2` (IntLiteral (256:22..256:23))),
+                        )),
+                      ),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `in` (Ident (256:26..256:28)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Index
+                          `[` (Brace (256:28..256:29)),
+                          `]` (Brace (256:30..256:31)),
+                        ),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Literal `0` (IntLiteral (256:29..256:30))),
+                        )),
+                      ),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (256:31..256:32)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (256:32..256:33)),
+          )),
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (257:5..257:8)),
+            name: `z` (Ident (257:9..257:10)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `cross` (Function (257:13..257:18))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (257:18..257:19)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `in` (Ident (257:19..257:21)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Index
+                          `[` (Brace (257:21..257:22)),
+                          `]` (Brace (257:23..257:24)),
+                        ),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Literal `0` (IntLiteral (257:22..257:23))),
+                        )),
+                      ),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `in` (Ident (257:26..257:28)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Index
+                          `[` (Brace (257:28..257:29)),
+                          `]` (Brace (257:30..257:31)),
+                        ),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Literal `1` (IntLiteral (257:29..257:30))),
+                        )),
+                      ),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (257:31..257:32)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (257:32..257:33)),
+          )),
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (258:5..258:8)),
+            name: `det` (Ident (258:9..258:12)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `dot` (Function (258:15..258:18))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (258:18..258:19)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `in` (Ident (258:19..258:21)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Index
+                          `[` (Brace (258:21..258:22)),
+                          `]` (Brace (258:23..258:24)),
+                        ),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Literal `2` (IntLiteral (258:22..258:23))),
+                        )),
+                      ),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `z` (Ident (258:26..258:27)))),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (258:27..258:28)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (258:28..258:29)),
+          )),
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (259:5..259:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::TypeCtor (TypeCtorExpr
+                ty: (TypeDecl
+                  name: (IdentExpr::Leaf `mat3x3` (Type (259:12..259:18))),
+                  child_ty: (TypeDecl
+                    name: (IdentExpr::Leaf `f32` (Type (259:19..259:22))),
+                  ),
+                ),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (259:23..259:24)),
+                  arguments: [
+                    (Expr::Binary (BinaryExpr
+                      lhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `x` (Ident (260:9..260:10)))),
+                      )),
+                      op: `/` (Operator (260:11..260:12)),
+                      rhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `det` (Ident (260:13..260:16)))),
+                      )),
+                    )),
+                    (Expr::Binary (BinaryExpr
+                      lhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `y` (Ident (261:9..261:10)))),
+                      )),
+                      op: `/` (Operator (261:11..261:12)),
+                      rhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `det` (Ident (261:13..261:16)))),
+                      )),
+                    )),
+                    (Expr::Binary (BinaryExpr
+                      lhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `z` (Ident (262:9..262:10)))),
+                      )),
+                      op: `/` (Operator (262:11..262:12)),
+                      rhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `det` (Ident (262:13..262:16)))),
+                      )),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (263:5..263:6)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (263:6..263:7)),
+          )),
+        ],
+        brace_close: `}` (Brace (264:1..264:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (266:1..266:3)),
+      name: `skin_normals` (Function (266:4..266:16)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `model` (Ident (267:5..267:10)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (267:10..267:11)),
+            name: (IdentExpr::Leaf `mat4x4` (Type (267:12..267:18))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (267:19..267:22))),
+            ),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `normal` (Ident (268:5..268:11)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (268:11..268:12)),
+            name: (IdentExpr::Leaf `vec3` (Type (268:13..268:17))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (268:18..268:21))),
+            ),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (269:3..269:5)),
+        name: (IdentExpr::Leaf `vec3` (Type (269:6..269:10))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (269:11..269:14))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (269:16..269:17)),
+        stmts: [
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (270:5..270:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `normalize` (Function (270:12..270:21))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (270:21..270:22)),
+                  arguments: [
+                    (Expr::Binary (BinaryExpr
+                      lhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::FnCall (FnCallExpr
+                          ident: (IdentExpr::Leaf `inverse_transpose_3x3m` (Function (271:9..271:31))),
+                          arguments: (ArgumentList
+                            brace_open: `(` (Brace (271:31..271:32)),
+                            arguments: [
+                              (Expr::Primary (PrimaryExpr
+                                expr: (Expr::TypeCtor (TypeCtorExpr
+                                  ty: (TypeDecl
+                                    name: (IdentExpr::Leaf `mat3x3` (Type (272:13..272:19))),
+                                    child_ty: (TypeDecl
+                                      name: (IdentExpr::Leaf `f32` (Type (272:20..272:23))),
+                                    ),
+                                  ),
+                                  arguments: (ArgumentList
+                                    brace_open: `(` (Brace (272:24..272:25)),
+                                    arguments: [
+                                      (Expr::Primary (PrimaryExpr
+                                        expr: (Expr::Ident (IdentExpr::Leaf `model` (Ident (273:17..273:22)))),
+                                        postfix: (PostfixExpr
+                                          accessor: (Accessor::Index
+                                            `[` (Brace (273:22..273:23)),
+                                            `]` (Brace (273:24..273:25)),
+                                          ),
+                                          expr: (Expr::Primary (PrimaryExpr
+                                            expr: (Expr::Literal `0` (IntLiteral (273:23..273:24))),
+                                          )),
+                                          postfix: (PostfixExpr
+                                            accessor: (Accessor::Dot `.` (Punct (273:25..273:26))),
+                                            expr: (Expr::Primary (PrimaryExpr
+                                              expr: (Expr::Ident (IdentExpr::Leaf `xyz` (Field (273:26..273:29)))),
+                                            )),
+                                          ),
+                                        ),
+                                      )),
+                                      (Expr::Primary (PrimaryExpr
+                                        expr: (Expr::Ident (IdentExpr::Leaf `model` (Ident (274:17..274:22)))),
+                                        postfix: (PostfixExpr
+                                          accessor: (Accessor::Index
+                                            `[` (Brace (274:22..274:23)),
+                                            `]` (Brace (274:24..274:25)),
+                                          ),
+                                          expr: (Expr::Primary (PrimaryExpr
+                                            expr: (Expr::Literal `1` (IntLiteral (274:23..274:24))),
+                                          )),
+                                          postfix: (PostfixExpr
+                                            accessor: (Accessor::Dot `.` (Punct (274:25..274:26))),
+                                            expr: (Expr::Primary (PrimaryExpr
+                                              expr: (Expr::Ident (IdentExpr::Leaf `xyz` (Field (274:26..274:29)))),
+                                            )),
+                                          ),
+                                        ),
+                                      )),
+                                      (Expr::Primary (PrimaryExpr
+                                        expr: (Expr::Ident (IdentExpr::Leaf `model` (Ident (275:17..275:22)))),
+                                        postfix: (PostfixExpr
+                                          accessor: (Accessor::Index
+                                            `[` (Brace (275:22..275:23)),
+                                            `]` (Brace (275:24..275:25)),
+                                          ),
+                                          expr: (Expr::Primary (PrimaryExpr
+                                            expr: (Expr::Literal `2` (IntLiteral (275:23..275:24))),
+                                          )),
+                                          postfix: (PostfixExpr
+                                            accessor: (Accessor::Dot `.` (Punct (275:25..275:26))),
+                                            expr: (Expr::Primary (PrimaryExpr
+                                              expr: (Expr::Ident (IdentExpr::Leaf `xyz` (Field (275:26..275:29)))),
+                                            )),
+                                          ),
+                                        ),
+                                      )),
+                                    ],
+                                    brace_close: `)` (Brace (276:13..276:14)),
+                                  ),
+                                )),
+                              )),
+                            ],
+                            brace_close: `)` (Brace (277:9..277:10)),
+                          ),
+                        )),
+                      )),
+                      op: `*` (Operator (277:11..277:12)),
+                      rhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `normal` (Ident (277:13..277:19)))),
+                      )),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (278:5..278:6)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (278:6..278:7)),
+          )),
+        ],
+        brace_close: `}` (Brace (279:1..279:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (282:1..282:3)),
+      name: `morph_vertex` (Function (282:4..282:16)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `vertex_in` (Ident (282:17..282:26)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (282:26..282:27)),
+            name: (IdentExpr::Leaf `Vertex` (Struct (282:28..282:34))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (282:36..282:38)),
+        name: (IdentExpr::Leaf `Vertex` (Struct (282:39..282:45))),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (282:46..282:47)),
+        stmts: [
+          (Stmt::Var (VarDecl
+            storage: `var` (Keyword (283:5..283:8)),
+            name: `vertex` (Ident (283:9..283:15)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::Ident (IdentExpr::Leaf `vertex_in` (Ident (283:18..283:27)))),
+            )),
+            semicolon: `;` (Punct (283:27..283:28)),
+          )),
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (284:5..284:8)),
+            name: `weight_count` (Ident (284:9..284:21)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `layer_count` (Function (284:24..284:35))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (284:35..284:36)),
+                  arguments: [
+                  ],
+                  brace_close: `)` (Brace (284:36..284:37)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (284:37..284:38)),
+          )),
+          (Stmt::For (ForStmt
+            keyword: `for` (Keyword (286:5..286:8)),
+            initializer: (Stmt::Var (VarDecl
+              storage: `var` (Keyword (286:10..286:13)),
+              name: `i` (Ident (286:14..286:15)),
+              ty: (TypeDecl
+                annotator: `:` (Punct (286:15..286:16)),
+                name: (IdentExpr::Leaf `u32` (Type (286:17..286:20))),
+              ),
+              assignment: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Literal `0u` (IntLiteral (286:23..286:25))),
+              )),
+              semicolon: `;` (Punct (286:25..286:26)),
+            )),
+            condition: (Stmt::Expr (ExprStmt
+              expr: (Expr::Binary (BinaryExpr
+                lhs: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Ident (IdentExpr::Leaf `i` (Ident (286:27..286:28)))),
+                )),
+                op: `<` (Operator (286:29..286:30)),
+                rhs: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Ident (IdentExpr::Leaf `weight_count` (Ident (286:31..286:43)))),
+                )),
+              )),
+              semicolon: `;` (Punct (286:43..286:44)),
+            )),
+            increment: (Expr::UnaryPost (UnaryPostExpr
+              expr: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `i` (Ident (286:45..286:46)))),
+              )),
+              op: `++` (Operator (286:47..286:49)),
+            )),
+            body: (BlockStmt
+              brace_open: `{` (Brace (286:51..286:52)),
+              stmts: [
+                (Stmt::Var (VarDecl
+                  storage: `let` (Keyword (287:9..287:12)),
+                  name: `weight` (Ident (287:13..287:19)),
+                  assignment: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::FnCall (FnCallExpr
+                      ident: (IdentExpr::Leaf `weight_at` (Function (287:22..287:31))),
+                      arguments: (ArgumentList
+                        brace_open: `(` (Brace (287:31..287:32)),
+                        arguments: [
+                          (Expr::Primary (PrimaryExpr
+                            expr: (Expr::Ident (IdentExpr::Leaf `i` (Ident (287:32..287:33)))),
+                          )),
+                        ],
+                        brace_close: `)` (Brace (287:33..287:34)),
+                      ),
+                    )),
+                  )),
+                  semicolon: `;` (Punct (287:34..287:35)),
+                )),
+                (Stmt::If (IfStmt
+                  keyword: `if` (Keyword (288:9..288:11)),
+                  condition: (Expr::Binary (BinaryExpr
+                    lhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `weight` (Ident (288:12..288:18)))),
+                    )),
+                    op: `==` (Operator (288:19..288:21)),
+                    rhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Literal `0.0` (FloatLiteral (288:22..288:25))),
+                    )),
+                  )),
+                  then_branch: (BlockStmt
+                    brace_open: `{` (Brace (288:26..288:27)),
+                    stmts: [
+                      (Stmt::Continue (KeywordStmt
+                        keyword: `continue` (Keyword (289:13..289:21)),
+                        semicolon: `;` (Punct (289:21..289:22)),
+                      )),
+                    ],
+                    brace_close: `}` (Brace (290:9..290:10)),
+                  ),
+                )),
+                (Stmt::Expr (ExprStmt
+                  expr: (Expr::Assignment (BinaryExpr
+                    lhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `vertex` (Ident (291:9..291:15)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Dot `.` (Punct (291:15..291:16))),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `position` (Field (291:16..291:24)))),
+                        )),
+                      ),
+                    )),
+                    op: `+=` (Operator (291:25..291:27)),
+                    rhs: (Expr::Binary (BinaryExpr
+                      lhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `weight` (Ident (291:28..291:34)))),
+                      )),
+                      op: `*` (Operator (291:35..291:36)),
+                      rhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::FnCall (FnCallExpr
+                          ident: (IdentExpr::Leaf `morph` (Function (291:37..291:42))),
+                          arguments: (ArgumentList
+                            brace_open: `(` (Brace (291:42..291:43)),
+                            arguments: [
+                              (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Ident (IdentExpr::Leaf `vertex` (Ident (291:43..291:49)))),
+                                postfix: (PostfixExpr
+                                  accessor: (Accessor::Dot `.` (Punct (291:49..291:50))),
+                                  expr: (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Ident (IdentExpr::Leaf `index` (Field (291:50..291:55)))),
+                                  )),
+                                ),
+                              )),
+                              (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Ident (IdentExpr::Leaf `position_offset` (Ident (291:57..291:72)))),
+                              )),
+                              (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Ident (IdentExpr::Leaf `i` (Ident (291:74..291:75)))),
+                              )),
+                            ],
+                            brace_close: `)` (Brace (291:75..291:76)),
+                          ),
+                        )),
+                      )),
+                    )),
+                  )),
+                  semicolon: `;` (Punct (291:76..291:77)),
+                )),
+                (Stmt::Expr (ExprStmt
+                  expr: (Expr::Assignment (BinaryExpr
+                    lhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `vertex` (Ident (292:9..292:15)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Dot `.` (Punct (292:15..292:16))),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `normal` (Field (292:16..292:22)))),
+                        )),
+                      ),
+                    )),
+                    op: `+=` (Operator (292:23..292:25)),
+                    rhs: (Expr::Binary (BinaryExpr
+                      lhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `weight` (Ident (292:26..292:32)))),
+                      )),
+                      op: `*` (Operator (292:33..292:34)),
+                      rhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::FnCall (FnCallExpr
+                          ident: (IdentExpr::Leaf `morph` (Function (292:35..292:40))),
+                          arguments: (ArgumentList
+                            brace_open: `(` (Brace (292:40..292:41)),
+                            arguments: [
+                              (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Ident (IdentExpr::Leaf `vertex` (Ident (292:41..292:47)))),
+                                postfix: (PostfixExpr
+                                  accessor: (Accessor::Dot `.` (Punct (292:47..292:48))),
+                                  expr: (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Ident (IdentExpr::Leaf `index` (Field (292:48..292:53)))),
+                                  )),
+                                ),
+                              )),
+                              (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Ident (IdentExpr::Leaf `normal_offset` (Ident (292:55..292:68)))),
+                              )),
+                              (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Ident (IdentExpr::Leaf `i` (Ident (292:70..292:71)))),
+                              )),
+                            ],
+                            brace_close: `)` (Brace (292:71..292:72)),
+                          ),
+                        )),
+                      )),
+                    )),
+                  )),
+                  semicolon: `;` (Punct (292:72..292:73)),
+                )),
+                (Stmt::Expr (ExprStmt
+                  expr: (Expr::Assignment (BinaryExpr
+                    lhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `vertex` (Ident (293:9..293:15)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Dot `.` (Punct (293:15..293:16))),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `tangent` (Field (293:16..293:23)))),
+                        )),
+                      ),
+                    )),
+                    op: `+=` (Operator (293:24..293:26)),
+                    rhs: (Expr::Primary (PrimaryExpr
+                      expr: (Expr::TypeCtor (TypeCtorExpr
+                        ty: (TypeDecl
+                          name: (IdentExpr::Leaf `vec4` (Type (293:27..293:31))),
+                        ),
+                        arguments: (ArgumentList
+                          brace_open: `(` (Brace (293:31..293:32)),
+                          arguments: [
+                            (Expr::Binary (BinaryExpr
+                              lhs: (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Ident (IdentExpr::Leaf `weight` (Ident (293:32..293:38)))),
+                              )),
+                              op: `*` (Operator (293:39..293:40)),
+                              rhs: (Expr::Primary (PrimaryExpr
+                                expr: (Expr::FnCall (FnCallExpr
+                                  ident: (IdentExpr::Leaf `morph` (Function (293:41..293:46))),
+                                  arguments: (ArgumentList
+                                    brace_open: `(` (Brace (293:46..293:47)),
+                                    arguments: [
+                                      (Expr::Primary (PrimaryExpr
+                                        expr: (Expr::Ident (IdentExpr::Leaf `vertex` (Ident (293:47..293:53)))),
+                                        postfix: (PostfixExpr
+                                          accessor: (Accessor::Dot `.` (Punct (293:53..293:54))),
+                                          expr: (Expr::Primary (PrimaryExpr
+                                            expr: (Expr::Ident (IdentExpr::Leaf `index` (Field (293:54..293:59)))),
+                                          )),
+                                        ),
+                                      )),
+                                      (Expr::Primary (PrimaryExpr
+                                        expr: (Expr::Ident (IdentExpr::Leaf `tangent_offset` (Ident (293:61..293:75)))),
+                                      )),
+                                      (Expr::Primary (PrimaryExpr
+                                        expr: (Expr::Ident (IdentExpr::Leaf `i` (Ident (293:77..293:78)))),
+                                      )),
+                                    ],
+                                    brace_close: `)` (Brace (293:78..293:79)),
+                                  ),
+                                )),
+                              )),
+                            )),
+                            (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Literal `0.0` (FloatLiteral (293:81..293:84))),
+                            )),
+                          ],
+                          brace_close: `)` (Brace (293:84..293:85)),
+                        ),
+                      )),
+                    )),
+                  )),
+                  semicolon: `;` (Punct (293:85..293:86)),
+                )),
+              ],
+              brace_close: `}` (Brace (294:5..294:6)),
+            ),
+          )),
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (295:5..295:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::Ident (IdentExpr::Leaf `vertex` (Ident (295:12..295:18)))),
+            )),
+            semicolon: `;` (Punct (295:18..295:19)),
+          )),
+        ],
+        brace_close: `}` (Brace (296:1..296:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      attributes: (AttributeList
+        attributes: [
+          (Attribute
+            at_sign: `@` (Punct (298:1..298:2)),
+            name: `vertex` (Attribute (298:2..298:8)),
+          ),
+        ],
+      ),
+      storage: `fn` (Keyword (299:1..299:3)),
+      name: `vertex` (Function (299:4..299:10)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `vertex_no_morph` (Ident (299:11..299:26)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (299:26..299:27)),
+            name: (IdentExpr::Leaf `Vertex` (Struct (299:28..299:34))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (299:36..299:38)),
+        name: (IdentExpr::Leaf `VertexOutput` (Struct (299:39..299:51))),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (299:52..299:53)),
+        stmts: [
+          (Stmt::Var (VarDecl
+            storage: `var` (Keyword (300:5..300:8)),
+            name: `out` (Ident (300:9..300:12)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (300:12..300:13)),
+              name: (IdentExpr::Leaf `VertexOutput` (Struct (300:14..300:26))),
+            ),
+            semicolon: `;` (Punct (300:26..300:27)),
+          )),
+          (Stmt::Var (VarDecl
+            storage: `var` (Keyword (302:5..302:8)),
+            name: `vertex` (Ident (302:9..302:15)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `morph_vertex` (Function (302:18..302:30))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (302:30..302:31)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `vertex_no_morph` (Ident (302:31..302:46)))),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (302:46..302:47)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (302:47..302:48)),
+          )),
+          (Stmt::Var (VarDecl
+            storage: `var` (Keyword (303:5..303:8)),
+            name: `model` (Ident (303:9..303:14)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `skin_model` (Function (303:17..303:27))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (303:27..303:28)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `vertex` (Ident (303:28..303:34)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Dot `.` (Punct (303:34..303:35))),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `joint_indices` (Field (303:35..303:48)))),
+                        )),
+                      ),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `vertex` (Ident (303:50..303:56)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Dot `.` (Punct (303:56..303:57))),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `joint_weights` (Field (303:57..303:70)))),
+                        )),
+                      ),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (303:70..303:71)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (303:71..303:72)),
+          )),
+          (Stmt::Expr (ExprStmt
+            expr: (Expr::Assignment (BinaryExpr
+              lhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `out` (Ident (304:5..304:8)))),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (304:8..304:9))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `world_normal` (Field (304:9..304:21)))),
+                  )),
+                ),
+              )),
+              op: `=` (Operator (304:22..304:23)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::FnCall (FnCallExpr
+                  ident: (IdentExpr::Leaf `skin_normals` (Function (304:24..304:36))),
+                  arguments: (ArgumentList
+                    brace_open: `(` (Brace (304:36..304:37)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `model` (Ident (304:37..304:42)))),
+                      )),
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `vertex` (Ident (304:44..304:50)))),
+                        postfix: (PostfixExpr
+                          accessor: (Accessor::Dot `.` (Punct (304:50..304:51))),
+                          expr: (Expr::Primary (PrimaryExpr
+                            expr: (Expr::Ident (IdentExpr::Leaf `normal` (Field (304:51..304:57)))),
+                          )),
+                        ),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (304:57..304:58)),
+                  ),
+                )),
+              )),
+            )),
+            semicolon: `;` (Punct (304:58..304:59)),
+          )),
+          (Stmt::Expr (ExprStmt
+            expr: (Expr::Assignment (BinaryExpr
+              lhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `out` (Ident (305:5..305:8)))),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (305:8..305:9))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `world_position` (Field (305:9..305:23)))),
+                  )),
+                ),
+              )),
+              op: `=` (Operator (305:24..305:25)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::FnCall (FnCallExpr
+                  ident: (IdentExpr::Leaf `mesh_position_local_to_world` (Function (305:26..305:54))),
+                  arguments: (ArgumentList
+                    brace_open: `(` (Brace (305:54..305:55)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `model` (Ident (305:55..305:60)))),
+                      )),
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::TypeCtor (TypeCtorExpr
+                          ty: (TypeDecl
+                            name: (IdentExpr::Leaf `vec4` (Type (305:62..305:66))),
+                            child_ty: (TypeDecl
+                              name: (IdentExpr::Leaf `f32` (Type (305:67..305:70))),
+                            ),
+                          ),
+                          arguments: (ArgumentList
+                            brace_open: `(` (Brace (305:71..305:72)),
+                            arguments: [
+                              (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Ident (IdentExpr::Leaf `vertex` (Ident (305:72..305:78)))),
+                                postfix: (PostfixExpr
+                                  accessor: (Accessor::Dot `.` (Punct (305:78..305:79))),
+                                  expr: (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Ident (IdentExpr::Leaf `position` (Field (305:79..305:87)))),
+                                  )),
+                                ),
+                              )),
+                              (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Literal `1.0` (FloatLiteral (305:89..305:92))),
+                              )),
+                            ],
+                            brace_close: `)` (Brace (305:92..305:93)),
+                          ),
+                        )),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (305:93..305:94)),
+                  ),
+                )),
+              )),
+            )),
+            semicolon: `;` (Punct (305:94..305:95)),
+          )),
+          (Stmt::Expr (ExprStmt
+            expr: (Expr::Assignment (BinaryExpr
+              lhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `out` (Ident (306:5..306:8)))),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (306:8..306:9))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `position` (Field (306:9..306:17)))),
+                  )),
+                ),
+              )),
+              op: `=` (Operator (306:18..306:19)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::FnCall (FnCallExpr
+                  ident: (IdentExpr::Leaf `position_world_to_clip` (Function (306:20..306:42))),
+                  arguments: (ArgumentList
+                    brace_open: `(` (Brace (306:42..306:43)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `out` (Ident (306:43..306:46)))),
+                        postfix: (PostfixExpr
+                          accessor: (Accessor::Dot `.` (Punct (306:46..306:47))),
+                          expr: (Expr::Primary (PrimaryExpr
+                            expr: (Expr::Ident (IdentExpr::Leaf `world_position` (Field (306:47..306:61)))),
+                            postfix: (PostfixExpr
+                              accessor: (Accessor::Dot `.` (Punct (306:61..306:62))),
+                              expr: (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Ident (IdentExpr::Leaf `xyz` (Field (306:62..306:65)))),
+                              )),
+                            ),
+                          )),
+                        ),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (306:65..306:66)),
+                  ),
+                )),
+              )),
+            )),
+            semicolon: `;` (Punct (306:66..306:67)),
+          )),
+          (Stmt::Expr (ExprStmt
+            expr: (Expr::Assignment (BinaryExpr
+              lhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `out` (Ident (307:5..307:8)))),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (307:8..307:9))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `uv` (Field (307:9..307:11)))),
+                  )),
+                ),
+              )),
+              op: `=` (Operator (307:12..307:13)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `vertex` (Ident (307:14..307:20)))),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (307:20..307:21))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `uv` (Field (307:21..307:23)))),
+                  )),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (307:23..307:24)),
+          )),
+          (Stmt::Expr (ExprStmt
+            expr: (Expr::Assignment (BinaryExpr
+              lhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `out` (Ident (308:5..308:8)))),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (308:8..308:9))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `uv_b` (Field (308:9..308:13)))),
+                  )),
+                ),
+              )),
+              op: `=` (Operator (308:14..308:15)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `vertex` (Ident (308:16..308:22)))),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (308:22..308:23))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `uv_b` (Field (308:23..308:27)))),
+                  )),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (308:27..308:28)),
+          )),
+          (Stmt::Expr (ExprStmt
+            expr: (Expr::Assignment (BinaryExpr
+              lhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `out` (Ident (310:5..310:8)))),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (310:8..310:9))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `world_tangent` (Field (310:9..310:22)))),
+                  )),
+                ),
+              )),
+              op: `=` (Operator (310:23..310:24)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::FnCall (FnCallExpr
+                  ident: (IdentExpr::Leaf `mesh_tangent_local_to_world` (Function (310:25..310:52))),
+                  arguments: (ArgumentList
+                    brace_open: `(` (Brace (310:52..310:53)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `model` (Ident (311:9..311:14)))),
+                      )),
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `vertex` (Ident (312:9..312:15)))),
+                        postfix: (PostfixExpr
+                          accessor: (Accessor::Dot `.` (Punct (312:15..312:16))),
+                          expr: (Expr::Primary (PrimaryExpr
+                            expr: (Expr::Ident (IdentExpr::Leaf `tangent` (Field (312:16..312:23)))),
+                          )),
+                        ),
+                      )),
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `vertex_no_morph` (Ident (315:9..315:24)))),
+                        postfix: (PostfixExpr
+                          accessor: (Accessor::Dot `.` (Punct (315:24..315:25))),
+                          expr: (Expr::Primary (PrimaryExpr
+                            expr: (Expr::Ident (IdentExpr::Leaf `instance_index` (Field (315:25..315:39)))),
+                          )),
+                        ),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (316:5..316:6)),
+                  ),
+                )),
+              )),
+            )),
+            semicolon: `;` (Punct (316:6..316:7)),
+          )),
+          (Stmt::Expr (ExprStmt
+            expr: (Expr::Assignment (BinaryExpr
+              lhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `out` (Ident (320:5..320:8)))),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (320:8..320:9))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `instance_index` (Field (320:9..320:23)))),
+                  )),
+                ),
+              )),
+              op: `=` (Operator (320:24..320:25)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `vertex_no_morph` (Ident (320:26..320:41)))),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (320:41..320:42))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `instance_index` (Field (320:42..320:56)))),
+                  )),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (320:56..320:57)),
+          )),
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (322:5..322:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::Ident (IdentExpr::Leaf `out` (Ident (322:12..322:15)))),
+            )),
+            semicolon: `;` (Punct (322:15..322:16)),
+          )),
+        ],
+        brace_close: `}` (Brace (323:1..323:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      attributes: (AttributeList
+        attributes: [
+          (Attribute
+            at_sign: `@` (Punct (325:1..325:2)),
+            name: `fragment` (Attribute (325:2..325:10)),
+          ),
+        ],
+      ),
+      storage: `fn` (Keyword (326:1..326:3)),
+      name: `fragment` (Function (326:4..326:12)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `mesh` (Ident (326:13..326:17)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (326:17..326:18)),
+            name: (IdentExpr::Leaf `VertexOutput` (Struct (326:19..326:31))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (326:33..326:35)),
+        attributes: (AttributeList
+          attributes: [
+            (Attribute
+              at_sign: `@` (Punct (326:36..326:37)),
+              name: `location` (Attribute (326:37..326:45)),
+              params: (ArgumentList
+                brace_open: `(` (Brace (326:45..326:46)),
+                arguments: [
+                  (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Literal `0` (IntLiteral (326:46..326:47))),
+                  )),
+                ],
+                brace_close: `)` (Brace (326:47..326:48)),
+              ),
+            ),
+          ],
+        ),
+        name: (IdentExpr::Leaf `vec4` (Type (326:49..326:53))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (326:54..326:57))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (326:59..326:60)),
+        stmts: [
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (327:5..327:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::TypeCtor (TypeCtorExpr
+                ty: (TypeDecl
+                  name: (IdentExpr::Leaf `vec4` (Type (327:12..327:16))),
+                  child_ty: (TypeDecl
+                    name: (IdentExpr::Leaf `f32` (Type (327:17..327:20))),
+                  ),
+                ),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (327:21..327:22)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Literal `1.0` (FloatLiteral (327:22..327:25))),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Literal `0.0` (FloatLiteral (327:27..327:30))),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Literal `1.0` (FloatLiteral (327:32..327:35))),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Literal `1.0` (FloatLiteral (327:37..327:40))),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (327:40..327:41)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (327:41..327:42)),
+          )),
+        ],
+        brace_close: `}` (Brace (328:1..328:2)),
+      ),
+    )),
+  ],
+)
+--- Comments -------------------------------------------------------------------
+(Comment::Line (LineComment
+  start: `//` (CommentStart (1:1..1:3)),
+  text: (Text
+    `Example c/o Bevy Engine` (1:4..1:27)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (3:1..3:3)),
+  text: (Text
+    `bevy_pbr/src/render/mesh_types.wgsl` (3:4..3:39)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (5:5..5:7)),
+  text: (Text
+    `Affine 4x3 matrices transposed to 3x4` (5:8..5:45)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (6:5..6:7)),
+  text: (Text
+    `Use bevy_render::maths::affine_to_square to unpack` (6:8..6:58)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (10:5..10:7)),
+  text: (Text
+    `3x3 matrix packed in mat2x4 and f32 as:` (10:8..10:47)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (11:5..11:7)),
+  text: (Text
+    `[0].xyz, [1].x,` (11:8..11:23)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (12:5..12:7)),
+  text: (Text
+    `[1].yz, [2].xy` (12:8..12:22)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (13:5..13:7)),
+  text: (Text
+    `[2].z` (13:8..13:13)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (14:5..14:7)),
+  text: (Text
+    `Use bevy_pbr::mesh_functions::mat2x4_f32_to_mat3x3_unpack to unpack` (14:8..14:75)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (17:5..17:7)),
+  text: (Text
+    `'flags' is a bit field indicating various options. u32 is 32 bits so we have up to 32 options.` (17:8..17:102)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (26:37..26:39)),
+  text: (Text
+    `16 = 64 / 4 (64 = MAX_MORPH_WEIGHTS)` (26:40..26:76)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (31:1..31:3)),
+  text: (Text
+    `2^31 - if the flag is set, the sign is positive, else it is negative` (31:4..31:72)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (34:1..34:3)),
+  text: (Text
+    `bevy_pbr/src/render/mesh_bindings.wgsl` (34:4..34:42)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (37:1..37:3)),
+  text: (Text
+    `bevy_render/src/view/view.wgsl` (37:4..37:34)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (55:5..55:7)),
+  text: (Text
+    `viewport(x_origin, y_origin, width, height)` (55:8..55:51)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (64:1..64:3)),
+  text: (Text
+    `bevy_pbr/src/render/mesh_view_bindings.wgsl` (64:4..64:47)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (67:1..67:3)),
+  text: (Text
+    `bevy_pbr/src/render/view_transformations.wgsl` (67:4..67:49)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (68:1..68:3)),
+  text: (Text
+    `/ Convert a world space position to clip space` (68:3..68:49)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (74:1..74:3)),
+  text: (Text
+    `bevy_render/src/maths.wgsl` (74:4..74:30)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (95:1..95:3)),
+  text: (Text
+    `bevy_pbr/src/render/mesh_functions.wgsl` (95:4..95:43)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (114:5..114:7)),
+  text: (Text
+    `NOTE: The mikktspace method of normal mapping requires that the world normal is` (114:8..114:87)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (115:5..115:7)),
+  text: (Text
+    `re-normalized in the vertex shader to match the way mikktspace bakes vertex tangents` (115:8..115:92)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (116:5..116:7)),
+  text: (Text
+    `and normal maps so that the exact inverse process is applied when shading. Blender, Unity,` (116:8..116:98)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (117:5..117:7)),
+  text: (Text
+    `Unreal Engine, Godot, and more all use the mikktspace method.` (117:8..117:69)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (118:5..118:7)),
+  text: (Text
+    `We only skip normalization for invalid normals so that they don't become NaN.` (118:8..118:85)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (119:5..119:7)),
+  text: (Text
+    `Do not change this code unless you really know what you are doing.` (119:8..119:74)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (120:5..120:7)),
+  text: (Text
+    `http://www.mikktspace.com/` (120:8..120:34)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (133:1..133:3)),
+  text: (Text
+    `Calculates the sign of the determinant of the 3x3 model matrix based on a` (133:4..133:77)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (134:1..134:3)),
+  text: (Text
+    `mesh flag` (134:4..134:13)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (136:5..136:7)),
+  text: (Text
+    `bool(u32) is false if 0u else true` (136:8..136:42)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (137:5..137:7)),
+  text: (Text
+    `f32(bool) is 1.0 if true else 0.0` (137:8..137:41)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (138:5..138:7)),
+  text: (Text
+    `* 2.0 - 1.0 remaps 0.0 or 1.0 to -1.0 or 1.0 respectively` (138:8..138:65)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (143:5..143:7)),
+  text: (Text
+    `NOTE: The mikktspace method of normal mapping requires that the world tangent is` (143:8..143:88)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (144:5..144:7)),
+  text: (Text
+    `re-normalized in the vertex shader to match the way mikktspace bakes vertex tangents` (144:8..144:92)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (145:5..145:7)),
+  text: (Text
+    `and normal maps so that the exact inverse process is applied when shading. Blender, Unity,` (145:8..145:98)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (146:5..146:7)),
+  text: (Text
+    `Unreal Engine, Godot, and more all use the mikktspace method.` (146:8..146:69)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (147:5..147:7)),
+  text: (Text
+    `We only skip normalization for invalid tangents so that they don't become NaN.` (147:8..147:86)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (148:5..148:7)),
+  text: (Text
+    `Do not change this code unless you really know what you are doing.` (148:8..148:74)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (149:5..149:7)),
+  text: (Text
+    `http://www.mikktspace.com/` (149:8..149:34)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (159:13..159:15)),
+  text: (Text
+    `NOTE: Multiplying by the sign of the determinant of the 3x3 model matrix accounts for` (159:16..159:101)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (160:13..160:15)),
+  text: (Text
+    `situations such as negative scaling.` (160:16..160:52)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (168:1..168:3)),
+  text: (Text
+    `bevy_pbr/src/render/morph.wgsl` (168:4..168:34)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (172:1..172:3)),
+  text: (Text
+    `NOTE: Those are the "hardcoded" values found in `MorphAttributes` struct` (172:4..172:76)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (173:1..173:3)),
+  text: (Text
+    `in crates/bevy_render/src/mesh/morph/visitors.rs` (173:4..173:52)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (174:1..174:3)),
+  text: (Text
+    `In an ideal world, the offsets are established dynamically and passed as` (174:4..174:76)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (175:1..175:3)),
+  text: (Text
+    `to the shader, but it's out of scope for the initial implementation of morph targets.` (175:4..175:89)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (199:5..199:7)),
+  text: (Text
+    `Due to https://gpuweb.github.io/gpuweb/wgsl/` (199:8..199:52)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (200:5..200:7)),
+  text: (Text
+    `While the texture stores a f32, the textureLoad returns a vec4<>, where` (200:8..200:79)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (201:5..201:7)),
+  text: (Text
+    `only the first component is set.` (201:8..201:40)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (213:1..213:3)),
+  text: (Text
+    `bevy_pbr/src/render/forward_io.wgsl` (213:4..213:39)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (228:5..228:7)),
+  text: (Text
+    `This is `clip position` when the struct is used as a vertex stage output` (228:8..228:80)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (229:5..229:7)),
+  text: (Text
+    `and `frag coord` when used as a fragment stage input` (229:8..229:60)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (240:1..240:3)),
+  text: (Text
+    `bevy_pbr/src/render/skinning.wgsl` (240:4..240:37)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (281:1..281:3)),
+  text: (Text
+    `bevy_pbr/src/render/mesh.wgsl` (281:4..281:33)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (313:9..313:11)),
+  text: (Text
+    `Use vertex_no_morph.instance_index instead of vertex.instance_index to work around a wgpu dx12 bug.` (313:12..313:111)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (314:9..314:11)),
+  text: (Text
+    `See https://github.com/gfx-rs/naga/issues/2416` (314:12..314:58)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (318:5..318:7)),
+  text: (Text
+    `Use vertex_no_morph.instance_index instead of vertex.instance_index to work around a wgpu dx12 bug.` (318:8..318:107)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (319:5..319:7)),
+  text: (Text
+    `See https://github.com/gfx-rs/naga/issues/2416` (319:8..319:54)
+  ),
+))
+================================================================================

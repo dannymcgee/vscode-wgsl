@@ -1,0 +1,21 @@
+================================================================================
+tests::expr::fn_call_expr / #1
+================================================================================
+(Expr::Primary (PrimaryExpr
+  expr: (Expr::FnCall (FnCallExpr
+    ident: (IdentExpr::Leaf `max` (Function (1:1..1:4))),
+    arguments: (ArgumentList
+      brace_open: `(` (Brace (1:4..1:5)),
+      arguments: [
+        (Expr::Primary (PrimaryExpr
+          expr: (Expr::Literal `4` (IntLiteral (1:5..1:6))),
+        )),
+        (Expr::Primary (PrimaryExpr
+          expr: (Expr::Literal `2` (IntLiteral (1:8..1:9))),
+        )),
+      ],
+      brace_close: `)` (Brace (1:9..1:10)),
+    ),
+  )),
+))
+================================================================================

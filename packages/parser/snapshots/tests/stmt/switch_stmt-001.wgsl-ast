@@ -1,0 +1,106 @@
+================================================================================
+tests::stmt::switch_stmt / #1
+================================================================================
+(Stmt::Switch (SwitchStmt
+  keyword: `switch` (Keyword (2:3..2:9)),
+  subject: (Expr::Primary (PrimaryExpr
+    expr: (Expr::Literal `3` (IntLiteral (2:10..2:11))),
+  )),
+  body: (SwitchBody
+    brace_open: `{` (Brace (2:12..2:13)),
+    cases: [
+      (CaseStmt
+        keyword: `case` (Keyword (3:4..3:8)),
+        selectors: [
+          `0` (IntLiteral (3:9..3:10)),
+          `1` (IntLiteral (3:12..3:13)),
+        ],
+        colon: `:` (Punct (3:13..3:14)),
+        body: (BlockStmt
+          brace_open: `{` (Brace (3:15..3:16)),
+          stmts: [
+            (Stmt::Expr (ExprStmt
+              expr: (Expr::Assignment (BinaryExpr
+                lhs: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Ident (IdentExpr::Leaf `pos` (Ident (4:5..4:8)))),
+                )),
+                op: `=` (Operator (4:9..4:10)),
+                rhs: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `0.0` (FloatLiteral (4:11..4:14))),
+                )),
+              )),
+              semicolon: `;` (Punct (4:14..4:15)),
+            )),
+          ],
+          brace_close: `}` (Brace (5:4..5:5)),
+        ),
+      ),
+      (CaseStmt
+        keyword: `case` (Keyword (6:4..6:8)),
+        selectors: [
+          `2` (IntLiteral (6:9..6:10)),
+        ],
+        colon: `:` (Punct (6:10..6:11)),
+        body: (BlockStmt
+          brace_open: `{` (Brace (6:12..6:13)),
+          stmts: [
+            (Stmt::Expr (ExprStmt
+              expr: (Expr::Assignment (BinaryExpr
+                lhs: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Ident (IdentExpr::Leaf `pos` (Ident (7:5..7:8)))),
+                )),
+                op: `=` (Operator (7:9..7:10)),
+                rhs: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `1.0` (FloatLiteral (7:11..7:14))),
+                )),
+              )),
+              semicolon: `;` (Punct (7:14..7:15)),
+            )),
+            (Stmt::Fallthrough (KeywordStmt
+              keyword: `fallthrough` (Keyword (8:5..8:16)),
+              semicolon: `;` (Punct (8:16..8:17)),
+            )),
+          ],
+          brace_close: `}` (Brace (9:4..9:5)),
+        ),
+      ),
+      (CaseStmt
+        keyword: `case` (Keyword (10:4..10:8)),
+        selectors: [
+          `3` (IntLiteral (10:9..10:10)),
+        ],
+        colon: `:` (Punct (10:10..10:11)),
+        body: (BlockStmt
+          brace_open: `{` (Brace (10:12..10:13)),
+          stmts: [
+          ],
+          brace_close: `}` (Brace (10:13..10:14)),
+        ),
+      ),
+    ],
+    default: (DefaultStmt
+      keyword: `default` (Keyword (11:4..11:11)),
+      colon: `:` (Punct (11:11..11:12)),
+      body: (BlockStmt
+        brace_open: `{` (Brace (11:13..11:14)),
+        stmts: [
+          (Stmt::Expr (ExprStmt
+            expr: (Expr::Assignment (BinaryExpr
+              lhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `pos` (Ident (12:5..12:8)))),
+              )),
+              op: `=` (Operator (12:9..12:10)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Literal `3.0` (FloatLiteral (12:11..12:14))),
+              )),
+            )),
+            semicolon: `;` (Punct (12:14..12:15)),
+          )),
+        ],
+        brace_close: `}` (Brace (13:4..13:5)),
+      ),
+    ),
+    brace_close: `}` (Brace (14:3..14:4)),
+  ),
+))
+================================================================================

@@ -1,0 +1,42 @@
+================================================================================
+tests::decl::attribute_insertion / #1
+================================================================================
+(Decl::Function (FunctionDecl
+  attributes: (AttributeList
+    attributes: [
+      (Attribute
+        at_sign: `@` (Punct (2:3..2:4)),
+        name: `vertex` (Attribute (2:4..2:10)),
+      ),
+    ],
+  ),
+  storage: `fn` (Keyword (3:3..3:5)),
+  name: `vert` (Function (3:6..3:10)),
+  params: [
+    (Decl::Param (ParamDecl
+      name: `model` (Ident (3:11..3:16)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (3:16..3:17)),
+        name: (IdentExpr::Leaf `VertexInput` (Struct (3:18..3:29))),
+      ),
+    )),
+  ],
+  return_ty: (TypeDecl
+    annotator: `->` (Operator (3:31..3:33)),
+    name: (IdentExpr::Leaf `VertexOutput` (Struct (3:34..3:46))),
+  ),
+  body: (BlockStmt
+    brace_open: `{` (Brace (3:47..3:48)),
+    stmts: [
+    ],
+    brace_close: `}` (Brace (5:3..5:4)),
+  ),
+))
+--- Comments -------------------------------------------------------------------
+(Comment::Line (LineComment
+  start: `//` (CommentStart (4:4..4:6)),
+  text: (Text
+    `...` (4:7..4:10)
+  ),
+))
+================================================================================

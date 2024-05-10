@@ -1,0 +1,63 @@
+================================================================================
+tests::comment::line_comment / #2
+================================================================================
+(SyntaxTree
+  inner: [
+    (Decl::Const (VarDecl
+      storage: `const` (Keyword (6:3..6:8)),
+      name: `PI` (Ident (6:9..6:11)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (6:11..6:12)),
+        name: (IdentExpr::Leaf `f32` (Type (6:13..6:16))),
+      ),
+      assignment: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Literal `3.14159` (FloatLiteral (6:19..6:26))),
+      )),
+      semicolon: `;` (Punct (6:26..6:27)),
+    )),
+  ],
+)
+--- Comments -------------------------------------------------------------------
+(Comment::Line (LineComment
+  start: `//` (CommentStart (2:3..2:5)),
+  text: (Text
+    `Here is` (2:6..2:13)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (3:3..3:5)),
+  text: (Text
+    `a sequence` (3:6..3:16)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (4:3..4:5)),
+  text: (Text
+    `of line comments` (4:6..4:22)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (5:3..5:5)),
+  text: (Text
+    `back to back` (5:6..5:18)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (6:28..6:30)),
+  text: (Text
+    `And here's another` (6:31..6:49)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (7:3..7:5)),
+  text: (Text
+    `for good measure` (7:6..7:22)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (8:3..8:5)),
+  text: (Text
+    `` (8:5..8:5)
+  ),
+))
+================================================================================

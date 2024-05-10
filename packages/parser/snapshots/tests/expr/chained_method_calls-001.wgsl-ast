@@ -1,0 +1,69 @@
+================================================================================
+tests::expr::chained_method_calls / #1
+================================================================================
+(Stmt::Var (VarDecl
+  storage: `let` (Keyword (2:3..2:6)),
+  name: `specular_strength` (Ident (2:7..2:24)),
+  assignment: (Expr::Primary (PrimaryExpr
+    expr: (Expr::Ident (IdentExpr::Leaf `in` (Ident (2:27..2:29)))),
+    postfix: (PostfixExpr
+      accessor: (Accessor::Dot `.` (Punct (3:4..3:5))),
+      expr: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Ident (IdentExpr::Leaf `world_normal` (Field (3:5..3:17)))),
+        postfix: (PostfixExpr
+          accessor: (Accessor::Dot `.` (Punct (4:4..4:5))),
+          expr: (Expr::Primary (PrimaryExpr
+            expr: (Expr::FnCall (FnCallExpr
+              ident: (IdentExpr::Leaf `dot` (Function (4:5..4:8))),
+              arguments: (ArgumentList
+                brace_open: `(` (Brace (4:8..4:9)),
+                arguments: [
+                  (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `half_dir` (Ident (4:9..4:17)))),
+                  )),
+                ],
+                brace_close: `)` (Brace (4:17..4:18)),
+              ),
+            )),
+            postfix: (PostfixExpr
+              accessor: (Accessor::Dot `.` (Punct (5:4..5:5))),
+              expr: (Expr::Primary (PrimaryExpr
+                expr: (Expr::FnCall (FnCallExpr
+                  ident: (IdentExpr::Leaf `max` (Function (5:5..5:8))),
+                  arguments: (ArgumentList
+                    brace_open: `(` (Brace (5:8..5:9)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `0.0` (FloatLiteral (5:9..5:12))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (5:12..5:13)),
+                  ),
+                )),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (6:4..6:5))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::FnCall (FnCallExpr
+                      ident: (IdentExpr::Leaf `pow` (Function (6:5..6:8))),
+                      arguments: (ArgumentList
+                        brace_open: `(` (Brace (6:8..6:9)),
+                        arguments: [
+                          (Expr::Primary (PrimaryExpr
+                            expr: (Expr::Literal `32.0` (FloatLiteral (6:9..6:13))),
+                          )),
+                        ],
+                        brace_close: `)` (Brace (6:13..6:14)),
+                      ),
+                    )),
+                  )),
+                ),
+              )),
+            ),
+          )),
+        ),
+      )),
+    ),
+  )),
+  semicolon: `;` (Punct (6:14..6:15)),
+))
+================================================================================

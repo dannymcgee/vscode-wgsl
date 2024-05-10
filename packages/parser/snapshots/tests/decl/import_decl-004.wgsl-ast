@@ -1,0 +1,50 @@
+================================================================================
+tests::decl::import_decl / #4
+================================================================================
+(Decl::Import (ImportDecl
+  keyword: `#import` (Directive (2:3..2:10)),
+  path: (ImportPath::Namespaced (NamespacedImportPath
+    namespace: `lorem` (Module (2:11..2:16)),
+    path: (ImportPath::Block (ImportPathBlock
+      brace_open: `{` (Brace (2:18..2:19)),
+      paths: [
+        (ImportPath::Namespaced (NamespacedImportPath
+          namespace: `ipsum` (Module (3:4..3:9)),
+          path: (ImportPath::Block (ImportPathBlock
+            brace_open: `{` (Brace (3:11..3:12)),
+            paths: [
+              (ImportPath::Leaf (ImportPathLeaf
+                name: `Dolor` (Module (3:12..3:17)),
+              )),
+              (ImportPath::Leaf (ImportPathLeaf
+                name: `SitAmet` (Module (3:19..3:26)),
+              )),
+            ],
+            brace_close: `}` (Brace (3:26..3:27)),
+          )),
+        )),
+        (ImportPath::Namespaced (NamespacedImportPath
+          namespace: `foo` (Module (4:4..4:7)),
+          path: (ImportPath::Namespaced (NamespacedImportPath
+            namespace: `bar` (Module (4:9..4:12)),
+            path: (ImportPath::Leaf (ImportPathLeaf
+              name: `baz` (Module (4:14..4:17)),
+              as_binding: `foo_bar_baz` (Module (4:21..4:32)),
+            )),
+          )),
+        )),
+        (ImportPath::Leaf (ImportPathLeaf
+          name: `foobar` (Module (5:4..5:10)),
+        )),
+        (ImportPath::Namespaced (NamespacedImportPath
+          namespace: `foobar` (Module (6:4..6:10)),
+          path: (ImportPath::Leaf (ImportPathLeaf
+            name: `bazbar` (Module (6:12..6:18)),
+          )),
+        )),
+      ],
+      brace_close: `}` (Brace (7:3..7:4)),
+    )),
+  )),
+))
+================================================================================

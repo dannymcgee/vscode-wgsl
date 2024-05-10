@@ -7,7 +7,10 @@ description = "A zero-copy recursive-descent parser for WebGPU shading language"
 documentation = "https://docs.rs/wgsl-parser"
 repository = "https://github.com/dannymcgee/vscode-wgsl"
 authors = ["Danny McGee <dannymcgee@gmail.com>"]
-exclude = ["test-files"]
+exclude = [
+	"snapshots",
+	"test-files",
+]
 
 [dependencies]
 bitflags = { workspace = true }
@@ -18,7 +21,9 @@ lsp-types = "0.95"
 parking_lot = "0.12"
 
 [dev-dependencies]
+parking_lot = "0.12"
 similar = "2.1"
+snapshot = { path = "../../tools/snapshot" }
 utils = { path = "../utils" }
 
 [dev-dependencies.criterion]

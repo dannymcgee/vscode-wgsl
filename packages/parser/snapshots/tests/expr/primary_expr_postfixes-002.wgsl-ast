@@ -1,0 +1,22 @@
+================================================================================
+tests::expr::primary_expr_postfixes / #2
+================================================================================
+(Expr::Primary (PrimaryExpr
+  expr: (Expr::Ident (IdentExpr::Leaf `foo` (Ident (1:1..1:4)))),
+  postfix: (PostfixExpr
+    accessor: (Accessor::Dot `.` (Punct (1:4..1:5))),
+    expr: (Expr::Primary (PrimaryExpr
+      expr: (Expr::Ident (IdentExpr::Leaf `bar` (Field (1:5..1:8)))),
+      postfix: (PostfixExpr
+        accessor: (Accessor::Index
+          `[` (Brace (1:8..1:9)),
+          `]` (Brace (1:12..1:13)),
+        ),
+        expr: (Expr::Primary (PrimaryExpr
+          expr: (Expr::Ident (IdentExpr::Leaf `baz` (Ident (1:9..1:12)))),
+        )),
+      ),
+    )),
+  ),
+))
+================================================================================
