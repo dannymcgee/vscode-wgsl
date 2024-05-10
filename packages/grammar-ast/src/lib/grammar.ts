@@ -10,6 +10,7 @@ export const grammar: TMGrammar = {
 		{ include: "#nodeKind" },
 		{ include: "#node" },
 		{ include: "#sectionHeading" },
+		{ include: "#token" },
 	],
 	repository,
 };

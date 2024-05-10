@@ -72,7 +72,7 @@ fn snapshot_parse(input: SnapshotParse) -> TokenStream {
 			Err(err) => ::std::format!("{err}"),
 		};
 
-		let crate::ParseResult { comments, errors, .. } = parser.into_inner();
+		let crate::ParseResult { tokens, comments, errors, .. } = parser.into_inner();
 
 		let last = if comments.is_empty() { 0 } else { comments.len() - 1 };
 		let comments = comments
@@ -94,6 +94,19 @@ fn snapshot_parse(input: SnapshotParse) -> TokenStream {
 				accum
 			});
 
+		let last = if tokens.is_empty() { 0 } else { tokens.len() - 1 };
+		let tokens = tokens
+			.into_iter()
+			.enumerate()
+			.fold(::std::string::String::new(), |mut accum, (idx, token)| {
+				if idx == last {
+					::std::write!(&mut accum, "{token:?}").unwrap();
+				} else {
+					::std::writeln!(&mut accum, "{token:?}").unwrap();
+				}
+				accum
+			});
+
 		let mut #snapshot_ident = #snapshot_header_expr;
 
 		::std::write!(&mut #snapshot_ident, "\n{result}").unwrap();
@@ -111,6 +124,14 @@ fn snapshot_parse(input: SnapshotParse) -> TokenStream {
 				&mut #snapshot_ident,
 				"\n--- Errors ---------------------------------------------------------------------\n\
 				{errors}"
+			).unwrap();
+		}
+
+		if !tokens.is_empty() {
+			::std::write!(
+				&mut #snapshot_ident,
+				"\n--- Tokens ---------------------------------------------------------------------\n\
+				{tokens}"
 			).unwrap();
 		}
 

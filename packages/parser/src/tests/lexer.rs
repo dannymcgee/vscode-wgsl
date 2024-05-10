@@ -1,77 +1,66 @@
-use gramatika::{arcstr::literal_substr, Lexer as _, Span, Token as _};
+use snapshot::{begin_snapshots, snapshot, snapshot_test};
 
-use crate::{tests, token, Token, TokenKind};
+begin_snapshots!();
 
-macro_rules! match_tokens {
-	($ttype:ident, [$($input:literal),+$(,)?]) => {{
-		let inputs = &[$($input),+];
-
-		for input in inputs {
-			assert_eq!(
-				lex(*input)
-					.iter()
-					.map(|tok| tok.as_matchable())
-					.collect::<Vec<_>>(),
-				vec![(
-					TokenKind::$ttype,
-					*input,
-					Span::new((0,0), (0,input.len()))
-				)],
-			);
-		}
-	}}
+macro_rules! join {
+	($char:literal, $input:literal) => {
+		$input
+	};
+	($char:literal, $input:tt) => {
+		stringify!($input)
+	};
+	($char:literal, $input:literal $($remaining:tt)+) => {
+		concat!($input, $char, join!($char, $($remaining)+))
+	};
+	($char:literal, $input:tt $($remaining:tt)+) => {
+		concat!(stringify!($input), $char, join!($char, $($remaining)+))
+	};
 }
 
-#[test]
+macro_rules! tokens {
+	($($input:tt),+ $(,)?) => {{
+		use ::itertools::Itertools;
+		use $crate::gramatika::Lexer as _;
+
+		let input = ::gramatika::arcstr::literal!(join!("\n", $($input)+));
+		let tokens = $crate::token::Lexer::new(input).scan();
+
+		tokens.iter()
+			.map(|token| ::std::format!("{token:?}"))
+			.join("\n")
+	}};
+}
+
+#[snapshot_test]
 fn two_char_tokens() {
-	match_tokens!(Operator, [
-		"&&", "||", "--", "++", "==", ">>", "<<", "!=", "<=", ">=", "->",
+	snapshot!("{}", tokens![
+		"&&", "||", "--", "++", "==", ">>", "<<", "!=", "<=", ">=", "->", "::",
 	]);
-	match_tokens!(Punct, ["::"]);
 }
 
-#[test]
+#[snapshot_test]
 fn one_char_tokens() {
-	match_tokens!(Operator, [
-		"&", "|", "-", "+", "=", ">", "<", "!", "%", "*", "/", "~", "^"
+	#[rustfmt::skip]
+	snapshot!("{}", tokens![
+		// Operator
+		"&", "|", "-", "+", "=", ">", "<", "!", "%", "*", "/", "~", "^",
+		// Brace
+		"[", "]", "{", "}", "(", ")",
+		// Punct
+		":", ",", ".", ";",
 	]);
-	match_tokens!(Brace, ["[", "]", "{", "}", "(", ")"]);
-	match_tokens!(Punct, [";", ",", ".", ";"]);
 }
 
-#[test]
+#[snapshot_test]
 fn unrecognized_input() {
-	match_tokens!(Unrecognized, ["'", "$"]);
+	snapshot!("{}", tokens![
+		"'", "$", "—", "°", "é", "😬", "🤷", "会", "英"
+	]);
 }
 
-// TODO: Figure out a way to optionally discard comments
-// #[test]
-// fn comment() {
-// 	match_tokens!(Comment, ["// This is a line comment"]);
-// }
-
-// TODO: Figure out a way to optionally discard comments
-// #[test]
-// fn comment_with_follow() {
-// 	use Token::*;
-
-// 	let input = r#"
-// // This is a line comment
-// ;
-// "#;
-
-// 	assert_eq!(lex(input), vec![
-// 		Comment(
-// 			literal_substr!("// This is a line comment"),
-// 			span![1:0...1:25]
-// 		),
-// 		Punct(literal_substr!(";"), span![2:0...2:1]),
-// 	])
-// }
-
-#[test]
+#[snapshot_test]
 fn decimal_float_literal() {
-	match_tokens!(FloatLiteral, [
+	snapshot!("{}", tokens![
 		"42.42",
 		"-42.42",
 		".42",
@@ -90,9 +79,9 @@ fn decimal_float_literal() {
 	]);
 }
 
-#[test]
+#[snapshot_test]
 fn hex_float_literal() {
-	match_tokens!(FloatLiteral, [
+	snapshot!("{}", tokens![
 		"0x42a.42",
 		"-0x42a.42",
 		"0x.42a",
@@ -114,17 +103,17 @@ fn hex_float_literal() {
 	]);
 }
 
-#[test]
+#[snapshot_test]
 fn int_literal() {
-	match_tokens!(IntLiteral, [
+	snapshot!("{}", tokens![
 		"0", "42", "-42", "0x42a", "-0x42a", "0u", "0i", "42u", "-42u", "42i", "-42i", "0x42Au",
 		"-0x42Au", "0x42Ai", "-0x42Ai",
 	]);
 }
 
-#[test]
+#[snapshot_test]
 fn path() {
-	match_tokens!(Path, [
+	snapshot!("{}", tokens![
 		r#""foo""#,
 		r#""./foo""#,
 		r#""./foo/bar/baz/foo-bar""#,
@@ -132,9 +121,9 @@ fn path() {
 	]);
 }
 
-#[test]
+#[snapshot_test]
 fn types() {
-	match_tokens!(Type, [
+	snapshot!("{}", tokens![
 		"array",
 		"atomic",
 		"bool",
@@ -175,14 +164,15 @@ fn types() {
 	]);
 }
 
-#[test]
+#[snapshot_test]
 fn keywords() {
-	match_tokens!(Keyword, [
+	snapshot!("{}", tokens![
 		"fn",
 		"let",
 		"struct",
 		"type",
 		"var",
+		"const",
 		"export",
 		"function",
 		"private",
@@ -214,9 +204,9 @@ fn keywords() {
 	]);
 }
 
-#[test]
+#[snapshot_test]
 fn identifiers() {
-	match_tokens!(Ident, [
+	snapshot!("{}", tokens![
 		"foo",
 		"bar",
 		"baz",
@@ -225,99 +215,22 @@ fn identifiers() {
 		"loremIpsumDolor",
 		"SitAmet",
 		"LOUD_NOISES",
+		"__private",
+		"_",
 	]);
 }
 
-#[test]
+#[snapshot_test]
 fn kitchen_sink() {
-	use Token::*;
-
-	let input = "var<uniform> uniforms: Uniforms;";
-	let result = lex(input);
-	#[rustfmt::skip]
-	let expected = vec![
-		Keyword( literal_substr!("var"),      span![1:1..1:4]),
-		Operator(literal_substr!("<"),        span![1:4..1:5]),
-		Keyword( literal_substr!("uniform"),  span![1:5..1:12]),
-		Operator(literal_substr!(">"),        span![1:12..1:13]),
-		Ident(   literal_substr!("uniforms"), span![1:14..1:22]),
-		Punct(   literal_substr!(":"),        span![1:22..1:23]),
-		Ident(   literal_substr!("Uniforms"), span![1:24..1:32]),
-		Punct(   literal_substr!(";"),        span![1:32..1:33]),
-	];
-	assert_eq!(
-		result,
-		expected,
-		"\n{}",
-		tests::diff(&format!("{:#?}", &result), &format!("{:#?}", &expected))
-	);
-
-	let input = "@group(0) @binding(0) var t_diffuse: texture_2d<f32>;";
-	let result = lex(input);
-	#[rustfmt::skip]
-	let expected = vec![
-		Punct(     literal_substr!("@"),          span![1:1..1:2]),
-		Ident(     literal_substr!("group"),      span![1:2..1:7]),
-		Brace(     literal_substr!("("),          span![1:7..1:8]),
-		IntLiteral(literal_substr!("0"),          span![1:8..1:9]),
-		Brace(     literal_substr!(")"),          span![1:9..1:10]),
-		Punct(     literal_substr!("@"),          span![1:11..1:12]),
-		Ident(     literal_substr!("binding"),    span![1:12..1:19]),
-		Brace(     literal_substr!("("),          span![1:19..1:20]),
-		IntLiteral(literal_substr!("0"),          span![1:20..1:21]),
-		Brace(     literal_substr!(")"),          span![1:21..1:22]),
-		Keyword(   literal_substr!("var"),        span![1:23..1:26]),
-		Ident(     literal_substr!("t_diffuse"),  span![1:27..1:36]),
-		Punct(     literal_substr!(":"),          span![1:36..1:37]),
-		Type(      literal_substr!("texture_2d"), span![1:38..1:48]),
-		Operator(  literal_substr!("<"),          span![1:48..1:49]),
-		Type(      literal_substr!("f32"),        span![1:49..1:52]),
-		Operator(  literal_substr!(">"),          span![1:52..1:53]),
-		Punct(     literal_substr!(";"),          span![1:53..1:54]),
-	];
-	assert_eq!(
-		result,
-		expected,
-		"\n{}",
-		tests::diff(&format!("{:#?}", &result), &format!("{:#?}", &expected))
-	);
-
-	let input = r#"
-@group(0) @binding(0)
-var t_diffuse: texture_2d<f32>;
-	"#;
-	let result = lex(input);
-	#[rustfmt::skip]
-	let expected = vec![
-		// Line 1
-		Punct(     literal_substr!("@"),       span![2:1..2:2]),
-		Ident(     literal_substr!("group"),   span![2:2..2:7]),
-		Brace(     literal_substr!("("),       span![2:7..2:8]),
-		IntLiteral(literal_substr!("0"),       span![2:8..2:9]),
-		Brace(     literal_substr!(")"),       span![2:9..2:10]),
-		Punct(     literal_substr!("@"),       span![2:11..2:12]),
-		Ident(     literal_substr!("binding"), span![2:12..2:19]),
-		Brace(     literal_substr!("("),       span![2:19..2:20]),
-		IntLiteral(literal_substr!("0"),       span![2:20..2:21]),
-		Brace(     literal_substr!(")"),       span![2:21..2:22]),
-		// Line 2
-		Keyword( literal_substr!("var"),        span![3:1..3:4]),
-		Ident(   literal_substr!("t_diffuse"),  span![3:5..3:14]),
-		Punct(   literal_substr!(":"),          span![3:14..3:15]),
-		Type(    literal_substr!("texture_2d"), span![3:16..3:26]),
-		Operator(literal_substr!("<"),          span![3:26..3:27]),
-		Type(    literal_substr!("f32"),        span![3:27..3:30]),
-		Operator(literal_substr!(">"),          span![3:30..3:31]),
-		Punct(   literal_substr!(";"),          span![3:31..3:32]),
-	];
-	assert_eq!(
-		result,
-		expected,
-		"\n{}",
-		tests::diff(&format!("{:#?}", &result), &format!("{:#?}", &expected))
-	);
-}
-
-fn lex(input: &str) -> Vec<Token> {
-	token::Lexer::new(input.into()).scan()
+	// TODO: Are these really necessary anymore?
+	snapshot!("{}", tokens!["var<uniform> uniforms: Uniforms;"]);
+	snapshot!("{}", tokens![
+		"@group(0) @binding(0) var t_diffuse: texture_2d<f32>;"
+	]);
+	snapshot!("{}", tokens![
+		r#"
+		@group(0) @binding(0)
+		var t_diffuse: texture_2d<f32>;
+	"#
+	]);
 }
