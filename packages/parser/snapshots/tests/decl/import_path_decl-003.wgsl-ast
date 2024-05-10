@@ -7,4 +7,13 @@ ERROR: Path blocks are not valid in `#define_import_path`
 1 | #define_import_path foo::bar::{baz}
   |                               ^----
 
+--- Tokens ---------------------------------------------------------------------
+`#define_import_path` (Directive (1:1..1:20))
+`foo` (Module (1:21..1:24))
+`::` (Punct (1:24..1:26))
+`bar` (Module (1:26..1:29))
+`::` (Punct (1:29..1:31))
+`{` (Brace (1:31..1:32))
+`baz` (Module (1:32..1:35))
+`}` (Brace (1:35..1:36))
 ================================================================================
