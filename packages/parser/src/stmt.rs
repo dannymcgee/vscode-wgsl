@@ -8,7 +8,7 @@ use gramatika::{Parse, ParseStreamer, Spanned, SpannedError, Token as _};
 
 use crate::{
 	decl::VarDecl,
-	expr::Expr,
+	expr::{Expr, IdentExpr},
 	token::{brace, keyword, punct},
 	ParseStream, Span, Token, TokenKind,
 };
@@ -71,22 +71,13 @@ pub struct SwitchStmt {
 pub struct SwitchBody {
 	pub brace_open: Token,
 	pub cases: Arc<[CaseStmt]>,
-	pub default: Option<DefaultStmt>,
 	pub brace_close: Token,
 }
 
 #[derive(Clone, DebugLisp)]
 pub struct CaseStmt {
 	pub keyword: Token,
-	pub selectors: Arc<[Token]>,
-	pub colon: Token,
-	pub body: BlockStmt,
-}
-
-#[derive(Clone, DebugLisp)]
-pub struct DefaultStmt {
-	pub keyword: Token,
-	pub colon: Token,
+	pub selectors: Arc<[Expr]>,
 	pub body: BlockStmt,
 }
 
@@ -140,7 +131,7 @@ impl Parse for Stmt {
 				(Keyword, "loop", _)        => Ok(Stmt::Loop(input.parse()?)),
 				(Keyword, "continuing", _)  => Ok(Stmt::Continuing(input.parse()?)),
 				(Keyword, "for", _)         => Ok(Stmt::For(input.parse()?)),
-				(Keyword, "var" | "let", _) => Ok(Stmt::Var(input.parse()?)),
+				(Keyword, "const" |"var" | "let", _) => Ok(Stmt::Var(input.parse()?)),
 				(Keyword, "break", _)       => Ok(Stmt::Break(input.parse()?)),
 				(Keyword, "continue", _)    => Ok(Stmt::Continue(input.parse()?)),
 				(Keyword, "discard", _)     => Ok(Stmt::Discard(input.parse()?)),
@@ -324,13 +315,11 @@ impl Parse for SwitchBody {
 		let brace_open = input.consume(brace!["{"])?;
 
 		let mut cases = vec![];
-		let mut default = None;
 
 		while !input.check(brace!["}"]) {
 			match input.peek() {
 				Some(token) => match token.as_matchable() {
-					(Keyword, "case", _) => cases.push(input.parse::<CaseStmt>()?),
-					(Keyword, "default", _) => default = Some(input.parse::<DefaultStmt>()?),
+					(Keyword, "case" | "default", _) => cases.push(input.parse::<CaseStmt>()?),
 					(_, _, span) => {
 						return Err(SpannedError {
 							message: "Expected `case` or `default`".into(),
@@ -354,7 +343,6 @@ impl Parse for SwitchBody {
 		Ok(Self {
 			brace_open,
 			cases: cases.into(),
-			default,
 			brace_close,
 		})
 	}
@@ -372,69 +360,54 @@ impl Parse for CaseStmt {
 	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
 		use TokenKind::*;
 
-		let keyword = input.consume(keyword![case])?;
+		let keyword = match input.next() {
+			Some(token) => match token.as_matchable() {
+				(Keyword, "case" | "default", _) => token,
+				(_, _, span) => {
+					return Err(SpannedError {
+						message: "Expected `case` or `default`".into(),
+						source: input.source(),
+						span: Some(span),
+					});
+				}
+			},
+			None => {
+				return Err(SpannedError {
+					message: "Unexpected end of input".into(),
+					source: input.source(),
+					span: None,
+				});
+			}
+		};
 
 		let mut selectors = vec![];
-		while !input.check(punct![:]) {
-			match input.next() {
-				Some(token) => match token.as_matchable() {
-					(IntLiteral | FloatLiteral, _, _) => {
-						selectors.push(token);
-					}
-					(Punct, ",", _) => {}
-					(_, _, span) => {
-						return Err(SpannedError {
-							message: "Expected case selector".into(),
-							source: input.source(),
-							span: Some(span),
-						})
-					}
-				},
-				None => {
-					return Err(SpannedError {
-						message: "Unexpected end of input".into(),
-						source: input.source(),
-						span: None,
-					})
-				}
-			};
+		while !input.check(punct![:]) && !input.check(brace!["{"]) {
+			if input.check(keyword![default]) {
+				selectors.push(Expr::Ident(IdentExpr::Leaf(input.next().unwrap())));
+			} else {
+				selectors.push(input.parse()?);
+			}
+
+			if !input.check(punct![:]) && !input.check(brace!["{"]) {
+				input.consume(punct![,])?;
+			}
 		}
 
-		let colon = input.consume(punct![:])?;
+		if input.check(punct![:]) {
+			let colon = input.consume(punct![:])?;
+		}
+
 		let body = input.parse::<BlockStmt>()?;
 
 		Ok(Self {
 			keyword,
 			selectors: selectors.into(),
-			colon,
 			body,
 		})
 	}
 }
 
 impl Spanned for CaseStmt {
-	fn span(&self) -> Span {
-		self.keyword.span().through(self.body.span())
-	}
-}
-
-impl Parse for DefaultStmt {
-	type Stream = ParseStream;
-
-	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
-		let keyword = input.consume(keyword![default])?;
-		let colon = input.consume(punct![:])?;
-		let body = input.parse::<BlockStmt>()?;
-
-		Ok(Self {
-			keyword,
-			colon,
-			body,
-		})
-	}
-}
-
-impl Spanned for DefaultStmt {
 	fn span(&self) -> Span {
 		self.keyword.span().through(self.body.span())
 	}
