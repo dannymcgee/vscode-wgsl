@@ -3,6 +3,46 @@ import { regex, TMGrammarScope } from "@vscode-devkit/grammar";
 const IDENT = /[a-zA-Z][a-zA-Z0-9_]*/;
 const PASCAL = /[A-Z][a-zA-Z0-9]*/;
 
+const sectionHeading: TMGrammarScope = {
+	patterns: [
+		{
+			name: "comment.block.documentation.wgsl-ast",
+			begin: /^={80}/,
+			beginCaptures: {
+				0: { name: "punctuation.definition.comment.begin.wgsl-ast" },
+			},
+			end: /^={80}/,
+			endCaptures: {
+				0: { name: "punctuation.definition.comment.end.wgsl-ast" },
+			},
+			patterns: [
+				{
+					name: "entity.name.module.wgsl-ast",
+					match: regex`/${IDENT}(?=::)/`,
+				},
+				{
+					name: "entity.name.function.wgsl-ast",
+					match: regex`/${IDENT}/`,
+				},
+				{
+					include: "#punctuation",
+				},
+			],
+		},
+		{
+			name: "comment.block.documentation.wgsl-ast",
+			begin: /^-{3}/,
+			beginCaptures: {
+				0: { name: "punctuation.definition.comment.begin.wgsl-ast" },
+			},
+			end: /-*$/,
+			endCaptures: {
+				0: { name: "punctuation.definition.comment.end.wgsl-ast" },
+			},
+		},
+	],
+};
+
 const node: TMGrammarScope = {
 	name: "meta.syntax-node.wgsl-ast",
 	begin: regex`/(\()(${PASCAL})/`,
@@ -14,7 +54,10 @@ const node: TMGrammarScope = {
 	endCaptures: {
 		0: { name: "punctuation.definition.syntax-node.end.wgsl-ast" },
 	},
-	patterns: [{ include: "#nodeField" }],
+	patterns: [
+		{ include: "#nodeField" },
+		{ include: "#token" },
+	],
 };
 
 const nodeKind: TMGrammarScope = {
@@ -59,26 +102,60 @@ const nodeField: TMGrammarScope = {
 	],
 };
 
-const LEXEME = /(`)(.+)(`)/;
+const LEXEME = /(`)(.*)(`)/;
 
 const token: TMGrammarScope = {
-	name: "meta.token.wgsl-ast",
-	begin: regex`/${LEXEME} (\()(${PASCAL})/`,
-	beginCaptures: {
-		1: { name: "punctuation.definition.string.begin.wgsl-ast" },
-		2: { name: "meta.token.lexeme.wgsl-ast string.wgsl-ast" },
-		3: { name: "punctuation.definition.string.end.wgsl-ast" },
-		4: { name: "punctuation.brace.round.wgsl-ast" },
-		5: { name: "meta.token.kind.wgsl-ast keyword.other.token-kind.wgsl-ast" },
-	},
-	end: /\)/,
-	endCaptures: {
-		0: { name: "punctuation.brace.round.wgsl-ast" },
-	},
-	// prettier-ignore
 	patterns: [
-		{ include: "#span" },
-		{ include: "#punctuation" },
+		{
+			name: "meta.token.wgsl-ast",
+			begin: regex`/${LEXEME} (\()(${PASCAL})/`,
+			beginCaptures: {
+				1: { name: "punctuation.definition.string.begin.wgsl-ast" },
+				2: { name: "meta.token.lexeme.wgsl-ast string.wgsl-ast" },
+				3: { name: "punctuation.definition.string.end.wgsl-ast" },
+				4: { name: "punctuation.brace.round.wgsl-ast" },
+				5: { name: "meta.token.kind.wgsl-ast keyword.other.token-kind.wgsl-ast" },
+			},
+			end: /\)/,
+			endCaptures: {
+				0: { name: "punctuation.brace.round.wgsl-ast" },
+			},
+			// prettier-ignore
+			patterns: [
+				{ include: "#span" },
+				{ include: "#punctuation" },
+			],
+		},
+		{
+			name: "meta.token.wgsl-ast",
+			begin: regex`/${LEXEME} (?=\([0-9])/`,
+			beginCaptures: {
+				1: { name: "punctuation.definition.string.begin.wgsl-ast" },
+				2: { name: "meta.token.lexeme.wgsl-ast string.wgsl-ast" },
+				3: { name: "punctuation.definition.string.end.wgsl-ast" },
+			},
+			end: /(?=$)/,
+			patterns: [
+				{ include: "#span" },
+				{ include: "#punctuation" },
+			],
+		},
+		{
+			name: "meta.text-block.wgsl-ast",
+			begin: /"""/,
+			beginCaptures: {
+				0: { name: "punctuation.definition.string.begin.wgsl-ast" },
+			},
+			end: /"""/,
+			endCaptures: {
+				0: { name: "punctuation.definition.string.end.wgsl-ast" },
+			},
+			contentName: "string.wgsl-ast",
+			patterns: [{
+				name: "punctuation.definition.string.begin.wgsl-ast",
+				match: /^\s*[0-9]+ \|/,
+			}],
+		},
 	],
 };
 
@@ -154,6 +231,7 @@ const numbers: TMGrammarScope = {
 
 export default {
 	array,
+	sectionHeading,
 	node,
 	nodeKind,
 	nodeField,
