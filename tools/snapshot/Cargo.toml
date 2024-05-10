@@ -11,3 +11,6 @@ anyhow = { workspace = true }
 pm2 = { package = "proc-macro2", version = "1.0" }
 quote = "1.0"
 syn = { version = "2.0", features = ["full"] }
+
+[features]
+never-create = []

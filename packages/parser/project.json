@@ -9,6 +9,11 @@
 			"executor": "@wgsl/tools:cargo-snapshot-test",
 			"options": {
 				"package": "wgsl-parser"
+			},
+			"configurations": {
+				"ci": {
+					"features": "never-create-snapshots"
+				}
 			}
 		},
 		"lint": {
