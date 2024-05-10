@@ -49,8 +49,11 @@ fn snapshot_parse(input: SnapshotParse) -> TokenStream {
 	let snapshot_ident = format_ident!("snapshot");
 	let snapshot_header_expr = make_snapshot_header_expr(&module_path_ident, &snapshot_index_ident);
 
-	let check_and_update_snapshot =
-		make_snapshot_check_and_update_stmts(&module_path_ident, &snapshot_ident);
+	let check_and_update_snapshot = make_snapshot_check_and_update_stmts(
+		&module_path_ident,
+		&snapshot_index_ident,
+		&snapshot_ident,
+	);
 
 	quote! {{
 		use ::std::fmt::Write;
@@ -128,8 +131,11 @@ fn snapshot_fmt(args: pm2::TokenStream) -> TokenStream {
 	let snapshot_ident = format_ident!("snapshot");
 	let snapshot_header_expr = make_snapshot_header_expr(&module_path_ident, &snapshot_index_ident);
 
-	let check_and_update_snapshot =
-		make_snapshot_check_and_update_stmts(&module_path_ident, &snapshot_ident);
+	let check_and_update_snapshot = make_snapshot_check_and_update_stmts(
+		&module_path_ident,
+		&snapshot_index_ident,
+		&snapshot_ident,
+	);
 
 	quote! {{
 		use ::std::fmt::Write;
@@ -194,6 +200,7 @@ fn make_snapshot_header_expr(
 
 fn make_snapshot_check_and_update_stmts(
 	module_path: &pm2::Ident,
+	snapshot_index: &pm2::Ident,
 	snapshot: &pm2::Ident,
 ) -> pm2::TokenStream {
 	quote! {
@@ -202,7 +209,7 @@ fn make_snapshot_check_and_update_stmts(
 		dirname.push("snapshots");
 		dirname.extend(#module_path);
 
-		let filename = ::std::format!("{__func_name__}-{:03}.wgsl-ast", index);
+		let filename = ::std::format!("{__func_name__}-{:03}.wgsl-ast", #snapshot_index);
 		let full_path = dirname.join(&filename);
 
 		if full_path.exists() {
