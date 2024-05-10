@@ -212,9 +212,15 @@ fn make_snapshot_check_and_update_stmts(
 		let filename = ::std::format!("{__func_name__}-{:03}.wgsl-ast", #snapshot_index);
 		let full_path = dirname.join(&filename);
 
+		fn eq_disregard_line_endings(lhs: &str, rhs: &str) -> bool {
+			let lhs_norm = lhs.replace("\r\n", "\n");
+			let rhs_norm = rhs.replace("\r\n", "\n");
+			lhs_norm == rhs_norm
+		}
+
 		if full_path.exists() {
 			let existing = ::std::fs::read_to_string(&full_path).unwrap();
-			if (existing != #snapshot) {
+			if !eq_disregard_line_endings(&existing, &#snapshot) {
 				if ::std::matches!(
 					::std::env::var("WGSL_UPDATE_SNAPSHOTS")
 						.as_ref()

@@ -20,6 +20,7 @@ fn var_decl() {
 	snapshot!(VarDecl "var foo: f32;");
 	snapshot!(VarDecl "var<uniform> uniforms: Uniforms;");
 	snapshot!(VarDecl "var<uniform> uniforms: common::Uniforms;");
+	snapshot!(VarDecl "const PI: f32 = 3.14159;");
 }
 
 #[snapshot_test]

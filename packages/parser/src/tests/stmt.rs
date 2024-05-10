@@ -29,7 +29,6 @@ fn if_stmt() {
 
 #[snapshot_test]
 fn switch_stmt() {
-	// FIXME: This needs some updates: https://www.w3.org/TR/WGSL/#switch-statement
 	snapshot!(Stmt r#"
 		switch 3 {
 			case 0, 1: {
@@ -42,6 +41,49 @@ fn switch_stmt() {
 			case 3: {}
 			default: {
 				pos = 3.0;
+			}
+		}
+	"#);
+
+	snapshot!(SyntaxTree r#"
+		fn main() {
+			var a: i32;
+			let x: i32 = generateValue();
+			switch x {
+				case 0: {
+					a = 1;
+				}
+				default {
+					a = 2;
+				}
+				case 1, 2, {
+					a = 3;
+				}
+				case 3, {
+					a = 4;
+				}
+				case 4 {
+					a = 5;
+				}
+			}
+		}
+	"#);
+
+	snapshot!(SyntaxTree r#"
+		fn main() {
+			const c = 2;
+			var a: i32;
+			let x: i32 = generateValue();
+			switch x {
+				case 0: {
+					a = 1;
+				}
+				case 1, c {
+					a = 3;
+				}
+				case 3, default {
+					a = 4;
+				}
 			}
 		}
 	"#);
