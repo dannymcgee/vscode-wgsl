@@ -11,9 +11,11 @@ runs:
         path: node_modules/
         key: ${{ runner.os }}-setup-node-${{ hashFiles('**/package.json', '**/package-lock.json') }}
     - name: Install node dependencies
+      shell: bash
       run: npm ci
     - name: Ensure unambiguous `main`
       if: github.ref != 'refs/heads/main'
+      shell: bash
       run: |
         git remote set-branches origin main
         git fetch --depth 1 origin main

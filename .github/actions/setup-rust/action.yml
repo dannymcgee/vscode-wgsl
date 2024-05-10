@@ -18,6 +18,8 @@ runs:
           target/
         key: ${{ runner.os }}-setup-rust-${{ hashFiles('**/Cargo.toml') }}
     - name: Set default Rust toolchain
+      shell: bash
       run: rustup default stable
     - name: Verify Rust setup
+      shell: bash
       run: rustup show
