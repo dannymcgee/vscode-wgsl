@@ -394,7 +394,7 @@ impl Parse for CaseStmt {
 		}
 
 		if input.check(punct![:]) {
-			let colon = input.consume(punct![:])?;
+			input.consume(punct![:])?;
 		}
 
 		let body = input.parse::<BlockStmt>()?;
