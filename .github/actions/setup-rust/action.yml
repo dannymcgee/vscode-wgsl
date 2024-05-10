@@ -1,0 +1,23 @@
+name: Setup Rust
+runs:
+  using: composite
+  steps:
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        components: clippy
+    - uses: dtolnay/rust-toolchain@nightly
+      with:
+        components: rustfmt
+    - uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cargo/bin/
+          ~/.cargo/registry/index/
+          ~/.cargo/registry/cache/
+          ~/.cargo/git/db/
+          target/
+        key: ${{ runner.os }}-setup-rust-${{ hashFiles('**/Cargo.toml') }}
+    - name: Set default Rust toolchain
+      run: rustup default stable
+    - name: Verify Rust setup
+      run: rustup show
