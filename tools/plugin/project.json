@@ -46,6 +46,15 @@
 			"options": {
 				"jestConfig": "tools/plugin/jest.config.ts"
 			}
+		},
+		"format": {
+			"executor": "nx:run-commands",
+			"options": {
+				"command": "\n"
+			},
+			"configurations": {
+				"ci": {}
+			}
 		}
 	}
 }

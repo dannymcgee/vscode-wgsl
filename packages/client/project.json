@@ -43,6 +43,15 @@
 			"options": {
 				"maxWarnings": 0
 			}
+		},
+		"format": {
+			"executor": "nx:run-commands",
+			"options": {
+				"command": "\n"
+			},
+			"configurations": {
+				"ci": {}
+			}
 		}
 	},
 	"implicitDependencies": [

@@ -19,6 +19,17 @@
 				"failOnWarnings": true,
 				"noDeps": true
 			}
+		},
+		"format": {
+			"executor": "nx:run-commands",
+			"options": {
+				"command": "cargo +nightly fmt -p wgsl-parser"
+			},
+			"configurations": {
+				"ci": {
+					"command": "cargo +nightly fmt -p wgsl-parser -- --check"
+				}
+			}
 		}
 	}
 }
