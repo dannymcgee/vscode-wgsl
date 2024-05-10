@@ -9,6 +9,7 @@ export const grammar: TMGrammar = {
 	patterns: [
 		{ include: "#nodeKind" },
 		{ include: "#node" },
+		{ include: "#sectionHeading" },
 	],
 	repository,
 };
