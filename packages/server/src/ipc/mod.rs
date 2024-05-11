@@ -1,15 +1,15 @@
 use std::sync::Mutex;
 
-use bevy_app::{App, Plugin};
+use bevy_app::{App, Plugin, Startup};
 use bevy_derive::{Deref, DerefMut};
-use bevy_ecs::system::Resource;
+use bevy_ecs::system::{IntoSystem, Res, Resource};
 
 use crossbeam::channel::{Receiver, Sender};
 use lsp_server::{Connection, IoThreads, Message};
 use lsp_types::InitializeParams;
 use serde_json as json;
 
-use crate::{capabilities, workspace::Workspace};
+use crate::{capabilities, utils, workspace::Workspace};
 
 pub mod notify;
 pub mod request;
@@ -35,11 +35,11 @@ pub struct IpcPlugin {
 impl IpcPlugin {
 	pub fn initialize(connection: Connection, io_threads: IoThreads) -> anyhow::Result<Self> {
 		let server_caps = capabilities::define();
-		eprintln!("{server_caps:#?}");
+		// eprintln!("{server_caps:#?}");
 
 		let init_params = connection.initialize(serde_json::to_value(server_caps)?)?;
 		let init_params = serde_json::from_value::<InitializeParams>(init_params)?;
-		eprintln!("{init_params:#?}");
+		// eprintln!("{init_params:#?}");
 
 		Ok(Self {
 			connection: Mutex::new(Some(connection)),
@@ -70,7 +70,29 @@ impl Plugin for IpcPlugin {
 		let io_threads = self.io_threads.lock().unwrap().take().unwrap();
 		app.insert_resource(Ipc(sender));
 		app.set_runner(start_event_loop(receiver, io_threads));
+		app.add_systems(Startup, request_config.map(utils::log_error));
 	}
+}
+
+fn request_config(r_ipc: Res<Ipc>) -> anyhow::Result<()> {
+	use lsp_server::RequestId;
+	use lsp_types::{
+		request::{Request, WorkspaceConfiguration},
+		ConfigurationItem, ConfigurationParams,
+	};
+
+	r_ipc.send(Message::Request(lsp_server::Request {
+		id: RequestId::from(42069),
+		method: WorkspaceConfiguration::METHOD.into(),
+		params: serde_json::to_value(ConfigurationParams {
+			items: vec![ConfigurationItem {
+				scope_uri: None,
+				section: Some("wgsl".into()),
+			}],
+		})?,
+	}))?;
+
+	Ok(())
 }
 
 fn start_event_loop(

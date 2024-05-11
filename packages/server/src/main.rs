@@ -13,6 +13,7 @@ use crate::{
 
 mod capabilities;
 mod code_lens;
+mod config;
 mod debug;
 mod declarations;
 mod definition;
