@@ -60,10 +60,7 @@ impl Parse for AttributeList {
 	type Stream = ParseStream;
 
 	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
-		let mut attributes = vec![];
-		while input.check(punct!["@"]) {
-			attributes.push(input.parse()?);
-		}
+		let attributes = input.parse_seq(|input| input.check(punct!["@"]))?;
 
 		Ok(Self {
 			attributes: attributes.into(),
@@ -279,23 +276,8 @@ impl Parse for ArgumentList {
 	type Stream = ParseStream;
 
 	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
-		use Token::*;
-
 		let brace_open = input.consume(brace!["("])?;
-		let mut arguments = vec![];
-		while !input.check(brace![")"]) {
-			match input.peek() {
-				Some(Punct(lex, _)) if lex == "," => input.discard(),
-				Some(_) => arguments.push(input.parse::<Expr>()?),
-				None => {
-					return Err(SpannedError {
-						message: "Unexpected end of input".into(),
-						source: input.source(),
-						span: None,
-					})
-				}
-			};
-		}
+		let arguments = input.parse_seq_separated(punct![,], |input| !input.check(brace![")"]))?;
 		let brace_close = input.consume(brace![")"])?;
 
 		Ok(Self {
