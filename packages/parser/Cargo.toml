@@ -12,11 +12,6 @@ exclude = [
 	"test-files",
 ]
 
-[features]
-never-create-snapshots = [
-	"snapshot/never-create"
-]
-
 [dependencies]
 bitflags = { workspace = true }
 gramatika = { workspace = true }

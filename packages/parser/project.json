@@ -12,7 +12,7 @@
 			},
 			"configurations": {
 				"ci": {
-					"features": "never-create-snapshots"
+					"neverCreateSnapshots": true
 				}
 			}
 		},
