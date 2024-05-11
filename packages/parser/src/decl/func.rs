@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use gramatika::{Parse, ParseStreamer, Span, Spanned, SpannedError, Token as _};
+use gramatika::{Parse, ParseStreamer, Span, Spanned};
 
 use crate::{
 	common::{AttributeList, TypeDecl},
@@ -33,8 +33,6 @@ impl Parse for FunctionDecl {
 	type Stream = ParseStream;
 
 	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
-		use TokenKind::*;
-
 		let storage = input.consume(keyword![fn])?;
 		let storage_modifier = if input.check(operator![<]) {
 			input.consume(operator![<])?;
@@ -48,32 +46,15 @@ impl Parse for FunctionDecl {
 		let name = input.consume_as(TokenKind::Ident, Token::function)?;
 		input.consume(brace!["("])?;
 
-		let mut params = vec![];
-		while !input.check(brace![")"]) {
-			match input.peek() {
-				Some(token) => match token.as_matchable() {
-					(Punct, "@", _) | (Ident, _, _) => {
-						let param = input.parse::<ParamDecl>()?;
-						params.push(Decl::Param(param));
-					}
-					(Punct, ",", _) => input.discard(),
-					(_, _, span) => {
-						return Err(SpannedError {
-							message: "Expected parameter, `,`, or `)`".into(),
-							span: Some(span),
-							source: input.source(),
-						})
-					}
-				},
-				None => {
-					return Err(SpannedError {
-						message: "Unexpected end of input".into(),
-						source: input.source(),
-						span: None,
-					})
+		let params = input.parse_seq_with_finisher(
+			|input| !input.check(brace![")"]),
+			|input, param| {
+				if !input.check(brace![")"]) {
+					input.consume(punct![,])?;
 				}
-			};
-		}
+				Ok(Decl::Param(param))
+			},
+		)?;
 
 		input.consume(brace![")"])?;
 		let return_ty = if input.check(operator![->]) {

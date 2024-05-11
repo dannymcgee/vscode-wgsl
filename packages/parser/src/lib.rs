@@ -249,33 +249,12 @@ impl Parse for SyntaxTree {
 	type Stream = ParseStream;
 
 	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
-		// TODO: With errors now stored on the `ParseStream`, it should be
-		//       possible to do more comprehensive error-recovery, e.g. in our
-		//       `<ParseStream as ParseStreamer>::parse` implementation
-		let mut inner = vec![];
-		let mut recovering = false;
-
-		while let Some(token) = input.peek() {
-			match token {
-				Token::Punct(lexeme, _) if lexeme == ";" => input.discard(),
-				_ => match input.parse::<Decl>() {
-					Ok(decl) => {
-						if recovering {
-							recovering = false;
-						}
-						inner.push(decl);
-					}
-					Err(err) => {
-						if recovering {
-							input.discard();
-						} else {
-							input.errors.push(err);
-							recovering = true;
-						}
-					}
-				},
+		let inner = input.parse_seq::<Decl>(|input| {
+			while input.check(token::punct![;]) {
+				input.discard();
 			}
-		}
+			!input.is_empty()
+		})?;
 
 		Ok(Self { inner })
 	}

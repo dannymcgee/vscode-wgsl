@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use gramatika::{Parse, ParseStreamer, Span, Spanned, SpannedError, Token as _};
+use gramatika::{Parse, ParseStreamer, Span, Spanned};
 
 use crate::{
 	common::{AttributeList, TypeDecl},
@@ -73,36 +73,11 @@ impl Parse for StructBody {
 	type Stream = ParseStream;
 
 	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
-		use TokenKind::*;
-
 		let open_brace = input.consume(brace!["{"])?;
-
-		let mut fields = vec![];
-		while !input.check(brace!["}"]) {
-			match input.peek() {
-				Some(token) => match token.as_matchable() {
-					(Punct, "@", _) | (Ident, _, _) => {
-						let field = input.parse::<FieldDecl>()?;
-						fields.push(Decl::Field(field));
-					}
-					(_, _, span) => {
-						return Err(SpannedError {
-							message: "Expected field declaration".into(),
-							span: Some(span),
-							source: input.source(),
-						})
-					}
-				},
-				None => {
-					return Err(SpannedError {
-						message: "Unexpected end of input".into(),
-						source: input.source(),
-						span: None,
-					})
-				}
-			};
-		}
-
+		let fields = input.parse_seq_with_finisher::<FieldDecl, _>(
+			|input| !input.check(brace!["}"]),
+			|_, field| Ok(Decl::Field(field)),
+		)?;
 		let close_brace = input.consume(brace!["}"])?;
 
 		Ok(Self {

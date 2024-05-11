@@ -191,14 +191,8 @@ impl Parse for ImportPath {
 				(Brace, "{", _) => {
 					let brace_open = next;
 
-					let mut paths = vec![];
-					while !input.check(brace!("}")) {
-						paths.push(input.parse()?);
-
-						if !input.check(brace!("}")) {
-							input.consume(punct![,])?;
-						}
-					}
+					let paths =
+						input.parse_seq_separated(punct![,], |input| !input.check(brace!("}")))?;
 
 					let brace_close = input.consume(brace!("}"))?;
 

@@ -177,12 +177,7 @@ impl Parse for BlockStmt {
 
 	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
 		let brace_open = input.consume(brace!["{"])?;
-
-		let mut stmts = vec![];
-		while !input.check(brace!["}"]) {
-			stmts.push(input.parse::<Stmt>()?);
-		}
-
+		let stmts = input.parse_seq(|input| !input.check(brace!["}"]))?;
 		let brace_close = input.consume(brace!["}"])?;
 
 		Ok(Self {
