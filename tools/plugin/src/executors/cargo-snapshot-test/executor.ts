@@ -11,16 +11,25 @@ export default async function (opts: CliOptions, ctx: ExecutorContext) {
 }
 
 function mergeEnv(options: CliOptions): void {
-	if (!options.update) {
+	if (!options.update)
 		delete options.update;
-		return;
+
+	if (!options.neverCreateSnapshots)
+		delete options.neverCreateSnapshots;
+
+	let env = "env" in options && options.env != null
+		? options.env
+		: {};
+
+	if (options.update) {
+		env["WGSL_UPDATE_SNAPSHOTS"] = "true";
+		delete options.update;
 	}
 
-	delete options.update;
-
-	if ("env" in options && options.env != null) {
-		options.env["WGSL_UPDATE_SNAPSHOTS"] = "true";
-	} else {
-		options.env = { WGSL_UPDATE_SNAPSHOTS: "true" };
+	if (options.neverCreateSnapshots) {
+		env["WGSL_NEVER_CREATE_SNAPSHOTS"] = "true";
+		delete options.neverCreateSnapshots;
 	}
+
+	options.env = env;
 }

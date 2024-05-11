@@ -232,25 +232,11 @@ fn make_snapshot_header_expr(title: &pm2::Ident) -> pm2::TokenStream {
 }
 
 fn make_snapshot_check_and_update_stmts(
-	#[cfg_attr(not(feature = "never-create"), allow(unused))] title: &pm2::Ident,
+	title: &pm2::Ident,
 	module_path: &pm2::Ident,
 	snapshot_index: &pm2::Ident,
 	snapshot: &pm2::Ident,
 ) -> pm2::TokenStream {
-	#[cfg(feature = "never-create")]
-	let no_existing_snapshot_stmts = quote! {
-		::core::panic!(
-			"No snapshot exists for test case \"{}\"",
-			#title
-		);
-	};
-
-	#[cfg(not(feature = "never-create"))]
-	let no_existing_snapshot_stmts = quote! {
-		::std::fs::create_dir_all(&dirname).unwrap();
-		::std::fs::write(&full_path, &#snapshot).unwrap();
-	};
-
 	quote! {
 		let crate_root = ::core::env!("CARGO_MANIFEST_DIR");
 		let mut dirname = ::std::path::PathBuf::from(crate_root);
@@ -286,7 +272,20 @@ fn make_snapshot_check_and_update_stmts(
 				}
 			}
 		} else {
-			#no_existing_snapshot_stmts
+			if ::std::matches!(
+				::std::env::var("WGSL_NEVER_CREATE_SNAPSHOTS")
+					.as_ref()
+					.map(|var| var.as_str()),
+				Ok("true"),
+			) {
+				::core::panic!(
+					"No snapshot exists for test case \"{}\"",
+					#title
+				);
+			} else {
+				::std::fs::create_dir_all(&dirname).unwrap();
+				::std::fs::write(&full_path, &#snapshot).unwrap();
+			}
 		}
 	}
 }

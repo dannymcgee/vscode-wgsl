@@ -8,6 +8,10 @@
 		"update": {
 			"type": "boolean",
 			"description": "Update the snapshots instead of failing if they don't match."
+		},
+		"neverCreateSnapshots": {
+			"type": "boolean",
+			"description": "When this is set, test cases with missing snapshots will fail instead of automatically creating a new snapshot. Primarily intended for CI/CD environments."
 		}
 	},
 	"required": []
