@@ -9,6 +9,90 @@ use crate::{
 #[cfg(test)]
 use crate::utils::{WithComments, WithErrors, WithTokens};
 
+// TODO: Upstream to Gramatika
+pub(crate) trait ErrorRecoveringParseStream: ParseStreamer {
+	fn push_error(&mut self, error: SpannedError);
+
+	fn parse_seq_separated<P>(
+		&mut self,
+		separator: Self::Token,
+		loop_condition: impl Fn(&mut Self) -> bool,
+	) -> gramatika::Result<Vec<P>>
+	where
+		P: gramatika::Parse<Stream = Self>,
+	{
+		self.__parse_seq_impl(&loop_condition, |input, parsed| {
+			if loop_condition(input) {
+				input.consume(separator.clone())?;
+			}
+			Ok(parsed)
+		})
+	}
+
+	fn parse_seq_with_finisher<P, R>(
+		&mut self,
+		loop_condition: impl Fn(&mut Self) -> bool,
+		finish: impl Fn(&mut Self, P) -> gramatika::Result<R>,
+	) -> gramatika::Result<Vec<R>>
+	where
+		P: gramatika::Parse<Stream = Self>,
+	{
+		self.__parse_seq_impl(&loop_condition, finish)
+	}
+
+	fn parse_seq<P>(
+		&mut self,
+		loop_condition: impl Fn(&mut Self) -> bool,
+	) -> gramatika::Result<Vec<P>>
+	where
+		P: gramatika::Parse<Stream = Self>,
+	{
+		self.__parse_seq_impl(&loop_condition, |_, parsed| Ok(parsed))
+	}
+
+	#[inline]
+	#[doc(hidden)]
+	fn __parse_seq_impl<P, R>(
+		&mut self,
+		loop_condition: &impl Fn(&mut Self) -> bool,
+		finish: impl Fn(&mut Self, P) -> gramatika::Result<R>,
+	) -> gramatika::Result<Vec<R>>
+	where
+		P: gramatika::Parse<Stream = Self>,
+	{
+		let mut results = vec![];
+		let mut recovering = false;
+
+		while loop_condition(self) {
+			match self.parse::<P>() {
+				Ok(parsed) => {
+					if recovering {
+						recovering = false;
+					}
+
+					results.push(finish(self, parsed)?);
+				}
+				Err(err) => {
+					if recovering {
+						let needs_discard = self
+							.peek()
+							.and_then(|next_token| Some(err.span?.contains(next_token.span())));
+
+						if matches!(needs_discard, Some(true)) {
+							self.discard();
+						}
+					} else {
+						self.push_error(err);
+						recovering = true;
+					}
+				}
+			}
+		}
+
+		Ok(results)
+	}
+}
+
 pub struct ParseStream {
 	inner: gramatika::ParseStream<Token, Lexer>,
 	comments: Vec<Comment>,
@@ -46,88 +130,6 @@ impl ParseStream {
 		self.inner.split_next(split_at, ctors)
 	}
 
-	pub fn parse_seq_separated<P>(
-		&mut self,
-		separator: Token,
-		loop_condition: impl Fn(&mut Self) -> bool,
-	) -> gramatika::Result<Vec<P>>
-	where
-		P: gramatika::Parse<Stream = Self>,
-	{
-		self.parse_seq_impl(&loop_condition, |input, parsed| {
-			if loop_condition(input) {
-				input.consume(separator.clone())?;
-			}
-			Ok(parsed)
-		})
-	}
-
-	pub fn parse_seq_with_finisher<P, R>(
-		&mut self,
-		loop_condition: impl Fn(&mut Self) -> bool,
-		finish: impl Fn(&mut Self, P) -> gramatika::Result<R>,
-	) -> gramatika::Result<Vec<R>>
-	where
-		P: gramatika::Parse<Stream = Self>,
-	{
-		self.parse_seq_impl(&loop_condition, finish)
-	}
-
-	pub fn parse_seq<P>(
-		&mut self,
-		loop_condition: impl Fn(&mut Self) -> bool,
-	) -> gramatika::Result<Vec<P>>
-	where
-		P: gramatika::Parse<Stream = Self>,
-	{
-		self.parse_seq_impl(&loop_condition, |_, parsed| Ok(parsed))
-	}
-
-	#[inline]
-	#[allow(clippy::type_complexity)]
-	fn parse_seq_impl<P, R>(
-		&mut self,
-		loop_condition: &impl Fn(&mut Self) -> bool,
-		finish: impl Fn(&mut Self, P) -> gramatika::Result<R>,
-	) -> gramatika::Result<Vec<R>>
-	where
-		P: gramatika::Parse<Stream = Self>,
-	{
-		let mut results = vec![];
-		let mut recovering = false;
-
-		while loop_condition(self) {
-			match self.parse::<P>() {
-				Ok(parsed) => {
-					if recovering {
-						recovering = false;
-					}
-
-					results.push(finish(self, parsed)?);
-				}
-				Err(err) => {
-					if recovering {
-						let needs_discard = self
-							.peek()
-							.and_then(|next_token| {
-								err.span.map(|err_span| (err_span, next_token.span()))
-							})
-							.map(|(err_span, next_token_span)| err_span.contains(next_token_span));
-
-						if matches!(needs_discard, Some(true)) {
-							self.discard();
-						}
-					} else {
-						self.errors.push(err);
-						recovering = true;
-					}
-				}
-			}
-		}
-
-		Ok(results)
-	}
-
 	fn did_parse_comment(&mut self) -> bool {
 		let Some(token) = self.inner.peek() else {
 			return false;
@@ -152,6 +154,12 @@ impl ParseStream {
 			}
 			_ => false,
 		}
+	}
+}
+
+impl ErrorRecoveringParseStream for ParseStream {
+	fn push_error(&mut self, error: SpannedError) {
+		self.errors.push(error);
 	}
 }
 

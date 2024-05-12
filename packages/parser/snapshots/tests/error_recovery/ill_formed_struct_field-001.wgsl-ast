@@ -1,0 +1,355 @@
+================================================================================
+tests::error_recovery::ill_formed_struct_field / #1
+================================================================================
+(SyntaxTree
+  inner: [
+    (Decl::Struct (StructDecl
+      storage: `struct` (Keyword (2:3..2:9)),
+      name: `Lights` (Struct (2:10..2:16)),
+      body: (StructBody
+        open_brace: `{` (Brace (2:17..2:18)),
+        fields: [
+          (Decl::Field (FieldDecl
+            name: `ambient_color` (Field (5:4..5:17)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (5:17..5:18)),
+              name: (IdentExpr::Leaf `vec4` (Type (5:19..5:23))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (5:24..5:27))),
+              ),
+            ),
+            separator: `,` (Punct (5:28..5:29)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `cluster_dimensions` (Field (7:4..7:22)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (7:22..7:23)),
+              name: (IdentExpr::Leaf `vec4` (Type (7:24..7:28))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `u32` (Type (7:29..7:32))),
+              ),
+            ),
+            separator: `,` (Punct (7:33..7:34)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `cluster_factors` (Field (18:4..18:19)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (18:19..18:20)),
+              name: (IdentExpr::Leaf `vec4` (Type (18:21..18:25))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (18:26..18:29))),
+              ),
+            ),
+            separator: `,` (Punct (18:30..18:31)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `n_directional_lights` (Field (19:4..19:24)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (19:24..19:25)),
+              name: (IdentExpr::Leaf `u32` (Type (19:26..19:29))),
+            ),
+            separator: `,` (Punct (19:29..19:30)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `spot_light_shadowmap_offset` (Field (20:4..20:31)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (20:31..20:32)),
+              name: (IdentExpr::Leaf `i32` (Type (20:33..20:36))),
+            ),
+            separator: `,` (Punct (20:36..20:37)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `environment_map_smallest_specular_mip_level` (Field (21:4..21:47)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (21:47..21:48)),
+              name: (IdentExpr::Leaf `u32` (Type (21:49..21:52))),
+            ),
+            separator: `,` (Punct (21:52..21:53)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `environment_map_intensity` (Field (22:4..22:29)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (22:29..22:30)),
+              name: (IdentExpr::Leaf `f32` (Type (22:31..22:34))),
+            ),
+            separator: `,` (Punct (22:34..22:35)),
+          )),
+        ],
+        close_brace: `}` (Brace (23:3..23:4)),
+      ),
+    )),
+  ],
+)
+--- Comments -------------------------------------------------------------------
+(Comment::Line (LineComment
+  start: `//` (CommentStart (3:4..3:6)),
+  text: (Text
+    `NOTE: this array size must be kept in sync with the constants defined in bevy_pbr/src/render/light.rs` (3:7..3:108)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (6:4..6:6)),
+  text: (Text
+    `x/y/z dimensions and n_clusters in w` (6:7..6:43)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (8:4..8:6)),
+  text: (Text
+    `xy are vec2<f32>(cluster_dimensions.xy) / vec2<f32>(view.width, view.height)` (8:7..8:83)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (9:4..9:6)),
+  text: (Text
+    `` (9:6..9:6)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (10:4..10:6)),
+  text: (Text
+    `For perspective projections:` (10:7..10:35)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (11:4..11:6)),
+  text: (Text
+    `z is cluster_dimensions.z / log(far / near)` (11:7..11:50)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (12:4..12:6)),
+  text: (Text
+    `w is cluster_dimensions.z * log(near) / log(far / near)` (12:7..12:62)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (13:4..13:6)),
+  text: (Text
+    `` (13:6..13:6)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (14:4..14:6)),
+  text: (Text
+    `For orthographic projections:` (14:7..14:36)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (15:4..15:6)),
+  text: (Text
+    `NOTE: near and far are +ve but -z is infront of the camera` (15:7..15:65)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (16:4..16:6)),
+  text: (Text
+    `z is -near` (16:7..16:17)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (17:4..17:6)),
+  text: (Text
+    `w is cluster_dimensions.z / (-far - -near)` (17:7..17:49)
+  ),
+))
+--- Errors ---------------------------------------------------------------------
+
+ERROR: Expected type, storage class, access mode, texel format, or element count
+  |
+4 |             directional_lights: array<DirectionalLight, #{MAX_DIRECTIONAL_LIGHTS}u>,
+  |                                                         ^------------------------
+
+--- Tokens ---------------------------------------------------------------------
+`struct` (Keyword (2:3..2:9))
+`Lights` (Struct (2:10..2:16))
+`{` (Brace (2:17..2:18))
+`//` (CommentStart (3:4..3:6))
+`NOTE` (Plain (3:7..3:11))
+`:` (Plain (3:11..3:12))
+`this` (Plain (3:13..3:17))
+`array` (Plain (3:18..3:23))
+`size` (Plain (3:24..3:28))
+`must` (Plain (3:29..3:33))
+`be` (Plain (3:34..3:36))
+`kept` (Plain (3:37..3:41))
+`in` (Plain (3:42..3:44))
+`sync` (Plain (3:45..3:49))
+`with` (Plain (3:50..3:54))
+`the` (Plain (3:55..3:58))
+`constants` (Plain (3:59..3:68))
+`defined` (Plain (3:69..3:76))
+`in` (Plain (3:77..3:79))
+`bevy_pbr` (Plain (3:80..3:88))
+`/` (Plain (3:88..3:89))
+`src` (Plain (3:89..3:92))
+`/` (Plain (3:92..3:93))
+`render` (Plain (3:93..3:99))
+`/` (Plain (3:99..3:100))
+`light` (Plain (3:100..3:105))
+`.` (Plain (3:105..3:106))
+`rs` (Plain (3:106..3:108))
+`directional_lights` (Field (4:4..4:22))
+`:` (Punct (4:22..4:23))
+`array` (Type (4:24..4:29))
+`<` (Operator (4:29..4:30))
+`DirectionalLight` (Struct (4:30..4:46))
+`,` (Punct (4:46..4:47))
+`u` (Field (4:73..4:74))
+`>` (Operator (4:74..4:75))
+`ambient_color` (Field (5:4..5:17))
+`:` (Punct (5:17..5:18))
+`vec4` (Type (5:19..5:23))
+`<` (Operator (5:23..5:24))
+`f32` (Type (5:24..5:27))
+`>` (Operator (5:27..5:28))
+`,` (Punct (5:28..5:29))
+`//` (CommentStart (6:4..6:6))
+`x` (Plain (6:7..6:8))
+`/` (Plain (6:8..6:9))
+`y` (Plain (6:9..6:10))
+`/` (Plain (6:10..6:11))
+`z` (Plain (6:11..6:12))
+`dimensions` (Plain (6:13..6:23))
+`and` (Plain (6:24..6:27))
+`n_clusters` (Plain (6:28..6:38))
+`in` (Plain (6:39..6:41))
+`w` (Plain (6:42..6:43))
+`cluster_dimensions` (Field (7:4..7:22))
+`:` (Punct (7:22..7:23))
+`vec4` (Type (7:24..7:28))
+`<` (Operator (7:28..7:29))
+`u32` (Type (7:29..7:32))
+`>` (Operator (7:32..7:33))
+`,` (Punct (7:33..7:34))
+`//` (CommentStart (8:4..8:6))
+`xy` (Plain (8:7..8:9))
+`are` (Plain (8:10..8:13))
+`vec2` (Plain (8:14..8:18))
+`<` (Plain (8:18..8:19))
+`f32` (Plain (8:19..8:22))
+`>` (Plain (8:22..8:23))
+`(` (Plain (8:23..8:24))
+`cluster_dimensions` (Plain (8:24..8:42))
+`.` (Plain (8:42..8:43))
+`xy` (Plain (8:43..8:45))
+`)` (Plain (8:45..8:46))
+`/` (Plain (8:47..8:48))
+`vec2` (Plain (8:49..8:53))
+`<` (Plain (8:53..8:54))
+`f32` (Plain (8:54..8:57))
+`>` (Plain (8:57..8:58))
+`(` (Plain (8:58..8:59))
+`view` (Plain (8:59..8:63))
+`.` (Plain (8:63..8:64))
+`width` (Plain (8:64..8:69))
+`,` (Plain (8:69..8:70))
+`view` (Plain (8:71..8:75))
+`.` (Plain (8:75..8:76))
+`height` (Plain (8:76..8:82))
+`)` (Plain (8:82..8:83))
+`//` (CommentStart (9:4..9:6))
+`//` (CommentStart (10:4..10:6))
+`For` (Plain (10:7..10:10))
+`perspective` (Plain (10:11..10:22))
+`projections` (Plain (10:23..10:34))
+`:` (Plain (10:34..10:35))
+`//` (CommentStart (11:4..11:6))
+`z` (Plain (11:7..11:8))
+`is` (Plain (11:9..11:11))
+`cluster_dimensions` (Plain (11:12..11:30))
+`.` (Plain (11:30..11:31))
+`z` (Plain (11:31..11:32))
+`/` (Plain (11:33..11:34))
+`log` (Plain (11:35..11:38))
+`(` (Plain (11:38..11:39))
+`far` (Plain (11:39..11:42))
+`/` (Plain (11:43..11:44))
+`near` (Plain (11:45..11:49))
+`)` (Plain (11:49..11:50))
+`//` (CommentStart (12:4..12:6))
+`w` (Plain (12:7..12:8))
+`is` (Plain (12:9..12:11))
+`cluster_dimensions` (Plain (12:12..12:30))
+`.` (Plain (12:30..12:31))
+`z` (Plain (12:31..12:32))
+`*` (Plain (12:33..12:34))
+`log` (Plain (12:35..12:38))
+`(` (Plain (12:38..12:39))
+`near` (Plain (12:39..12:43))
+`)` (Plain (12:43..12:44))
+`/` (Plain (12:45..12:46))
+`log` (Plain (12:47..12:50))
+`(` (Plain (12:50..12:51))
+`far` (Plain (12:51..12:54))
+`/` (Plain (12:55..12:56))
+`near` (Plain (12:57..12:61))
+`)` (Plain (12:61..12:62))
+`//` (CommentStart (13:4..13:6))
+`//` (CommentStart (14:4..14:6))
+`For` (Plain (14:7..14:10))
+`orthographic` (Plain (14:11..14:23))
+`projections` (Plain (14:24..14:35))
+`:` (Plain (14:35..14:36))
+`//` (CommentStart (15:4..15:6))
+`NOTE` (Plain (15:7..15:11))
+`:` (Plain (15:11..15:12))
+`near` (Plain (15:13..15:17))
+`and` (Plain (15:18..15:21))
+`far` (Plain (15:22..15:25))
+`are` (Plain (15:26..15:29))
+`+` (Plain (15:30..15:31))
+`ve` (Plain (15:31..15:33))
+`but` (Plain (15:34..15:37))
+`-` (Plain (15:38..15:39))
+`z` (Plain (15:39..15:40))
+`is` (Plain (15:41..15:43))
+`infront` (Plain (15:44..15:51))
+`of` (Plain (15:52..15:54))
+`the` (Plain (15:55..15:58))
+`camera` (Plain (15:59..15:65))
+`//` (CommentStart (16:4..16:6))
+`z` (Plain (16:7..16:8))
+`is` (Plain (16:9..16:11))
+`-` (Plain (16:12..16:13))
+`near` (Plain (16:13..16:17))
+`//` (CommentStart (17:4..17:6))
+`w` (Plain (17:7..17:8))
+`is` (Plain (17:9..17:11))
+`cluster_dimensions` (Plain (17:12..17:30))
+`.` (Plain (17:30..17:31))
+`z` (Plain (17:31..17:32))
+`/` (Plain (17:33..17:34))
+`(` (Plain (17:35..17:36))
+`-` (Plain (17:36..17:37))
+`far` (Plain (17:37..17:40))
+`-` (Plain (17:41..17:42))
+`-` (Plain (17:43..17:44))
+`near` (Plain (17:44..17:48))
+`)` (Plain (17:48..17:49))
+`cluster_factors` (Field (18:4..18:19))
+`:` (Punct (18:19..18:20))
+`vec4` (Type (18:21..18:25))
+`<` (Operator (18:25..18:26))
+`f32` (Type (18:26..18:29))
+`>` (Operator (18:29..18:30))
+`,` (Punct (18:30..18:31))
+`n_directional_lights` (Field (19:4..19:24))
+`:` (Punct (19:24..19:25))
+`u32` (Type (19:26..19:29))
+`,` (Punct (19:29..19:30))
+`spot_light_shadowmap_offset` (Field (20:4..20:31))
+`:` (Punct (20:31..20:32))
+`i32` (Type (20:33..20:36))
+`,` (Punct (20:36..20:37))
+`environment_map_smallest_specular_mip_level` (Field (21:4..21:47))
+`:` (Punct (21:47..21:48))
+`u32` (Type (21:49..21:52))
+`,` (Punct (21:52..21:53))
+`environment_map_intensity` (Field (22:4..22:29))
+`:` (Punct (22:29..22:30))
+`f32` (Type (22:31..22:34))
+`,` (Punct (22:34..22:35))
+`}` (Brace (23:3..23:4))
+`;` (Punct (23:4..23:5))
+================================================================================

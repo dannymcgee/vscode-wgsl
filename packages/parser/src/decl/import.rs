@@ -7,6 +7,7 @@ use std::sync::Arc;
 use gramatika::{Parse, ParseStreamer, Span, Spanned, SpannedError, Token as _};
 
 use crate::{
+	parser::ErrorRecoveringParseStream,
 	token::{brace, directive, ident, punct, Token, TokenKind},
 	ParseStream,
 };

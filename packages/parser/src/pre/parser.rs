@@ -2,7 +2,7 @@ use std::ops::{Deref, DerefMut};
 
 use gramatika::{ArcStr, Lexer as _, Parse, ParseStreamer, Span, Spanned, SpannedError, Token};
 
-use crate::{expr::Expr, utils, Text};
+use crate::{expr::Expr, parser::ErrorRecoveringParseStream, utils, Text};
 
 #[cfg(test)]
 use crate::utils::WithErrors;
@@ -82,6 +82,12 @@ impl WithErrors for ParseStream {
 	}
 }
 
+impl ErrorRecoveringParseStream for ParseStream {
+	fn push_error(&mut self, error: SpannedError) {
+		self.errors.push(error);
+	}
+}
+
 impl ParseStreamer for ParseStream {
 	type Token = Chunk;
 
@@ -147,14 +153,8 @@ impl Parse for PreParsed {
 	type Stream = ParseStream;
 
 	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
-		// TODO: Error recovery
-		let mut result = Self::default();
-
-		while !input.is_empty() {
-			result.push(input.parse()?);
-		}
-
-		Ok(result)
+		let sections = input.parse_seq(|input| !input.is_empty())?;
+		Ok(Self { sections })
 	}
 }
 
@@ -231,11 +231,9 @@ impl Parse for Branch {
 			.parse::<Expr>()
 			.ok();
 
-		// TODO: Error recovery
-		let mut body = vec![];
-		while !input.check_kind(ChunkKind::BranchEnd) && !input.check_kind(ChunkKind::BranchFork) {
-			body.push(input.parse()?);
-		}
+		let body = input.parse_seq(|input| {
+			!input.check_kind(ChunkKind::BranchEnd) && !input.check_kind(ChunkKind::BranchFork)
+		})?;
 
 		let else_ = if input.check_kind(ChunkKind::BranchFork) {
 			Some(Box::new(input.parse()?))

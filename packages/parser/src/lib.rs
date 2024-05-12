@@ -240,6 +240,7 @@ pub mod pre;
 
 use decl::Decl;
 pub use gramatika::{Parse, ParseStreamer, Result, Span, Spanned};
+use parser::ErrorRecoveringParseStream;
 pub use parser::{ParseResult, ParseStream};
 pub use text::Text;
 pub use token::{Lexer, Token, TokenKind};

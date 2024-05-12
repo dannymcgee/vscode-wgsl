@@ -2,6 +2,7 @@ mod comment;
 mod common;
 mod decl;
 mod e2e;
+mod error_recovery;
 mod expr;
 mod lexer;
 mod scopes;

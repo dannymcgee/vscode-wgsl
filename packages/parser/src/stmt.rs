@@ -9,6 +9,7 @@ use gramatika::{Parse, ParseStreamer, Spanned, SpannedError, Token as _};
 use crate::{
 	decl::VarDecl,
 	expr::{Expr, IdentExpr},
+	parser::ErrorRecoveringParseStream,
 	token::{brace, keyword, punct},
 	ParseStream, Span, Token, TokenKind,
 };
