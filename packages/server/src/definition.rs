@@ -15,10 +15,7 @@ use parser::{utils::ToRange, Spanned};
 use crate::{
 	declarations::TokenDeclarations,
 	documents::{DocumentIntakeSystem, DocumentsMap, PendingUris, WgslTokens},
-	ipc::{
-		request::{self, Request},
-		Ipc,
-	},
+	ipc::{request, HasRequestId, Ipc},
 	utils,
 };
 

@@ -15,10 +15,7 @@ use parser::{
 
 use crate::{
 	documents::{DocumentsMap, WgslAst},
-	ipc::{
-		request::{self, Request},
-		Ipc,
-	},
+	ipc::{request, HasRequestId, Ipc},
 	utils,
 };
 

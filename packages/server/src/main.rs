@@ -1,5 +1,6 @@
 use bevy_app::App;
 use bevy_core::{TaskPoolPlugin, TypeRegistrationPlugin};
+use config::ConfigPlugin;
 use declarations::DeclarationsPlugin;
 use dependencies::DependenciesPlugin;
 use lsp_server::Connection;
@@ -47,6 +48,7 @@ fn start() -> App {
 	app.add_plugins((
 		TaskPoolPlugin::default(),
 		TypeRegistrationPlugin,
+		ConfigPlugin,
 		DocumentsPlugin,
 		DeclarationsPlugin,
 		DependenciesPlugin,

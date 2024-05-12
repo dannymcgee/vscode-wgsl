@@ -185,7 +185,7 @@ fn parse_documents(
 	mut er_doc_open: EventReader<notify::DocumentOpen>,
 ) -> anyhow::Result<()> {
 	for event in er_doc_open.read() {
-		eprintln!("Parsing document: {}", &event.text_document.uri);
+		eprintln!("  Parsing document: {}", &event.text_document.uri);
 
 		let source = &event.text_document.text;
 		let uri = event.text_document.uri.clone();
@@ -226,11 +226,11 @@ fn update_documents(
 	)>,
 ) -> anyhow::Result<()> {
 	for event in er_doc_change.read() {
-		eprintln!("Updating document: {}", &event.text_document.uri);
+		eprintln!("  Updating document: {}", &event.text_document.uri);
 
 		let Some(&entity) = r_documents.get(&event.text_document.uri) else {
 			bail!(
-				"Failed to find document entity for URI: {}",
+				"  Failed to find document entity for URI: {}",
 				event.text_document.uri,
 			);
 		};
@@ -343,7 +343,7 @@ fn register_module_path(map: &mut ModulePathsMap, import_path_decl: &ImportPathD
 	map.insert(module_path, uri.clone());
 
 	eprintln!(
-		"Module paths updated: `{}` -> {}",
+		"  Module paths updated: `{}` -> {}",
 		import_path_decl.qualified_name(),
 		uri
 	);

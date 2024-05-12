@@ -1,18 +1,21 @@
 use std::sync::Mutex;
 
-use bevy_app::{App, Plugin, Startup};
+use bevy_app::{App, Plugin};
 use bevy_derive::{Deref, DerefMut};
-use bevy_ecs::system::{IntoSystem, Res, Resource};
+use bevy_ecs::{event::Event, system::Resource};
 
 use crossbeam::channel::{Receiver, Sender};
-use lsp_server::{Connection, IoThreads, Message};
+use lsp_server::{Connection, IoThreads, Message, RequestId};
 use lsp_types::InitializeParams;
 use serde_json as json;
 
-use crate::{capabilities, utils, workspace::Workspace};
+use crate::{capabilities, workspace::Workspace};
 
+mod has_request_id;
 pub mod notify;
 pub mod request;
+
+pub use has_request_id::HasRequestId;
 
 #[derive(Resource, Clone, Deref, DerefMut)]
 pub struct Ipc(pub Sender<lsp_server::Message>);
@@ -25,6 +28,12 @@ pub struct ClientCapabilities(pub lsp_types::ClientCapabilities);
 
 #[derive(Resource, Clone, Debug, Deref)]
 pub struct ClientInfo(pub lsp_types::ClientInfo);
+
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct Response(
+	pub RequestId,
+	#[deref] pub Result<serde_json::Value, lsp_server::ResponseError>,
+);
 
 pub struct IpcPlugin {
 	connection: Mutex<Option<Connection>>,
@@ -53,6 +62,7 @@ impl Plugin for IpcPlugin {
 	fn build(&self, app: &mut App) {
 		request::register_events(app);
 		notify::register_events(app);
+		app.add_event::<Response>();
 
 		let mut init_params = self.init_params.lock().unwrap().take().unwrap();
 		app.insert_resource(Workspace::from(&mut init_params));
@@ -70,29 +80,7 @@ impl Plugin for IpcPlugin {
 		let io_threads = self.io_threads.lock().unwrap().take().unwrap();
 		app.insert_resource(Ipc(sender));
 		app.set_runner(start_event_loop(receiver, io_threads));
-		app.add_systems(Startup, request_config.map(utils::log_error));
 	}
-}
-
-fn request_config(r_ipc: Res<Ipc>) -> anyhow::Result<()> {
-	use lsp_server::RequestId;
-	use lsp_types::{
-		request::{Request, WorkspaceConfiguration},
-		ConfigurationItem, ConfigurationParams,
-	};
-
-	r_ipc.send(Message::Request(lsp_server::Request {
-		id: RequestId::from(42069),
-		method: WorkspaceConfiguration::METHOD.into(),
-		params: serde_json::to_value(ConfigurationParams {
-			items: vec![ConfigurationItem {
-				scope_uri: None,
-				section: Some("wgsl".into()),
-			}],
-		})?,
-	}))?;
-
-	Ok(())
 }
 
 fn start_event_loop(
@@ -110,7 +98,26 @@ fn start_event_loop(
 					}
 				}
 				Message::Response(response) => {
-					eprintln!("Response: {response:#?}");
+					let id = response.id;
+					let result = match (response.result, response.error) {
+						(Some(result), None) => Ok(result),
+						(None, Some(err)) => Err(err),
+						(Some(result), Some(err)) => {
+							eprintln!("WARNING: Response from client has a result and an error.");
+							eprintln!("         Ignoring the error: {err:?}");
+
+							Ok(result)
+						}
+						(None, None) => {
+							eprintln!("WARNING: Response from client has no result and no error.");
+							eprintln!("         Ignoring response for request ID: {id}");
+
+							app.update();
+							continue;
+						}
+					};
+
+					app.world.send_event(Response(id, result));
 				}
 				Message::Notification(notification) => {
 					if let Err(err) = notify::dispatch(&mut app.world, notification) {

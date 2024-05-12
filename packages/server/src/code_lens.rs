@@ -15,10 +15,7 @@ use parser::{decl::Decl, utils::ToRange, Spanned};
 
 use crate::{
 	documents::{DocumentsMap, WgslAst},
-	ipc::{
-		request::{self, Request},
-		Ipc,
-	},
+	ipc::{request, HasRequestId, Ipc},
 	references::TokenReferences,
 	utils,
 };

@@ -18,10 +18,7 @@ use lsp_types::{SemanticToken, SemanticTokens};
 
 use crate::{
 	documents::{DocumentsMap, WgslAst, WgslScopes},
-	ipc::{
-		request::{self, Request},
-		Ipc,
-	},
+	ipc::{request, HasRequestId, Ipc},
 	utils,
 };
 
