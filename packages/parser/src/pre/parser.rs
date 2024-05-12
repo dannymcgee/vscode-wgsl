@@ -1,0 +1,263 @@
+use std::ops::{Deref, DerefMut};
+
+use gramatika::{ArcStr, Lexer as _, Parse, ParseStreamer, Span, Spanned, SpannedError, Token};
+
+use crate::{
+	expr::Expr,
+	utils::{self, WithErrors},
+	Text,
+};
+
+use super::{
+	chunk::{ChunkKind, Lexer as ChunkLexer},
+	directive::{DirectiveKind, DirectiveLexer},
+	Chunk, Directive,
+};
+
+#[derive(DebugLisp, Default)]
+pub struct PreParsed {
+	pub sections: Vec<Section>,
+}
+
+#[derive(DebugLisp)]
+pub enum Section {
+	Text(Text),
+	Branch(Box<Branch>),
+}
+
+#[derive(DebugLisp)]
+pub struct Branch {
+	pub directive: Directive,
+	pub condition: Option<Expr>,
+	pub body: Vec<Section>,
+	pub else_: Option<Box<Branch>>,
+}
+
+impl Deref for PreParsed {
+	type Target = Vec<Section>;
+
+	fn deref(&self) -> &Self::Target {
+		&self.sections
+	}
+}
+
+impl DerefMut for PreParsed {
+	fn deref_mut(&mut self) -> &mut Self::Target {
+		&mut self.sections
+	}
+}
+
+pub struct ParseStream {
+	inner: gramatika::ParseStream<Chunk, ChunkLexer>,
+	errors: Vec<SpannedError>,
+}
+
+impl ParseStream {
+	pub fn into_inner(self) -> (ArcStr, Vec<SpannedError>) {
+		(self.inner.source(), self.errors)
+	}
+
+	pub fn source(&self) -> ArcStr {
+		self.inner.source()
+	}
+}
+
+impl<S> From<S> for ParseStream
+where S: Into<ArcStr>
+{
+	fn from(input: S) -> Self {
+		let input = input.into();
+		Self {
+			inner: gramatika::ParseStream::from(input),
+			errors: vec![],
+		}
+	}
+}
+
+impl WithErrors for ParseStream {
+	type Output = SpannedError;
+
+	fn get(&self) -> &[Self::Output] {
+		&self.errors
+	}
+}
+
+impl ParseStreamer for ParseStream {
+	type Token = Chunk;
+
+	fn is_empty(&mut self) -> bool {
+		self.inner.is_empty()
+	}
+	fn peek(&mut self) -> Option<&Self::Token> {
+		self.inner.peek()
+	}
+	fn prev(&mut self) -> Option<&Self::Token> {
+		self.inner.prev()
+	}
+	fn check_kind(&mut self, kind: <Self::Token as gramatika::Token>::Kind) -> bool {
+		self.inner.check_kind(kind)
+	}
+	fn check(&mut self, compare: Self::Token) -> bool {
+		self.inner.check(compare)
+	}
+	fn consume(&mut self, compare: Self::Token) -> gramatika::Result<Self::Token> {
+		self.inner.consume(compare)
+	}
+	fn consume_kind(
+		&mut self,
+		kind: <Self::Token as gramatika::Token>::Kind,
+	) -> gramatika::Result<Self::Token> {
+		self.inner.consume_kind(kind)
+	}
+	fn consume_as(
+		&mut self,
+		kind: <Self::Token as gramatika::Token>::Kind,
+		convert: gramatika::TokenCtor<Self::Token>,
+	) -> gramatika::Result<Self::Token> {
+		self.inner.consume_as(kind, convert)
+	}
+	fn upgrade_last(
+		&mut self,
+		kind: <Self::Token as gramatika::Token>::Kind,
+		convert: gramatika::TokenCtor<Self::Token>,
+	) -> gramatika::Result<Self::Token> {
+		self.inner.upgrade_last(kind, convert)
+	}
+	fn upgrade(
+		&mut self,
+		token: Self::Token,
+		convert: gramatika::TokenCtor<Self::Token>,
+	) -> gramatika::Result<Self::Token> {
+		self.inner.upgrade(token, convert)
+	}
+	fn discard(&mut self) {
+		self.inner.discard()
+	}
+}
+
+impl Iterator for ParseStream {
+	type Item = Chunk;
+
+	fn next(&mut self) -> Option<Self::Item> {
+		self.inner.next()
+	}
+}
+
+impl Parse for PreParsed {
+	type Stream = ParseStream;
+
+	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
+		// TODO: Error recovery
+		let mut result = Self::default();
+
+		while !input.is_empty() {
+			result.push(input.parse()?);
+		}
+
+		Ok(result)
+	}
+}
+
+impl Parse for Section {
+	type Stream = ParseStream;
+
+	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
+		match input.peek().cloned() {
+			Some(Chunk::Line(_, _)) => Ok(Section::Text(parse_text(input)?)),
+			Some(Chunk::BranchStart(_, _)) => Ok(Section::Branch(Box::new(input.parse()?))),
+			Some(other) => {
+				let span = other.span();
+				Err(SpannedError {
+					message: "Unexpected input".into(),
+					source: input.source(),
+					span: Some(span),
+				})
+			}
+			None => Err(SpannedError {
+				message: "Unexpected end of input".into(),
+				source: input.source(),
+				span: input.prev().map(|token| token.span()),
+			}),
+		}
+	}
+}
+
+fn parse_text(input: &mut ParseStream) -> gramatika::Result<Text> {
+	let (mut text, mut span) = input.consume_kind(ChunkKind::Line)?.as_inner();
+
+	while let Some(Chunk::Line(next_text, next_span)) = input.peek() {
+		text = utils::join_substrs(&text, next_text);
+		span = span.through(*next_span);
+		input.next();
+	}
+
+	Ok(Text(text, span))
+}
+
+impl Parse for Branch {
+	type Stream = ParseStream;
+
+	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
+		let (line, line_span) = match input.next() {
+			Some(Chunk::BranchStart(line, span) | Chunk::BranchFork(line, span)) => (line, span),
+			Some(other) => {
+				return Err(SpannedError {
+					message: "Expected `#if ...`, `#ifdef ...` `#ifndef ...` or `#else ...`".into(),
+					source: input.source(),
+					span: Some(other.span()),
+				});
+			}
+			None => {
+				return Err(SpannedError {
+					message: "Unexpected end of input".into(),
+					source: input.source(),
+					span: input.prev().map(|token| token.span()),
+				});
+			}
+		};
+
+		let mut lexer = DirectiveLexer::from_substr(line.clone(), line_span);
+		let directive = lexer.scan_token().ok_or_else(|| SpannedError {
+			message: "Unexpected end of line".into(),
+			source: lexer.source(),
+			span: Some(Span {
+				start: line_span.end,
+				end: line_span.end,
+			}),
+		})?;
+
+		let (remaining, _) = lexer.stop();
+		let condition = crate::ParseStream::from(remaining.as_str())
+			.parse::<Expr>()
+			.ok();
+
+		// TODO: Error recovery
+		let mut body = vec![];
+		while !input.check_kind(ChunkKind::BranchEnd) && !input.check_kind(ChunkKind::BranchFork) {
+			body.push(input.parse()?);
+		}
+
+		let else_ = if input.check_kind(ChunkKind::BranchFork) {
+			Some(Box::new(input.parse()?))
+		} else {
+			None
+		};
+
+		if !matches!(
+			directive.kind(),
+			DirectiveKind::Else
+				| DirectiveKind::ElseIf
+				| DirectiveKind::ElseIfDef
+				| DirectiveKind::ElseIfNDef
+		) {
+			input.consume_kind(ChunkKind::BranchEnd)?;
+		}
+
+		Ok(Self {
+			directive,
+			condition,
+			body,
+			else_,
+		})
+	}
+}

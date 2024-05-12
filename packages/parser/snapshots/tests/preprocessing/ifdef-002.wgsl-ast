@@ -1,0 +1,30 @@
+================================================================================
+tests::preprocessing::ifdef / #2
+================================================================================
+(PreParsed
+  sections: [
+    (Section::Branch (Branch
+      directive: `#ifdef` (IfDef (2:5..2:11)),
+      condition: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Ident (IdentExpr::Leaf `FOO_BAR_BAZ` (Ident (1:2..1:13)))),
+      )),
+      body: [
+        (Section::Text (Text
+          `        // FOO_BAR_BAZ is defined` (3:1..3:34)
+        )),
+      ],
+      else_: (Branch
+        directive: `#else` (Else (4:5..4:10)),
+        body: [
+          (Section::Text (Text
+            `        // FOO_BAR_BAZ is _not_ defined` (5:1..5:40)
+          )),
+        ],
+      ),
+    )),
+    (Section::Text (Text
+      `    ` (7:1..7:5)
+    )),
+  ],
+)
+================================================================================

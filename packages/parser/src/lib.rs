@@ -230,13 +230,18 @@ mod modules;
 mod parser;
 pub mod scopes;
 pub mod stmt;
+mod text;
 pub mod token;
 pub mod traversal;
 pub mod utils;
 
+#[cfg(feature = "preprocessing")]
+pub mod pre;
+
 use decl::Decl;
 pub use gramatika::{Parse, ParseStreamer, Result, Span, Spanned};
 pub use parser::{ParseResult, ParseStream};
+pub use text::Text;
 pub use token::{Lexer, Token, TokenKind};
 
 /// The syntax tree for a WGSL program.

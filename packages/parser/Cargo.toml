@@ -12,6 +12,10 @@ exclude = [
 	"test-files",
 ]
 
+[features]
+default = []
+preprocessing = []
+
 [dependencies]
 bitflags = { workspace = true }
 gramatika = { workspace = true }

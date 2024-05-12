@@ -1,0 +1,61 @@
+================================================================================
+tests::preprocessing::if_expr / #1
+================================================================================
+(PreParsed
+  sections: [
+    (Section::Branch (Branch
+      directive: `#ifdef` (IfDef (2:5..2:11)),
+      condition: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Ident (IdentExpr::Leaf `FOO` (Ident (1:2..1:5)))),
+      )),
+      body: [
+        (Section::Branch (Branch
+          directive: `#if` (If (3:5..3:8)),
+          condition: (Expr::Binary (BinaryExpr
+            lhs: (Expr::Primary (PrimaryExpr
+              expr: (Expr::Ident (IdentExpr::Leaf `FOO` (Ident (1:2..1:5)))),
+            )),
+            op: `>` (Operator (1:6..1:7)),
+            rhs: (Expr::Primary (PrimaryExpr
+              expr: (Expr::Literal `2` (IntLiteral (1:8..1:9))),
+            )),
+          )),
+          body: [
+            (Section::Text (Text
+              `        // FOO is defined and is greater than 2` (4:1..4:48)
+            )),
+          ],
+          else_: (Branch
+            directive: `#else if` (ElseIf (5:5..5:13)),
+            condition: (Expr::Binary (BinaryExpr
+              lhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `FOO` (Ident (1:2..1:5)))),
+              )),
+              op: `<` (Operator (1:6..1:7)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Literal `0` (IntLiteral (1:8..1:9))),
+              )),
+            )),
+            body: [
+              (Section::Text (Text
+                `        // FOO is defined and is < 0` (6:1..6:37)
+              )),
+            ],
+            else_: (Branch
+              directive: `#else` (Else (7:5..7:10)),
+              body: [
+                (Section::Text (Text
+                  `        // FOO is defined in the range [0, 2]` (8:1..8:46)
+                )),
+              ],
+            ),
+          ),
+        )),
+      ],
+    )),
+    (Section::Text (Text
+      `    ` (11:1..11:5)
+    )),
+  ],
+)
+================================================================================

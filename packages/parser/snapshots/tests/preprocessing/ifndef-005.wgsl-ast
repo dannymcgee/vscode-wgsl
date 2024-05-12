@@ -1,0 +1,55 @@
+================================================================================
+tests::preprocessing::ifndef / #5
+================================================================================
+(PreParsed
+  sections: [
+    (Section::Text (Text """
+       2 |     fn main() {
+       3 |         const c = 2;
+       4 |         var a: i32;
+       5 |         let x: i32 = generateValue();
+       6 |         switch x {
+    """)),
+    (Section::Branch (Branch
+      directive: `#ifndef` (IfNDef (7:5..7:12)),
+      condition: (Expr::Primary (PrimaryExpr
+        expr: (Expr::Ident (IdentExpr::Leaf `FOO` (Ident (1:2..1:5)))),
+      )),
+      body: [
+        (Section::Text (Text """
+           8 |             case 0: {
+           9 |                 a = 1;
+          10 |             }
+          11 |             case 1, c {
+          12 |                 a = 3;
+          13 |             }
+          14 |             case 3, default {
+          15 |                 a = 4;
+          16 |             }
+        """)),
+      ],
+      else_: (Branch
+        directive: `#else` (Else (17:5..17:10)),
+        body: [
+          (Section::Text (Text """
+            18 |             case 0: {
+            19 |                 a = #{FOO};
+            20 |             }
+            21 |             case 1, c {
+            22 |                 a = #{FOO} * 6;
+            23 |             }
+            24 |             case 3, default {
+            25 |                 a = #{FOO} * 8;
+            26 |             }
+          """)),
+        ],
+      ),
+    )),
+    (Section::Text (Text """
+      28 |         }
+      29 |     }
+      30 |     
+    """)),
+  ],
+)
+================================================================================

@@ -9,6 +9,9 @@ mod stmt;
 mod traversal;
 mod utils;
 
+#[cfg(feature = "preprocessing")]
+mod preprocessing;
+
 use similar::{ChangeTag, TextDiff};
 use std::fmt::Write;
 
