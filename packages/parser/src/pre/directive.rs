@@ -66,10 +66,10 @@ impl DirectiveLexer {
 }
 
 // FIXME: This is a hack/experiment to allow for switching into and out of a
-//        different lexer in the middle of parsing an input string. Consider upstreaming
-//        the changes here to Gramatika (both the `stop` method and the `Substr`
-//        instead of `ArcStr` as input, which avoids needing to copy the
-//        underlying string when making the switch)
+//        different lexer in the middle of parsing an input string. Consider
+//        upstreaming the changes here to Gramatika (both the `stop` method and
+//        the `Substr` instead of `ArcStr` as input, which avoids needing to
+//        copy the underlying string when making the switch)
 impl gramatika::Lexer for DirectiveLexer {
 	type Output = Directive;
 
