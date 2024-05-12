@@ -2,11 +2,10 @@ use std::ops::{Deref, DerefMut};
 
 use gramatika::{ArcStr, Lexer as _, Parse, ParseStreamer, Span, Spanned, SpannedError, Token};
 
-use crate::{
-	expr::Expr,
-	utils::{self, WithErrors},
-	Text,
-};
+use crate::{expr::Expr, utils, Text};
+
+#[cfg(test)]
+use crate::utils::WithErrors;
 
 use super::{
 	chunk::{ChunkKind, Lexer as ChunkLexer},
@@ -74,6 +73,7 @@ where S: Into<ArcStr>
 	}
 }
 
+#[cfg(test)]
 impl WithErrors for ParseStream {
 	type Output = SpannedError;
 

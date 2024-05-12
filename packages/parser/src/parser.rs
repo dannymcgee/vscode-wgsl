@@ -3,9 +3,11 @@ use gramatika::{ArcStr, ParseStreamer, Spanned, SpannedError, Token as _, TokenC
 use crate::{
 	comment::Comment,
 	token::{Lexer, Token},
-	utils::{WithComments, WithErrors, WithTokens},
 	TokenKind,
 };
+
+#[cfg(test)]
+use crate::utils::{WithComments, WithErrors, WithTokens};
 
 pub struct ParseStream {
 	inner: gramatika::ParseStream<Token, Lexer>,
@@ -258,6 +260,7 @@ impl Iterator for ParseStream {
 	}
 }
 
+#[cfg(test)]
 impl WithErrors for ParseStream {
 	type Output = SpannedError;
 
@@ -266,6 +269,7 @@ impl WithErrors for ParseStream {
 	}
 }
 
+#[cfg(test)]
 impl WithComments for ParseStream {
 	type Output = Comment;
 
@@ -274,6 +278,7 @@ impl WithComments for ParseStream {
 	}
 }
 
+#[cfg(test)]
 impl WithTokens for ParseStream {
 	type Output = Token;
 
