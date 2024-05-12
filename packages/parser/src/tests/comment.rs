@@ -1,17 +1,20 @@
 use snapshot::{begin_snapshots, snapshot, snapshot_test};
 
-use crate::SyntaxTree;
+use crate::{
+	utils::{WithComments, WithTokens},
+	SyntaxTree,
+};
 
 begin_snapshots!();
 
 #[snapshot_test]
 fn line_comment() {
-	snapshot!(SyntaxTree r#"
+	snapshot!(SyntaxTree(WithComments, WithTokens) r#"
 		// Here's a line comment
 		const PI: f32 = 3.14159;
 	"#);
 
-	snapshot!(SyntaxTree r#"
+	snapshot!(SyntaxTree(WithComments, WithTokens) r#"
 		// Here is
 		// a sequence
 		// of line comments
@@ -24,7 +27,7 @@ fn line_comment() {
 
 #[snapshot_test]
 fn block_comment() {
-	snapshot!(SyntaxTree r#"
+	snapshot!(SyntaxTree(WithComments, WithTokens) r#"
 		/*
 		Here's a block comment
 		it spans
@@ -33,9 +36,9 @@ fn block_comment() {
 		const PI: f32 = 3.14159;
 	"#);
 
-	snapshot!(SyntaxTree "/**/");
+	snapshot!(SyntaxTree(WithComments, WithTokens) "/**/");
 
-	snapshot!(SyntaxTree r#"
+	snapshot!(SyntaxTree(WithComments, WithTokens) r#"
 		/*
 		Here's a /* nested block comment */
 		it spans // (this is not a nested comment)

@@ -112,3 +112,21 @@ pub(crate) fn join_substrs(start: &Substr, end: &Substr) -> Substr {
 
 	unsafe { Substr::from_parts_unchecked(source, range) }
 }
+
+pub(crate) trait WithComments {
+	type Output: Sized + std::fmt::Debug;
+
+	fn get(&self) -> &[Self::Output];
+}
+
+pub(crate) trait WithTokens {
+	type Output: Sized + std::fmt::Debug;
+
+	fn into(self) -> Vec<Self::Output>;
+}
+
+pub(crate) trait WithErrors {
+	type Output: Sized + std::fmt::Display;
+
+	fn get(&self) -> &[Self::Output];
+}

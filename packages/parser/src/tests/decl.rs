@@ -10,28 +10,32 @@ begin_snapshots!();
 use crate::{
 	decl::{Decl, FunctionDecl, StructDecl, TypeAliasDecl, VarDecl},
 	modules::ImportedSymbol,
+	utils::{WithComments, WithTokens},
 	ParseStream,
 };
 
 #[snapshot_test]
 fn var_decl() {
-	snapshot!(VarDecl "let foo = 1.0;");
-	snapshot!(VarDecl "var foo: f32 = 1.0;");
-	snapshot!(VarDecl "var foo: f32;");
-	snapshot!(VarDecl "var<uniform> uniforms: Uniforms;");
-	snapshot!(VarDecl "var<uniform> uniforms: common::Uniforms;");
-	snapshot!(VarDecl "const PI: f32 = 3.14159;");
+	snapshot!(VarDecl(WithTokens) "let foo = 1.0;");
+	snapshot!(VarDecl(WithTokens) "var foo: f32 = 1.0;");
+	snapshot!(VarDecl(WithTokens) "var foo: f32;");
+	snapshot!(VarDecl(WithTokens) "var<uniform> uniforms: Uniforms;");
+	snapshot!(VarDecl(WithTokens) "var<uniform> uniforms: common::Uniforms;");
+	snapshot!(VarDecl(WithTokens) "const PI: f32 = 3.14159;");
 }
 
 #[snapshot_test]
 fn type_alias_decl() {
-	snapshot!(TypeAliasDecl "type ViewProjectionMatrix = mat4x4<f32>;");
+	snapshot! {
+		TypeAliasDecl(WithTokens)
+		"type ViewProjectionMatrix = mat4x4<f32>;"
+	};
 }
 
 #[snapshot_test]
 fn struct_decl() {
 	// With semicolon
-	snapshot!(StructDecl r#"
+	snapshot!(StructDecl(WithTokens) r#"
 		struct Data {
 			a: i32,
 			b: vec2<f32>,
@@ -39,7 +43,7 @@ fn struct_decl() {
 	"#);
 
 	// Without semicolon
-	snapshot!(StructDecl r#"
+	snapshot!(StructDecl(WithTokens) r#"
 		struct VertexOutput {
 			@builtin(position) clip_position: vec4<f32>,
 			@location(0) tex_coords: vec2<f32>,
@@ -48,7 +52,7 @@ fn struct_decl() {
 		}
 	"#);
 
-	snapshot!(StructDecl r#"
+	snapshot!(StructDecl(WithTokens) r#"
 		struct View {
 			view_proj: mat4x4<f32>,
 			inverse_view_proj: mat4x4<f32>,
@@ -65,13 +69,13 @@ fn struct_decl() {
 
 #[snapshot_test]
 fn function_decl() {
-	snapshot!(FunctionDecl r#"
+	snapshot!(FunctionDecl(WithTokens) r#"
 		fn main() -> @location(0) vec4<f32> {
 			return vec4<f32>(0.4, 0.4, 0.8, 1.0);
 		}
 	"#);
 
-	snapshot!(FunctionDecl r#"
+	snapshot!(FunctionDecl(WithTokens) r#"
 		fn main(
 			@builtin(position) coord_in: vec4<f32>,
 		) -> @location(0) vec4<f32> {
@@ -79,7 +83,7 @@ fn function_decl() {
 		}
 	"#);
 
-	snapshot!(FunctionDecl r#"
+	snapshot!(FunctionDecl(WithTokens) r#"
 		fn mul(a: f32, b: f32) -> f32 {
 			return a * b;
 		}
@@ -88,19 +92,19 @@ fn function_decl() {
 
 #[snapshot_test]
 fn attribute_insertion() {
-	snapshot!(Decl r#"
+	snapshot!(Decl(WithComments, WithTokens) r#"
 		@vertex
 		fn vert(model: VertexInput) -> VertexOutput {
 			// ...
 		}
 	"#);
 
-	snapshot!(Decl r#"
+	snapshot!(Decl(WithTokens) r#"
 		@group(0) @binding(0)
 		var<uniform> uniforms: common::Uniforms;
 	"#);
 
-	snapshot!(Decl r#"
+	snapshot!(Decl(WithTokens) r#"
 		struct<export> Uniforms {
 			view_pos: vec4<f32>,
 			view_proj: mat4x4<f32>,
@@ -111,13 +115,13 @@ fn attribute_insertion() {
 #[snapshot_test]
 fn import_path_decl() {
 	// Good
-	snapshot!(Decl "#define_import_path foo::bar::baz");
+	snapshot!(Decl(WithTokens) "#define_import_path foo::bar::baz");
 
 	// Error (`as` binding)
-	snapshot!(Decl "#define_import_path foo::bar as baz");
+	snapshot!(Decl(WithTokens) "#define_import_path foo::bar as baz");
 
 	// Error (block)
-	snapshot!(Decl r"#define_import_path foo::bar::{baz}");
+	snapshot!(Decl(WithTokens) r"#define_import_path foo::bar::{baz}");
 }
 
 #[test]
@@ -170,11 +174,11 @@ const COMPLEX_IMPORT: &str = r#"
 
 #[snapshot_test]
 fn import_decl() {
-	snapshot!(Decl "#import foo::bar::baz");
-	snapshot!(Decl "#import foo::bar::baz as foo_bar_baz");
-	snapshot!(Decl r"#import lorem::ipsum::{Dolor, SitAmet}");
+	snapshot!(Decl(WithTokens) "#import foo::bar::baz");
+	snapshot!(Decl(WithTokens) "#import foo::bar::baz as foo_bar_baz");
+	snapshot!(Decl(WithTokens) r"#import lorem::ipsum::{Dolor, SitAmet}");
 
-	snapshot!(Decl r#"
+	snapshot!(Decl(WithTokens) r#"
 		#import lorem::{
 			ipsum::{Dolor, SitAmet},
 			foo::bar::baz as foo_bar_baz,

@@ -3,6 +3,7 @@ use gramatika::{ArcStr, ParseStreamer, Spanned, SpannedError, Token as _, TokenC
 use crate::{
 	comment::Comment,
 	token::{Lexer, Token},
+	utils::{WithComments, WithErrors, WithTokens},
 	TokenKind,
 };
 
@@ -254,5 +255,30 @@ impl Iterator for ParseStream {
 
 	fn next(&mut self) -> Option<Token> {
 		self.inner.next()
+	}
+}
+
+impl WithErrors for ParseStream {
+	type Output = SpannedError;
+
+	fn get(&self) -> &[Self::Output] {
+		&self.errors
+	}
+}
+
+impl WithComments for ParseStream {
+	type Output = Comment;
+
+	fn get(&self) -> &[Self::Output] {
+		&self.comments
+	}
+}
+
+impl WithTokens for ParseStream {
+	type Output = Token;
+
+	fn into(self) -> Vec<Self::Output> {
+		let ParseResult { tokens, .. } = self.into_inner();
+		tokens
 	}
 }
