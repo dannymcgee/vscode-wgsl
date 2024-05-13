@@ -5,7 +5,7 @@ use bevy_ecs::{
 	system::{IntoSystem, Query, Res},
 };
 use itertools::Itertools;
-use lsp_server::{Message, Response};
+use lsp_server::{ErrorCode, Message, Response, ResponseError};
 use lsp_types::{DocumentSymbol, DocumentSymbolResponse, Range, SymbolKind, SymbolTag};
 use parser::{
 	decl::{Decl, FieldDecl, FunctionDecl, StructBody, StructDecl, VarDecl},
@@ -34,11 +34,19 @@ fn handle_requests(
 	q_ast: Query<&WgslAst>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
-		let Some(&entity) = r_docs.get(&request.text_document.uri) else {
-			bail!(
-				"Failed to find document entity for URI: {}",
-				request.text_document.uri
-			);
+		let uri = &request.text_document.uri;
+		let Some(&entity) = r_docs.get(uri) else {
+			r_ipc.send(Message::Response(Response {
+				id: request.id(),
+				result: None,
+				error: Some(ResponseError {
+					code: ErrorCode::InternalError as _,
+					message: format!("Failed to parse document: {uri}"),
+					data: None,
+				}),
+			}))?;
+
+			return Ok(());
 		};
 
 		let ast = q_ast.get(entity)?;

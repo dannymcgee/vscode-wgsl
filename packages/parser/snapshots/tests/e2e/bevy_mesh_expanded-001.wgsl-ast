@@ -4324,7 +4324,7 @@ tests::e2e::bevy_mesh_expanded / #1
 (Comment::Line (LineComment
   start: `//` (CommentStart (174:1..174:3)),
   text: (Text
-    `In an ideal world, the offsets are established dynamically and passed as` (174:4..174:76)
+    `In an ideal world, the offsets are established dynamically and passed as #defines` (174:4..174:85)
   ),
 ))
 (Comment::Line (LineComment
@@ -4336,7 +4336,7 @@ tests::e2e::bevy_mesh_expanded / #1
 (Comment::Line (LineComment
   start: `//` (CommentStart (199:5..199:7)),
   text: (Text
-    `Due to https://gpuweb.github.io/gpuweb/wgsl/` (199:8..199:52)
+    `Due to https://gpuweb.github.io/gpuweb/wgsl/#texel-formats` (199:8..199:66)
   ),
 ))
 (Comment::Line (LineComment
@@ -5732,6 +5732,7 @@ tests::e2e::bevy_mesh_expanded / #1
 `and` (Plain (174:63..174:66))
 `passed` (Plain (174:67..174:73))
 `as` (Plain (174:74..174:76))
+`#defines` (Plain (174:77..174:85))
 `//` (CommentStart (175:1..175:3))
 `to` (Plain (175:4..175:6))
 `the` (Plain (175:7..175:10))
@@ -5933,6 +5934,9 @@ tests::e2e::bevy_mesh_expanded / #1
 `/` (Plain (199:46..199:47))
 `wgsl` (Plain (199:47..199:51))
 `/` (Plain (199:51..199:52))
+`#texel` (Plain (199:52..199:58))
+`-` (Plain (199:58..199:59))
+`formats` (Plain (199:59..199:66))
 `//` (CommentStart (200:5..200:7))
 `While` (Plain (200:8..200:13))
 `the` (Plain (200:14..200:17))

@@ -4,32 +4,30 @@ use anyhow::{anyhow, bail};
 use bevy_app::{App, Plugin, Startup, Update};
 use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::{
-	bundle::Bundle,
 	component::Component,
 	entity::Entity,
 	event::EventReader,
-	schedule::{IntoSystemConfigs, SystemSet},
-	system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
+	schedule::{common_conditions::resource_exists, IntoSystemConfigs, SystemSet},
+	system::{IntoSystem, Query, Res, ResMut, Resource},
 };
 use bevy_utils::{HashMap, HashSet};
-use gramatika::{ArcStr, ParseStreamer, SpannedError, Substr, Token as _};
+use gramatika::{ArcStr, ParseStreamer, SpannedError, Substr};
 use lsp_server::{Message, Notification};
 use lsp_types::{notification::Notification as _, Url};
-use parser::{
-	comment::Comment,
-	decl::{Decl, ImportPathDecl},
-	scopes::Scope,
-	ParseResult, ParseStream, SyntaxTree, Token,
-};
+use parser::{comment::Comment, scopes::Scope, ParseResult, ParseStream, SyntaxTree, Token};
 use ropey::Rope;
 
 use crate::{
+	config::Config,
 	ipc::{notify, Ipc},
 	lsp_extensions::{UnreadDependency, UnreadDependencyParams},
-	references::TokenReferences,
-	utils::{self, Canonicalize},
+	utils::{self},
 	workspace::Workspace,
 };
+
+pub use intake::{IntakeError, WgslDocumentBundle};
+
+mod intake;
 
 // --- Plugin ------------------------------------------------------------------
 
@@ -39,14 +37,17 @@ impl Plugin for DocumentsPlugin {
 	fn build(&self, app: &mut App) {
 		app.insert_resource(DocumentsMap::default())
 			.insert_resource(ModulePathsMap::default())
-			.insert_resource(PendingUris::default());
+			.insert_resource(PendingReads::default())
+			.insert_resource(PendingPreprocessing::default());
 
 		app.add_systems(Startup, request_all_docs_in_workspace.map(utils::log_error));
-
 		app.add_systems(
 			Update,
 			(
-				parse_documents.map(utils::log_error),
+				intake::read_documents.pipe(intake::process_documents),
+				intake::preprocess_pending
+					.pipe(intake::process_documents)
+					.run_if(resource_exists::<Config>),
 				update_documents.map(utils::log_error),
 			)
 				.in_set(DocumentIntakeSystem),
@@ -62,8 +63,13 @@ pub struct DocumentsMap(pub HashMap<Url, Entity>);
 #[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
 pub struct ModulePathsMap(pub HashMap<Arc<[Substr]>, Url>);
 
+/// Document URIs that have not yet been read.
 #[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
-pub struct PendingUris(pub HashSet<Url>);
+pub struct PendingReads(pub HashSet<Url>);
+
+/// Documents that require pre-processing before they can be fully parsed.
+#[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
+pub struct PendingPreprocessing(pub HashMap<Url, ArcStr>);
 
 // --- Components --------------------------------------------------------------
 
@@ -94,50 +100,6 @@ pub struct WgslScopes(pub Arc<Scope>);
 #[derive(Component, Clone, Debug, Deref, DerefMut)]
 pub struct ImportedSymbols(pub HashMap<Substr, Arc<[Substr]>>);
 
-// --- Bundle ------------------------------------------------------------------
-
-#[derive(Bundle)]
-pub struct WgslDocumentBundle {
-	pub uri: DocumentUri,
-	pub source: WgslSource,
-	pub tokens: WgslTokens,
-	pub comments: WgslComments,
-	pub errors: ParseErrors,
-	pub ast: WgslAst,
-	pub rope: WgslRope,
-	pub scopes: WgslScopes,
-	pub token_refs: TokenReferences,
-}
-
-impl WgslDocumentBundle {
-	pub fn new<S: Into<ArcStr>>(source: S, uri: Url) -> anyhow::Result<Self> {
-		let (
-			ast,
-			ParseResult {
-				source,
-				tokens,
-				comments,
-				errors,
-			},
-		) = parse(source)?;
-
-		let rope = Rope::from_str(&source);
-		let scopes = parser::scopes::build(&ast);
-
-		Ok(Self {
-			uri: uri.into(),
-			source: source.into(),
-			tokens: tokens.into(),
-			comments: comments.into(),
-			errors: errors.into(),
-			ast: ast.into(),
-			rope: rope.into(),
-			scopes: scopes.into(),
-			token_refs: TokenReferences::default(),
-		})
-	}
-}
-
 // --- Systems -----------------------------------------------------------------
 
 #[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -145,7 +107,7 @@ pub struct DocumentIntakeSystem;
 
 fn request_all_docs_in_workspace(
 	r_workspace: Res<Workspace>,
-	mut r_pending: ResMut<PendingUris>,
+	mut r_pending: ResMut<PendingReads>,
 	r_ipc: Res<Ipc>,
 ) -> anyhow::Result<()> {
 	match &*r_workspace {
@@ -171,41 +133,6 @@ fn request_all_docs_in_workspace(
 		}
 		Workspace::RootPath(path) => {
 			request_docs_in_folder(&r_ipc, &mut r_pending, path)?;
-		}
-	}
-
-	Ok(())
-}
-
-fn parse_documents(
-	mut cmd: Commands,
-	mut r_documents: ResMut<DocumentsMap>,
-	mut r_pending: ResMut<PendingUris>,
-	mut r_module_paths: ResMut<ModulePathsMap>,
-	mut er_doc_open: EventReader<notify::DocumentOpen>,
-) -> anyhow::Result<()> {
-	for event in er_doc_open.read() {
-		eprintln!("  Parsing document: {}", &event.text_document.uri);
-
-		let source = &event.text_document.text;
-		let uri = event.text_document.uri.clone();
-
-		let bundle = WgslDocumentBundle::new(source, uri.clone())?;
-
-		if let Some(import_path_decl) = find_import_path_decl(&bundle.ast) {
-			register_module_path(&mut r_module_paths, import_path_decl, &uri);
-		}
-
-		let entity = match collect_imported_symbols(&bundle.ast) {
-			Some(symbols) => cmd.spawn((bundle, ImportedSymbols(symbols))).id(),
-			None => cmd.spawn(bundle).id(),
-		};
-
-		r_documents.insert(uri.clone(), entity);
-
-		let uri = uri.into_canonical();
-		if r_pending.contains(&uri) {
-			r_pending.remove(&uri);
 		}
 	}
 
@@ -269,7 +196,7 @@ fn update_documents(
 				comments,
 				errors,
 			},
-		) = parse(rope.to_string())?;
+		) = parse(rope.to_string());
 
 		let scopes = parser::scopes::build(&ast);
 
@@ -288,7 +215,7 @@ fn update_documents(
 
 fn request_docs_in_folder<P: AsRef<Path>>(
 	ipc: &Ipc,
-	pending: &mut PendingUris,
+	pending: &mut PendingReads,
 	path: P,
 ) -> anyhow::Result<()> {
 	for entry in path.as_ref().read_dir()? {
@@ -323,67 +250,20 @@ fn request_docs_in_folder<P: AsRef<Path>>(
 	Ok(())
 }
 
-fn find_import_path_decl(ast: &WgslAst) -> Option<&ImportPathDecl> {
-	ast.inner.iter().find_map(|decl| match decl {
-		Decl::ImportPath(decl) => Some(decl),
-		_ => None,
-	})
-}
-
-fn register_module_path(map: &mut ModulePathsMap, import_path_decl: &ImportPathDecl, uri: &Url) {
-	let module_path = import_path_decl
-		.qualified_path()
-		.iter()
-		.map(|token| {
-			let (substr, _) = token.as_inner();
-			substr
-		})
-		.collect();
-
-	map.insert(module_path, uri.clone());
-
-	eprintln!(
-		"  Module paths updated: `{}` -> {}",
-		import_path_decl.qualified_name(),
-		uri
-	);
-}
-
-fn parse<S: Into<ArcStr>>(source: S) -> anyhow::Result<(SyntaxTree, ParseResult)> {
+fn parse<S: Into<ArcStr>>(source: S) -> (SyntaxTree, ParseResult) {
 	let mut parser = ParseStream::from(source);
-	let ast = parser.parse::<SyntaxTree>()?;
-	let parse_result = parser.into_inner();
+	let result = parser.parse::<SyntaxTree>();
+	let mut parse_result = parser.into_inner();
 
-	Ok((ast, parse_result))
-}
+	let tree = match result {
+		Ok(tree) => tree,
+		Err(err) => {
+			parse_result.errors.insert(0, err);
+			SyntaxTree { inner: vec![] }
+		}
+	};
 
-fn collect_imported_symbols(ast: &WgslAst) -> Option<HashMap<Substr, Arc<[Substr]>>> {
-	let result = ast
-		.inner
-		.iter()
-		.filter_map(|decl| match decl {
-			Decl::Import(decl) => Some(decl),
-			_ => None,
-		})
-		.flat_map(|decl| {
-			decl.build_imported_symbols().into_iter().map(|symbol| {
-				let key = symbol.local_binding.lexeme();
-				let value = symbol
-					.qualified_path
-					.iter()
-					.map(|token| token.lexeme())
-					.collect::<Arc<[Substr]>>();
-
-				(key, value)
-			})
-		})
-		.collect::<HashMap<_, _>>();
-
-	if result.is_empty() {
-		None
-	} else {
-		Some(result)
-	}
+	(tree, parse_result)
 }
 
 impl From<Url> for DocumentUri {

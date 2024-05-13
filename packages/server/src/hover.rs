@@ -6,7 +6,7 @@ use bevy_ecs::{
 	event::EventReader,
 	system::{IntoSystem, Query, Res},
 };
-use lsp_server::{Message, Response};
+use lsp_server::{ErrorCode, Message, Response, ResponseError};
 use lsp_types::{Hover, HoverContents, MarkedString};
 use parser::{decl::Decl, utils::ToRange, Spanned};
 
@@ -38,7 +38,17 @@ fn handle_requests(
 		let position = request.text_document_position_params.position;
 
 		let Some(&entity) = r_docs.get(uri) else {
-			bail!("Failed to find document entity for URI: {uri}");
+			r_ipc.send(Message::Response(Response {
+				id: request.id(),
+				result: None,
+				error: Some(ResponseError {
+					code: ErrorCode::InternalError as _,
+					message: format!("Failed to parse document: {uri}"),
+					data: None,
+				}),
+			}))?;
+
+			return Ok(());
 		};
 		let (tokens, token_decls) = q_tokens_decls.get(entity)?;
 		let result = tokens

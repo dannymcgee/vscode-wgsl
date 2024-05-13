@@ -37,12 +37,14 @@ pub enum Token {
 	// #[pattern = r"#(if(n?def)?|else|endif)"] // TODO
 	Directive(Substr, Span),
 
-	#[pattern = r"#\{.+?\}"]
-	PreprocessorInsertion(Substr, Span),
-
-	#[discard] // TODO
-	#[pattern = r"#.*"]
+	#[pattern = r"#if.*"]
+	#[pattern = r"#else.*"]
+	#[pattern = r"#endif.*"]
 	Pragma(Substr, Span),
+
+	#[pattern = r"#\{.+?\}"]
+	#[pattern = r"#[a-zA-Z_][a-zA-Z0-9_]*"]
+	PreprocessorInsertion(Substr, Span),
 
 	#[subset_of(Ident)]
 	#[pattern = r"(const|fn|let|struct|type|var|export)"]

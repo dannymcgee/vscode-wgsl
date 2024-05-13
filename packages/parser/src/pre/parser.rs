@@ -259,3 +259,30 @@ impl Parse for Branch {
 		})
 	}
 }
+
+impl Spanned for Section {
+	fn span(&self) -> Span {
+		match self {
+			Section::Text(inner) => inner.span(),
+			Section::Branch(inner) => inner.span(),
+		}
+	}
+}
+
+impl Spanned for Branch {
+	fn span(&self) -> Span {
+		let start = self.directive.span();
+		let end = self
+			.else_
+			.as_ref()
+			.map(|branch| branch.span())
+			.or_else(|| self.body.last().map(|last| last.span()))
+			// FIXME: Expr span starts at 1:1
+			.or_else(|| self.condition.as_ref().map(|cond| cond.span()));
+
+		match end {
+			Some(end) => start.through(end),
+			None => start,
+		}
+	}
+}

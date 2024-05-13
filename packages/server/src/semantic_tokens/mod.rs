@@ -13,7 +13,7 @@ mod deltas;
 mod legend;
 
 pub use legend::{legend, TokenMod, TokenType};
-use lsp_server::{Message, Response};
+use lsp_server::{ErrorCode, Message, Response, ResponseError};
 use lsp_types::{SemanticToken, SemanticTokens};
 
 use crate::{
@@ -43,12 +43,20 @@ fn handle_requests(
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let tokens = match request {
-			request::SemanticTokens::Full(request) => {
-				let Some(&entity) = r_docs.get(&request.text_document.uri) else {
-					bail!(
-						"Failed to get document entity for URI: {}",
-						&request.text_document.uri
-					);
+			request::SemanticTokens::Full(params) => {
+				let uri = &params.text_document.uri;
+				let Some(&entity) = r_docs.get(uri) else {
+					r_ipc.send(Message::Response(Response {
+						id: request.id(),
+						result: None,
+						error: Some(ResponseError {
+							code: ErrorCode::InternalError as _,
+							message: format!("Failed to parse document: {uri}"),
+							data: None,
+						}),
+					}))?;
+
+					return Ok(());
 				};
 				let (ast, scopes) = q_docs.get(entity)?;
 				get_semantic_tokens(ast, scopes)

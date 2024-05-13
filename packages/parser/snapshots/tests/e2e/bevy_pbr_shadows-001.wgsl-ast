@@ -3403,6 +3403,21 @@ tests::e2e::bevy_pbr_shadows / #1
 --- Errors ---------------------------------------------------------------------
 
 ERROR: Expected expression
+   |
+47 | #ifdef NO_CUBE_ARRAY_TEXTURES_SUPPORT
+   | ^------------------------------------
+
+ERROR: Expected expression
+   |
+49 | #else
+   | ^----
+
+ERROR: Expected expression
+   |
+51 | #endif
+   | ^-----
+
+ERROR: Expected expression
     |
 179 |     let cascade_color = hsv2rgb(f32(cascade_index) / f32(#{MAX_CASCADES_PER_LIGHT}u + 1u), 1.0, 0.5);
     |                                                          ^------------------------
@@ -3904,6 +3919,7 @@ ERROR: Expected expression
 `from` (Plain (46:8..46:12))
 `LOD` (Plain (46:13..46:16))
 `0.` (Plain (46:17..46:19))
+`#ifdef NO_CUBE_ARRAY_TEXTURES_SUPPORT` (Pragma (47:1..47:38))
 `return` (Keyword (48:5..48:11))
 `textureSampleCompare` (Function (48:12..48:32))
 `(` (Brace (48:32..48:33))
@@ -3922,6 +3938,7 @@ ERROR: Expected expression
 `depth` (Ident (48:135..48:140))
 `)` (Brace (48:140..48:141))
 `;` (Punct (48:141..48:142))
+`#else` (Pragma (49:1..49:6))
 `return` (Keyword (50:5..50:11))
 `textureSampleCompareLevel` (Function (50:12..50:37))
 `(` (Brace (50:37..50:38))
@@ -3945,6 +3962,7 @@ ERROR: Expected expression
 `depth` (Ident (50:155..50:160))
 `)` (Brace (50:160..50:161))
 `;` (Punct (50:161..50:162))
+`#endif` (Pragma (51:1..51:7))
 `}` (Brace (52:1..52:2))
 `fn` (Keyword (54:1..54:3))
 `fetch_spot_shadow` (Function (54:4..54:21))

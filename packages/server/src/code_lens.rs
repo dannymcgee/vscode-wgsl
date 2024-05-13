@@ -6,7 +6,7 @@ use bevy_ecs::{
 };
 use gramatika::Token as _;
 use itertools::Itertools;
-use lsp_server::{Message, Response};
+use lsp_server::{ErrorCode, Message, Response, ResponseError};
 use lsp_types::{
 	CodeLens, Command, Location, Position, ReferenceContext, ReferenceParams,
 	TextDocumentPositionParams,
@@ -38,7 +38,17 @@ fn handle_requests(
 	for request in er_requests.read() {
 		let uri = &request.text_document.uri;
 		let Some(&entity) = r_docs.get(uri) else {
-			bail!("Failed to find document entity for URI: {uri}");
+			r_ipc.send(Message::Response(Response {
+				id: request.id(),
+				result: None,
+				error: Some(ResponseError {
+					code: ErrorCode::InternalError as _,
+					message: format!("Failed to parse document: {uri}"),
+					data: None,
+				}),
+			}))?;
+
+			return Ok(());
 		};
 		let (ast, token_refs) = q_docs.get(entity)?;
 

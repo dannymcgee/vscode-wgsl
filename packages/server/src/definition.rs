@@ -14,7 +14,9 @@ use parser::{utils::ToRange, Spanned};
 
 use crate::{
 	declarations::TokenDeclarations,
-	documents::{DocumentIntakeSystem, DocumentsMap, PendingUris, WgslTokens},
+	documents::{
+		DocumentIntakeSystem, DocumentsMap, PendingPreprocessing, PendingReads, WgslTokens,
+	},
 	ipc::{request, HasRequestId, Ipc},
 	utils,
 };
@@ -36,11 +38,12 @@ impl Plugin for GotoDefinitionPlugin {
 struct PendingEvents(HashMap<RequestId, request::GotoDefinition>);
 
 fn queue_events(
-	r_pending_uris: Res<PendingUris>,
+	r_pending_reads: Res<PendingReads>,
+	r_pending_prepro: Res<PendingPreprocessing>,
 	mut er_requests: EventReader<request::GotoDefinition>,
 	mut r_pending_events: ResMut<PendingEvents>,
 ) {
-	if !r_pending_uris.is_empty() {
+	if !r_pending_reads.is_empty() || !r_pending_prepro.is_empty() {
 		for request in er_requests.read() {
 			r_pending_events.insert(request.id(), request.clone());
 		}
@@ -49,11 +52,12 @@ fn queue_events(
 }
 
 fn dequeue_events(
-	r_pending_uris: Res<PendingUris>,
+	r_pending_reads: Res<PendingReads>,
+	r_pending_prepro: Res<PendingPreprocessing>,
 	mut ew_requests: EventWriter<request::GotoDefinition>,
 	mut r_pending_events: ResMut<PendingEvents>,
 ) {
-	if r_pending_uris.is_empty() && !r_pending_events.is_empty() {
+	if r_pending_reads.is_empty() && r_pending_prepro.is_empty() && !r_pending_events.is_empty() {
 		let pending_ids = r_pending_events.keys().cloned().collect_vec();
 		for id in pending_ids {
 			let request = r_pending_events.remove(&id).unwrap();
