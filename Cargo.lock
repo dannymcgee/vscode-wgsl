@@ -591,9 +591,9 @@ dependencies = [
 
 [[package]]
 name = "gramatika"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bae071c99a1e91e0d32fbd0bb830716cde6c8548ee0b6b0fe205f0ef6ef45ce6"
+checksum = "b18181e810faea28ae3d077ddf2d58372d4a8002e292b6463694f5bc08edb966"
 dependencies = [
  "arcstr",
  "gramatika-macro",

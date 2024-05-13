@@ -1,0 +1,1619 @@
+================================================================================
+tests::e2e::skybox_wgsl / #1
+================================================================================
+(SyntaxTree
+  inner: [
+    (Decl::Import (ImportDecl
+      keyword: `#import` (Directive (2:1..2:8)),
+      path: (ImportPath::Namespaced (NamespacedImportPath
+        namespace: `bevy_render` (Module (2:9..2:20)),
+        path: (ImportPath::Namespaced (NamespacedImportPath
+          namespace: `view` (Module (2:22..2:26)),
+          path: (ImportPath::Leaf (ImportPathLeaf
+            name: `View` (Module (2:28..2:32)),
+          )),
+        )),
+      )),
+    )),
+    (Decl::Import (ImportDecl
+      keyword: `#import` (Directive (3:1..3:8)),
+      path: (ImportPath::Namespaced (NamespacedImportPath
+        namespace: `bevy_pbr` (Module (3:9..3:17)),
+        path: (ImportPath::Namespaced (NamespacedImportPath
+          namespace: `utils` (Module (3:19..3:24)),
+          path: (ImportPath::Leaf (ImportPathLeaf
+            name: `coords_to_viewport_uv` (Module (3:26..3:47)),
+          )),
+        )),
+      )),
+    )),
+    (Decl::Struct (StructDecl
+      storage: `struct` (Keyword (5:1..5:7)),
+      name: `SkyboxUniforms` (Struct (5:8..5:22)),
+      body: (StructBody
+        open_brace: `{` (Brace (5:23..5:24)),
+        fields: [
+          (Decl::Field (FieldDecl
+            name: `brightness` (Field (6:2..6:12)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (6:12..6:13)),
+              name: (IdentExpr::Leaf `f32` (Type (6:14..6:17))),
+            ),
+            separator: `,` (Punct (6:17..6:18)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `_wasm_padding_8b` (Field (8:2..8:18)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (8:18..8:19)),
+              name: (IdentExpr::Leaf `u32` (Type (8:20..8:23))),
+            ),
+            separator: `,` (Punct (8:23..8:24)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `_wasm_padding_12b` (Field (9:2..9:19)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (9:19..9:20)),
+              name: (IdentExpr::Leaf `u32` (Type (9:21..9:24))),
+            ),
+            separator: `,` (Punct (9:24..9:25)),
+          )),
+          (Decl::Field (FieldDecl
+            name: `_wasm_padding_16b` (Field (10:2..10:19)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (10:19..10:20)),
+              name: (IdentExpr::Leaf `u32` (Type (10:21..10:24))),
+            ),
+            separator: `,` (Punct (10:24..10:25)),
+          )),
+        ],
+        close_brace: `}` (Brace (12:1..12:2)),
+      ),
+    )),
+    (Decl::Var (VarDecl
+      attributes: (AttributeList
+        attributes: [
+          (Attribute
+            at_sign: `@` (Punct (14:1..14:2)),
+            name: `group` (Attribute (14:2..14:7)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (14:7..14:8)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `0` (IntLiteral (14:8..14:9))),
+                )),
+              ],
+              brace_close: `)` (Brace (14:9..14:10)),
+            ),
+          ),
+          (Attribute
+            at_sign: `@` (Punct (14:11..14:12)),
+            name: `binding` (Attribute (14:12..14:19)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (14:19..14:20)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `0` (IntLiteral (14:20..14:21))),
+                )),
+              ],
+              brace_close: `)` (Brace (14:21..14:22)),
+            ),
+          ),
+        ],
+      ),
+      storage: `var` (Keyword (14:23..14:26)),
+      name: `skybox` (Ident (14:27..14:33)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (14:33..14:34)),
+        name: (IdentExpr::Leaf `texture_cube` (Type (14:35..14:47))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (14:48..14:51))),
+        ),
+      ),
+      semicolon: `;` (Punct (14:52..14:53)),
+    )),
+    (Decl::Var (VarDecl
+      attributes: (AttributeList
+        attributes: [
+          (Attribute
+            at_sign: `@` (Punct (15:1..15:2)),
+            name: `group` (Attribute (15:2..15:7)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (15:7..15:8)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `0` (IntLiteral (15:8..15:9))),
+                )),
+              ],
+              brace_close: `)` (Brace (15:9..15:10)),
+            ),
+          ),
+          (Attribute
+            at_sign: `@` (Punct (15:11..15:12)),
+            name: `binding` (Attribute (15:12..15:19)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (15:19..15:20)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `1` (IntLiteral (15:20..15:21))),
+                )),
+              ],
+              brace_close: `)` (Brace (15:21..15:22)),
+            ),
+          ),
+        ],
+      ),
+      storage: `var` (Keyword (15:23..15:26)),
+      name: `skybox_sampler` (Ident (15:27..15:41)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (15:41..15:42)),
+        name: (IdentExpr::Leaf `sampler` (Type (15:43..15:50))),
+      ),
+      semicolon: `;` (Punct (15:50..15:51)),
+    )),
+    (Decl::Var (VarDecl
+      attributes: (AttributeList
+        attributes: [
+          (Attribute
+            at_sign: `@` (Punct (16:1..16:2)),
+            name: `group` (Attribute (16:2..16:7)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (16:7..16:8)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `0` (IntLiteral (16:8..16:9))),
+                )),
+              ],
+              brace_close: `)` (Brace (16:9..16:10)),
+            ),
+          ),
+          (Attribute
+            at_sign: `@` (Punct (16:11..16:12)),
+            name: `binding` (Attribute (16:12..16:19)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (16:19..16:20)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `2` (IntLiteral (16:20..16:21))),
+                )),
+              ],
+              brace_close: `)` (Brace (16:21..16:22)),
+            ),
+          ),
+        ],
+      ),
+      storage: `var` (Keyword (16:23..16:26)),
+      storage_qualifiers: [
+        `uniform` (Keyword (16:27..16:34)),
+      ],
+      name: `view` (Ident (16:36..16:40)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (16:40..16:41)),
+        name: (IdentExpr::Leaf `View` (Struct (16:42..16:46))),
+      ),
+      semicolon: `;` (Punct (16:46..16:47)),
+    )),
+    (Decl::Var (VarDecl
+      attributes: (AttributeList
+        attributes: [
+          (Attribute
+            at_sign: `@` (Punct (17:1..17:2)),
+            name: `group` (Attribute (17:2..17:7)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (17:7..17:8)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `0` (IntLiteral (17:8..17:9))),
+                )),
+              ],
+              brace_close: `)` (Brace (17:9..17:10)),
+            ),
+          ),
+          (Attribute
+            at_sign: `@` (Punct (17:11..17:12)),
+            name: `binding` (Attribute (17:12..17:19)),
+            params: (ArgumentList
+              brace_open: `(` (Brace (17:19..17:20)),
+              arguments: [
+                (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `3` (IntLiteral (17:20..17:21))),
+                )),
+              ],
+              brace_close: `)` (Brace (17:21..17:22)),
+            ),
+          ),
+        ],
+      ),
+      storage: `var` (Keyword (17:23..17:26)),
+      storage_qualifiers: [
+        `uniform` (Keyword (17:27..17:34)),
+      ],
+      name: `uniforms` (Ident (17:36..17:44)),
+      ty: (TypeDecl
+        annotator: `:` (Punct (17:44..17:45)),
+        name: (IdentExpr::Leaf `SkyboxUniforms` (Struct (17:46..17:60))),
+      ),
+      semicolon: `;` (Punct (17:60..17:61)),
+    )),
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (19:1..19:3)),
+      name: `coords_to_ray_direction` (Function (19:4..19:27)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `position` (Ident (19:28..19:36)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (19:36..19:37)),
+            name: (IdentExpr::Leaf `vec2` (Type (19:38..19:42))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (19:43..19:46))),
+            ),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `viewport` (Ident (19:49..19:57)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (19:57..19:58)),
+            name: (IdentExpr::Leaf `vec4` (Type (19:59..19:63))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (19:64..19:67))),
+            ),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (19:70..19:72)),
+        name: (IdentExpr::Leaf `vec3` (Type (19:73..19:77))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (19:78..19:81))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (19:83..19:84)),
+        stmts: [
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (28:5..28:8)),
+            name: `view_position_homogeneous` (Ident (28:9..28:34)),
+            assignment: (Expr::Binary (BinaryExpr
+              lhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `view` (Ident (28:37..28:41)))),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (28:41..28:42))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `inverse_projection` (Field (28:42..28:60)))),
+                  )),
+                ),
+              )),
+              op: `*` (Operator (28:61..28:62)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::TypeCtor (TypeCtorExpr
+                  ty: (TypeDecl
+                    name: (IdentExpr::Leaf `vec4` (Type (28:63..28:67))),
+                  ),
+                  arguments: (ArgumentList
+                    brace_open: `(` (Brace (28:67..28:68)),
+                    arguments: [
+                      (Expr::Binary (BinaryExpr
+                        lhs: (Expr::Binary (BinaryExpr
+                          lhs: (Expr::Primary (PrimaryExpr
+                            expr: (Expr::FnCall (FnCallExpr
+                              ident: (IdentExpr::Leaf `coords_to_viewport_uv` (Function (29:9..29:30))),
+                              arguments: (ArgumentList
+                                brace_open: `(` (Brace (29:30..29:31)),
+                                arguments: [
+                                  (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Ident (IdentExpr::Leaf `position` (Ident (29:31..29:39)))),
+                                  )),
+                                  (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Ident (IdentExpr::Leaf `viewport` (Ident (29:41..29:49)))),
+                                  )),
+                                ],
+                                brace_close: `)` (Brace (29:49..29:50)),
+                              ),
+                            )),
+                          )),
+                          op: `*` (Operator (29:51..29:52)),
+                          rhs: (Expr::Primary (PrimaryExpr
+                            expr: (Expr::TypeCtor (TypeCtorExpr
+                              ty: (TypeDecl
+                                name: (IdentExpr::Leaf `vec2` (Type (29:53..29:57))),
+                              ),
+                              arguments: (ArgumentList
+                                brace_open: `(` (Brace (29:57..29:58)),
+                                arguments: [
+                                  (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Literal `2.0` (FloatLiteral (29:58..29:61))),
+                                  )),
+                                  (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Literal `-2.0` (FloatLiteral (29:63..29:67))),
+                                  )),
+                                ],
+                                brace_close: `)` (Brace (29:67..29:68)),
+                              ),
+                            )),
+                          )),
+                        )),
+                        op: `+` (Operator (29:69..29:70)),
+                        rhs: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::TypeCtor (TypeCtorExpr
+                            ty: (TypeDecl
+                              name: (IdentExpr::Leaf `vec2` (Type (29:71..29:75))),
+                            ),
+                            arguments: (ArgumentList
+                              brace_open: `(` (Brace (29:75..29:76)),
+                              arguments: [
+                                (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Literal `-1.0` (FloatLiteral (29:76..29:80))),
+                                )),
+                                (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Literal `1.0` (FloatLiteral (29:82..29:85))),
+                                )),
+                              ],
+                              brace_close: `)` (Brace (29:85..29:86)),
+                            ),
+                          )),
+                        )),
+                      )),
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `1.0` (FloatLiteral (30:9..30:12))),
+                      )),
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `1.0` (FloatLiteral (31:9..31:12))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (32:5..32:6)),
+                  ),
+                )),
+              )),
+            )),
+            semicolon: `;` (Punct (32:6..32:7)),
+          )),
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (33:5..33:8)),
+            name: `view_ray_direction` (Ident (33:9..33:27)),
+            assignment: (Expr::Binary (BinaryExpr
+              lhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `view_position_homogeneous` (Ident (33:30..33:55)))),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (33:55..33:56))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `xyz` (Field (33:56..33:59)))),
+                  )),
+                ),
+              )),
+              op: `/` (Operator (33:60..33:61)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `view_position_homogeneous` (Ident (33:62..33:87)))),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (33:87..33:88))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `w` (Field (33:88..33:89)))),
+                  )),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (33:89..33:90)),
+          )),
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (38:5..38:8)),
+            name: `ray_direction` (Ident (38:9..38:22)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::Group (GroupExpr
+                brace_open: `(` (Brace (38:25..38:26)),
+                expr: (Expr::Binary (BinaryExpr
+                  lhs: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `view` (Ident (38:26..38:30)))),
+                    postfix: (PostfixExpr
+                      accessor: (Accessor::Dot `.` (Punct (38:30..38:31))),
+                      expr: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `view` (Field (38:31..38:35)))),
+                      )),
+                    ),
+                  )),
+                  op: `*` (Operator (38:36..38:37)),
+                  rhs: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::TypeCtor (TypeCtorExpr
+                      ty: (TypeDecl
+                        name: (IdentExpr::Leaf `vec4` (Type (38:38..38:42))),
+                      ),
+                      arguments: (ArgumentList
+                        brace_open: `(` (Brace (38:42..38:43)),
+                        arguments: [
+                          (Expr::Primary (PrimaryExpr
+                            expr: (Expr::Ident (IdentExpr::Leaf `view_ray_direction` (Ident (38:43..38:61)))),
+                          )),
+                          (Expr::Primary (PrimaryExpr
+                            expr: (Expr::Literal `0.0` (FloatLiteral (38:63..38:66))),
+                          )),
+                        ],
+                        brace_close: `)` (Brace (38:66..38:67)),
+                      ),
+                    )),
+                  )),
+                )),
+                brace_close: `)` (Brace (38:67..38:68)),
+              )),
+              postfix: (PostfixExpr
+                accessor: (Accessor::Dot `.` (Punct (38:68..38:69))),
+                expr: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Ident (IdentExpr::Leaf `xyz` (Field (38:69..38:72)))),
+                )),
+              ),
+            )),
+            semicolon: `;` (Punct (38:72..38:73)),
+          )),
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (40:5..40:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `normalize` (Function (40:12..40:21))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (40:21..40:22)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `ray_direction` (Ident (40:22..40:35)))),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (40:35..40:36)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (40:36..40:37)),
+          )),
+        ],
+        brace_close: `}` (Brace (41:1..41:2)),
+      ),
+    )),
+    (Decl::Struct (StructDecl
+      storage: `struct` (Keyword (43:1..43:7)),
+      name: `VertexOutput` (Struct (43:8..43:20)),
+      body: (StructBody
+        open_brace: `{` (Brace (43:21..43:22)),
+        fields: [
+          (Decl::Field (FieldDecl
+            attributes: (AttributeList
+              attributes: [
+                (Attribute
+                  at_sign: `@` (Punct (44:5..44:6)),
+                  name: `builtin` (Attribute (44:6..44:13)),
+                  params: (ArgumentList
+                    brace_open: `(` (Brace (44:13..44:14)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `position` (Ident (44:14..44:22)))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (44:22..44:23)),
+                  ),
+                ),
+              ],
+            ),
+            name: `position` (Field (44:24..44:32)),
+            ty: (TypeDecl
+              annotator: `:` (Punct (44:32..44:33)),
+              name: (IdentExpr::Leaf `vec4` (Type (44:34..44:38))),
+              child_ty: (TypeDecl
+                name: (IdentExpr::Leaf `f32` (Type (44:39..44:42))),
+              ),
+            ),
+            separator: `,` (Punct (44:43..44:44)),
+          )),
+        ],
+        close_brace: `}` (Brace (45:1..45:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      attributes: (AttributeList
+        attributes: [
+          (Attribute
+            at_sign: `@` (Punct (58:1..58:2)),
+            name: `vertex` (Attribute (58:2..58:8)),
+          ),
+        ],
+      ),
+      storage: `fn` (Keyword (59:1..59:3)),
+      name: `skybox_vertex` (Function (59:4..59:17)),
+      params: [
+        (Decl::Param (ParamDecl
+          attributes: (AttributeList
+            attributes: [
+              (Attribute
+                at_sign: `@` (Punct (59:18..59:19)),
+                name: `builtin` (Attribute (59:19..59:26)),
+                params: (ArgumentList
+                  brace_open: `(` (Brace (59:26..59:27)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `vertex_index` (Ident (59:27..59:39)))),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (59:39..59:40)),
+                ),
+              ),
+            ],
+          ),
+          name: `vertex_index` (Ident (59:41..59:53)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (59:53..59:54)),
+            name: (IdentExpr::Leaf `u32` (Type (59:55..59:58))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (59:60..59:62)),
+        name: (IdentExpr::Leaf `VertexOutput` (Struct (59:63..59:75))),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (59:76..59:77)),
+        stmts: [
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (61:5..61:8)),
+            name: `clip_position` (Ident (61:9..61:22)),
+            assignment: (Expr::Binary (BinaryExpr
+              lhs: (Expr::Binary (BinaryExpr
+                lhs: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::TypeCtor (TypeCtorExpr
+                    ty: (TypeDecl
+                      name: (IdentExpr::Leaf `vec4` (Type (61:25..61:29))),
+                    ),
+                    arguments: (ArgumentList
+                      brace_open: `(` (Brace (61:29..61:30)),
+                      arguments: [
+                        (Expr::Primary (PrimaryExpr
+                          expr: (Expr::TypeCtor (TypeCtorExpr
+                            ty: (TypeDecl
+                              name: (IdentExpr::Leaf `f32` (Type (62:9..62:12))),
+                            ),
+                            arguments: (ArgumentList
+                              brace_open: `(` (Brace (62:12..62:13)),
+                              arguments: [
+                                (Expr::Binary (BinaryExpr
+                                  lhs: (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Ident (IdentExpr::Leaf `vertex_index` (Ident (62:13..62:25)))),
+                                  )),
+                                  op: `&` (Operator (62:26..62:27)),
+                                  rhs: (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Literal `1u` (IntLiteral (62:28..62:30))),
+                                  )),
+                                )),
+                              ],
+                              brace_close: `)` (Brace (62:30..62:31)),
+                            ),
+                          )),
+                        )),
+                        (Expr::Primary (PrimaryExpr
+                          expr: (Expr::TypeCtor (TypeCtorExpr
+                            ty: (TypeDecl
+                              name: (IdentExpr::Leaf `f32` (Type (63:9..63:12))),
+                            ),
+                            arguments: (ArgumentList
+                              brace_open: `(` (Brace (63:12..63:13)),
+                              arguments: [
+                                (Expr::Binary (BinaryExpr
+                                  lhs: (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Group (GroupExpr
+                                      brace_open: `(` (Brace (63:13..63:14)),
+                                      expr: (Expr::Binary (BinaryExpr
+                                        lhs: (Expr::Primary (PrimaryExpr
+                                          expr: (Expr::Ident (IdentExpr::Leaf `vertex_index` (Ident (63:14..63:26)))),
+                                        )),
+                                        op: `>>` (Operator (63:27..63:29)),
+                                        rhs: (Expr::Primary (PrimaryExpr
+                                          expr: (Expr::Literal `1u` (IntLiteral (63:30..63:32))),
+                                        )),
+                                      )),
+                                      brace_close: `)` (Brace (63:32..63:33)),
+                                    )),
+                                  )),
+                                  op: `&` (Operator (63:34..63:35)),
+                                  rhs: (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Literal `1u` (IntLiteral (63:36..63:38))),
+                                  )),
+                                )),
+                              ],
+                              brace_close: `)` (Brace (63:38..63:39)),
+                            ),
+                          )),
+                        )),
+                        (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Literal `0.25` (FloatLiteral (64:9..64:13))),
+                        )),
+                        (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Literal `0.5` (FloatLiteral (65:9..65:12))),
+                        )),
+                      ],
+                      brace_close: `)` (Brace (66:5..66:6)),
+                    ),
+                  )),
+                )),
+                op: `*` (Operator (66:7..66:8)),
+                rhs: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `4.0` (FloatLiteral (66:9..66:12))),
+                )),
+              )),
+              op: `-` (Operator (66:13..66:14)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::TypeCtor (TypeCtorExpr
+                  ty: (TypeDecl
+                    name: (IdentExpr::Leaf `vec4` (Type (66:15..66:19))),
+                  ),
+                  arguments: (ArgumentList
+                    brace_open: `(` (Brace (66:19..66:20)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `1.0` (FloatLiteral (66:20..66:23))),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (66:23..66:24)),
+                  ),
+                )),
+              )),
+            )),
+            semicolon: `;` (Punct (66:24..66:25)),
+          )),
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (68:5..68:11)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `VertexOutput` (Function (68:12..68:24))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (68:24..68:25)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `clip_position` (Ident (68:25..68:38)))),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (68:38..68:39)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (68:39..68:40)),
+          )),
+        ],
+        brace_close: `}` (Brace (69:1..69:2)),
+      ),
+    )),
+    (Decl::Function (FunctionDecl
+      attributes: (AttributeList
+        attributes: [
+          (Attribute
+            at_sign: `@` (Punct (71:1..71:2)),
+            name: `fragment` (Attribute (71:2..71:10)),
+          ),
+        ],
+      ),
+      storage: `fn` (Keyword (72:1..72:3)),
+      name: `skybox_fragment` (Function (72:4..72:19)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `in` (Ident (72:20..72:22)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (72:22..72:23)),
+            name: (IdentExpr::Leaf `VertexOutput` (Struct (72:24..72:36))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (72:38..72:40)),
+        attributes: (AttributeList
+          attributes: [
+            (Attribute
+              at_sign: `@` (Punct (72:41..72:42)),
+              name: `location` (Attribute (72:42..72:50)),
+              params: (ArgumentList
+                brace_open: `(` (Brace (72:50..72:51)),
+                arguments: [
+                  (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Literal `0` (IntLiteral (72:51..72:52))),
+                  )),
+                ],
+                brace_close: `)` (Brace (72:52..72:53)),
+              ),
+            ),
+          ],
+        ),
+        name: (IdentExpr::Leaf `vec4` (Type (72:54..72:58))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (72:59..72:62))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (72:64..72:65)),
+        stmts: [
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (73:5..73:8)),
+            name: `ray_direction` (Ident (73:9..73:22)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `coords_to_ray_direction` (Function (73:25..73:48))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (73:48..73:49)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `in` (Ident (73:49..73:51)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Dot `.` (Punct (73:51..73:52))),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `position` (Field (73:52..73:60)))),
+                          postfix: (PostfixExpr
+                            accessor: (Accessor::Dot `.` (Punct (73:60..73:61))),
+                            expr: (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `xy` (Field (73:61..73:63)))),
+                            )),
+                          ),
+                        )),
+                      ),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `view` (Ident (73:65..73:69)))),
+                      postfix: (PostfixExpr
+                        accessor: (Accessor::Dot `.` (Punct (73:69..73:70))),
+                        expr: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `viewport` (Field (73:70..73:78)))),
+                        )),
+                      ),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (73:78..73:79)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (73:79..73:80)),
+          )),
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (76:5..76:11)),
+            value: (Expr::Binary (BinaryExpr
+              lhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::FnCall (FnCallExpr
+                  ident: (IdentExpr::Leaf `textureSample` (Function (76:12..76:25))),
+                  arguments: (ArgumentList
+                    brace_open: `(` (Brace (76:25..76:26)),
+                    arguments: [
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `skybox` (Ident (76:26..76:32)))),
+                      )),
+                      (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Ident (IdentExpr::Leaf `skybox_sampler` (Ident (76:34..76:48)))),
+                      )),
+                      (Expr::Binary (BinaryExpr
+                        lhs: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `ray_direction` (Ident (76:50..76:63)))),
+                        )),
+                        op: `*` (Operator (76:64..76:65)),
+                        rhs: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::TypeCtor (TypeCtorExpr
+                            ty: (TypeDecl
+                              name: (IdentExpr::Leaf `vec3` (Type (76:66..76:70))),
+                            ),
+                            arguments: (ArgumentList
+                              brace_open: `(` (Brace (76:70..76:71)),
+                              arguments: [
+                                (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Literal `1.0` (FloatLiteral (76:71..76:74))),
+                                )),
+                                (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Literal `1.0` (FloatLiteral (76:76..76:79))),
+                                )),
+                                (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Literal `-1.0` (FloatLiteral (76:81..76:85))),
+                                )),
+                              ],
+                              brace_close: `)` (Brace (76:85..76:86)),
+                            ),
+                          )),
+                        )),
+                      )),
+                    ],
+                    brace_close: `)` (Brace (76:86..76:87)),
+                  ),
+                )),
+              )),
+              op: `*` (Operator (76:88..76:89)),
+              rhs: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Ident (IdentExpr::Leaf `uniforms` (Ident (76:90..76:98)))),
+                postfix: (PostfixExpr
+                  accessor: (Accessor::Dot `.` (Punct (76:98..76:99))),
+                  expr: (Expr::Primary (PrimaryExpr
+                    expr: (Expr::Ident (IdentExpr::Leaf `brightness` (Field (76:99..76:109)))),
+                  )),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (76:109..76:110)),
+          )),
+        ],
+        brace_close: `}` (Brace (77:1..77:2)),
+      ),
+    )),
+  ],
+)
+--- Comments -------------------------------------------------------------------
+(Comment::Line (LineComment
+  start: `//` (CommentStart (20:5..20:7)),
+  text: (Text
+    `Using world positions of the fragment and camera to calculate a ray direction` (20:8..20:85)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (21:5..21:7)),
+  text: (Text
+    `breaks down at large translations. This code only needs to know the ray direction.` (21:8..21:90)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (22:5..22:7)),
+  text: (Text
+    `The ray direction is along the direction from the camera to the fragment position.` (22:8..22:90)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (23:5..23:7)),
+  text: (Text
+    `In view space, the camera is at the origin, so the view space ray direction is` (23:8..23:86)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (24:5..24:7)),
+  text: (Text
+    `along the direction of the fragment position - (0,0,0) which is just the` (24:8..24:80)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (25:5..25:7)),
+  text: (Text
+    `fragment position.` (25:8..25:26)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (26:5..26:7)),
+  text: (Text
+    `Use the position on the near clipping plane to avoid -inf world position` (26:8..26:80)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (27:5..27:7)),
+  text: (Text
+    `because the far plane of an infinite reverse projection is at infinity.` (27:8..27:79)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (34:5..34:7)),
+  text: (Text
+    `Transforming the view space ray direction by the view matrix, transforms the` (34:8..34:84)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (35:5..35:7)),
+  text: (Text
+    `direction to world space. Note that the w element is set to 0.0, as this is a` (35:8..35:85)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (36:5..36:7)),
+  text: (Text
+    `vector direction, not a position, That causes the matrix multiplication to ignore` (36:8..36:89)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (37:5..37:7)),
+  text: (Text
+    `the translations from the view matrix.` (37:8..37:46)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (47:1..47:3)),
+  text: (Text
+    `3 |  2.` (47:5..47:12)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (48:1..48:3)),
+  text: (Text
+    `2 |  :  `.` (48:5..48:15)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (49:1..49:3)),
+  text: (Text
+    `1 |  x-----x.` (49:5..49:18)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (50:1..50:3)),
+  text: (Text
+    `0 |  |  s  |  `.` (50:5..50:21)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (51:1..51:3)),
+  text: (Text
+    `-1 |  0-----x.....1` (51:4..51:23)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (52:1..52:3)),
+  text: (Text
+    `+---------------` (52:7..52:23)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (53:1..53:3)),
+  text: (Text
+    `-1  0  1  2  3` (53:9..53:23)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (54:1..54:3)),
+  text: (Text
+    `` (54:3..54:3)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (55:1..55:3)),
+  text: (Text
+    `The axes are clip-space x and y. The region marked s is the visible region.` (55:4..55:79)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (56:1..56:3)),
+  text: (Text
+    `The digits in the corners of the right-angled triangle are the vertex` (56:4..56:73)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (57:1..57:3)),
+  text: (Text
+    `indices.` (57:4..57:12)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (60:5..60:7)),
+  text: (Text
+    `See the explanation above for how this works.` (60:8..60:53)
+  ),
+))
+(Comment::Line (LineComment
+  start: `//` (CommentStart (75:5..75:7)),
+  text: (Text
+    `Cube maps are left-handed so we negate the z coordinate.` (75:8..75:64)
+  ),
+))
+--- Errors ---------------------------------------------------------------------
+
+ERROR: Expected Ident
+  |
+7 | #ifdef SIXTEEN_BYTE_ALIGNMENT
+  | ^----------------------------
+
+ERROR: Expected Ident
+   |
+11 | #endif
+   | ^-----
+
+--- Tokens ---------------------------------------------------------------------
+`#import` (Directive (2:1..2:8))
+`bevy_render` (Module (2:9..2:20))
+`::` (Punct (2:20..2:22))
+`view` (Module (2:22..2:26))
+`::` (Punct (2:26..2:28))
+`View` (Module (2:28..2:32))
+`#import` (Directive (3:1..3:8))
+`bevy_pbr` (Module (3:9..3:17))
+`::` (Punct (3:17..3:19))
+`utils` (Module (3:19..3:24))
+`::` (Punct (3:24..3:26))
+`coords_to_viewport_uv` (Module (3:26..3:47))
+`struct` (Keyword (5:1..5:7))
+`SkyboxUniforms` (Struct (5:8..5:22))
+`{` (Brace (5:23..5:24))
+`brightness` (Field (6:2..6:12))
+`:` (Punct (6:12..6:13))
+`f32` (Type (6:14..6:17))
+`,` (Punct (6:17..6:18))
+`#ifdef SIXTEEN_BYTE_ALIGNMENT` (Pragma (7:1..7:30))
+`_wasm_padding_8b` (Field (8:2..8:18))
+`:` (Punct (8:18..8:19))
+`u32` (Type (8:20..8:23))
+`,` (Punct (8:23..8:24))
+`_wasm_padding_12b` (Field (9:2..9:19))
+`:` (Punct (9:19..9:20))
+`u32` (Type (9:21..9:24))
+`,` (Punct (9:24..9:25))
+`_wasm_padding_16b` (Field (10:2..10:19))
+`:` (Punct (10:19..10:20))
+`u32` (Type (10:21..10:24))
+`,` (Punct (10:24..10:25))
+`#endif` (Pragma (11:1..11:7))
+`}` (Brace (12:1..12:2))
+`@` (Punct (14:1..14:2))
+`group` (Attribute (14:2..14:7))
+`(` (Brace (14:7..14:8))
+`0` (IntLiteral (14:8..14:9))
+`)` (Brace (14:9..14:10))
+`@` (Punct (14:11..14:12))
+`binding` (Attribute (14:12..14:19))
+`(` (Brace (14:19..14:20))
+`0` (IntLiteral (14:20..14:21))
+`)` (Brace (14:21..14:22))
+`var` (Keyword (14:23..14:26))
+`skybox` (Ident (14:27..14:33))
+`:` (Punct (14:33..14:34))
+`texture_cube` (Type (14:35..14:47))
+`<` (Operator (14:47..14:48))
+`f32` (Type (14:48..14:51))
+`>` (Operator (14:51..14:52))
+`;` (Punct (14:52..14:53))
+`@` (Punct (15:1..15:2))
+`group` (Attribute (15:2..15:7))
+`(` (Brace (15:7..15:8))
+`0` (IntLiteral (15:8..15:9))
+`)` (Brace (15:9..15:10))
+`@` (Punct (15:11..15:12))
+`binding` (Attribute (15:12..15:19))
+`(` (Brace (15:19..15:20))
+`1` (IntLiteral (15:20..15:21))
+`)` (Brace (15:21..15:22))
+`var` (Keyword (15:23..15:26))
+`skybox_sampler` (Ident (15:27..15:41))
+`:` (Punct (15:41..15:42))
+`sampler` (Type (15:43..15:50))
+`;` (Punct (15:50..15:51))
+`@` (Punct (16:1..16:2))
+`group` (Attribute (16:2..16:7))
+`(` (Brace (16:7..16:8))
+`0` (IntLiteral (16:8..16:9))
+`)` (Brace (16:9..16:10))
+`@` (Punct (16:11..16:12))
+`binding` (Attribute (16:12..16:19))
+`(` (Brace (16:19..16:20))
+`2` (IntLiteral (16:20..16:21))
+`)` (Brace (16:21..16:22))
+`var` (Keyword (16:23..16:26))
+`<` (Operator (16:26..16:27))
+`uniform` (Keyword (16:27..16:34))
+`>` (Operator (16:34..16:35))
+`view` (Ident (16:36..16:40))
+`:` (Punct (16:40..16:41))
+`View` (Struct (16:42..16:46))
+`;` (Punct (16:46..16:47))
+`@` (Punct (17:1..17:2))
+`group` (Attribute (17:2..17:7))
+`(` (Brace (17:7..17:8))
+`0` (IntLiteral (17:8..17:9))
+`)` (Brace (17:9..17:10))
+`@` (Punct (17:11..17:12))
+`binding` (Attribute (17:12..17:19))
+`(` (Brace (17:19..17:20))
+`3` (IntLiteral (17:20..17:21))
+`)` (Brace (17:21..17:22))
+`var` (Keyword (17:23..17:26))
+`<` (Operator (17:26..17:27))
+`uniform` (Keyword (17:27..17:34))
+`>` (Operator (17:34..17:35))
+`uniforms` (Ident (17:36..17:44))
+`:` (Punct (17:44..17:45))
+`SkyboxUniforms` (Struct (17:46..17:60))
+`;` (Punct (17:60..17:61))
+`fn` (Keyword (19:1..19:3))
+`coords_to_ray_direction` (Function (19:4..19:27))
+`(` (Brace (19:27..19:28))
+`position` (Ident (19:28..19:36))
+`:` (Punct (19:36..19:37))
+`vec2` (Type (19:38..19:42))
+`<` (Operator (19:42..19:43))
+`f32` (Type (19:43..19:46))
+`>` (Operator (19:46..19:47))
+`,` (Punct (19:47..19:48))
+`viewport` (Ident (19:49..19:57))
+`:` (Punct (19:57..19:58))
+`vec4` (Type (19:59..19:63))
+`<` (Operator (19:63..19:64))
+`f32` (Type (19:64..19:67))
+`>` (Operator (19:67..19:68))
+`)` (Brace (19:68..19:69))
+`->` (Operator (19:70..19:72))
+`vec3` (Type (19:73..19:77))
+`<` (Operator (19:77..19:78))
+`f32` (Type (19:78..19:81))
+`>` (Operator (19:81..19:82))
+`{` (Brace (19:83..19:84))
+`//` (CommentStart (20:5..20:7))
+`Using` (Plain (20:8..20:13))
+`world` (Plain (20:14..20:19))
+`positions` (Plain (20:20..20:29))
+`of` (Plain (20:30..20:32))
+`the` (Plain (20:33..20:36))
+`fragment` (Plain (20:37..20:45))
+`and` (Plain (20:46..20:49))
+`camera` (Plain (20:50..20:56))
+`to` (Plain (20:57..20:59))
+`calculate` (Plain (20:60..20:69))
+`a` (Plain (20:70..20:71))
+`ray` (Plain (20:72..20:75))
+`direction` (Plain (20:76..20:85))
+`//` (CommentStart (21:5..21:7))
+`breaks` (Plain (21:8..21:14))
+`down` (Plain (21:15..21:19))
+`at` (Plain (21:20..21:22))
+`large` (Plain (21:23..21:28))
+`translations` (Plain (21:29..21:41))
+`.` (Plain (21:41..21:42))
+`This` (Plain (21:43..21:47))
+`code` (Plain (21:48..21:52))
+`only` (Plain (21:53..21:57))
+`needs` (Plain (21:58..21:63))
+`to` (Plain (21:64..21:66))
+`know` (Plain (21:67..21:71))
+`the` (Plain (21:72..21:75))
+`ray` (Plain (21:76..21:79))
+`direction` (Plain (21:80..21:89))
+`.` (Plain (21:89..21:90))
+`//` (CommentStart (22:5..22:7))
+`The` (Plain (22:8..22:11))
+`ray` (Plain (22:12..22:15))
+`direction` (Plain (22:16..22:25))
+`is` (Plain (22:26..22:28))
+`along` (Plain (22:29..22:34))
+`the` (Plain (22:35..22:38))
+`direction` (Plain (22:39..22:48))
+`from` (Plain (22:49..22:53))
+`the` (Plain (22:54..22:57))
+`camera` (Plain (22:58..22:64))
+`to` (Plain (22:65..22:67))
+`the` (Plain (22:68..22:71))
+`fragment` (Plain (22:72..22:80))
+`position` (Plain (22:81..22:89))
+`.` (Plain (22:89..22:90))
+`//` (CommentStart (23:5..23:7))
+`In` (Plain (23:8..23:10))
+`view` (Plain (23:11..23:15))
+`space` (Plain (23:16..23:21))
+`,` (Plain (23:21..23:22))
+`the` (Plain (23:23..23:26))
+`camera` (Plain (23:27..23:33))
+`is` (Plain (23:34..23:36))
+`at` (Plain (23:37..23:39))
+`the` (Plain (23:40..23:43))
+`origin` (Plain (23:44..23:50))
+`,` (Plain (23:50..23:51))
+`so` (Plain (23:52..23:54))
+`the` (Plain (23:55..23:58))
+`view` (Plain (23:59..23:63))
+`space` (Plain (23:64..23:69))
+`ray` (Plain (23:70..23:73))
+`direction` (Plain (23:74..23:83))
+`is` (Plain (23:84..23:86))
+`//` (CommentStart (24:5..24:7))
+`along` (Plain (24:8..24:13))
+`the` (Plain (24:14..24:17))
+`direction` (Plain (24:18..24:27))
+`of` (Plain (24:28..24:30))
+`the` (Plain (24:31..24:34))
+`fragment` (Plain (24:35..24:43))
+`position` (Plain (24:44..24:52))
+`-` (Plain (24:53..24:54))
+`(` (Plain (24:55..24:56))
+`0` (Plain (24:56..24:57))
+`,` (Plain (24:57..24:58))
+`0` (Plain (24:58..24:59))
+`,` (Plain (24:59..24:60))
+`0` (Plain (24:60..24:61))
+`)` (Plain (24:61..24:62))
+`which` (Plain (24:63..24:68))
+`is` (Plain (24:69..24:71))
+`just` (Plain (24:72..24:76))
+`the` (Plain (24:77..24:80))
+`//` (CommentStart (25:5..25:7))
+`fragment` (Plain (25:8..25:16))
+`position` (Plain (25:17..25:25))
+`.` (Plain (25:25..25:26))
+`//` (CommentStart (26:5..26:7))
+`Use` (Plain (26:8..26:11))
+`the` (Plain (26:12..26:15))
+`position` (Plain (26:16..26:24))
+`on` (Plain (26:25..26:27))
+`the` (Plain (26:28..26:31))
+`near` (Plain (26:32..26:36))
+`clipping` (Plain (26:37..26:45))
+`plane` (Plain (26:46..26:51))
+`to` (Plain (26:52..26:54))
+`avoid` (Plain (26:55..26:60))
+`-` (Plain (26:61..26:62))
+`inf` (Plain (26:62..26:65))
+`world` (Plain (26:66..26:71))
+`position` (Plain (26:72..26:80))
+`//` (CommentStart (27:5..27:7))
+`because` (Plain (27:8..27:15))
+`the` (Plain (27:16..27:19))
+`far` (Plain (27:20..27:23))
+`plane` (Plain (27:24..27:29))
+`of` (Plain (27:30..27:32))
+`an` (Plain (27:33..27:35))
+`infinite` (Plain (27:36..27:44))
+`reverse` (Plain (27:45..27:52))
+`projection` (Plain (27:53..27:63))
+`is` (Plain (27:64..27:66))
+`at` (Plain (27:67..27:69))
+`infinity` (Plain (27:70..27:78))
+`.` (Plain (27:78..27:79))
+`let` (Keyword (28:5..28:8))
+`view_position_homogeneous` (Ident (28:9..28:34))
+`=` (Operator (28:35..28:36))
+`view` (Ident (28:37..28:41))
+`.` (Punct (28:41..28:42))
+`inverse_projection` (Field (28:42..28:60))
+`*` (Operator (28:61..28:62))
+`vec4` (Type (28:63..28:67))
+`(` (Brace (28:67..28:68))
+`coords_to_viewport_uv` (Function (29:9..29:30))
+`(` (Brace (29:30..29:31))
+`position` (Ident (29:31..29:39))
+`,` (Punct (29:39..29:40))
+`viewport` (Ident (29:41..29:49))
+`)` (Brace (29:49..29:50))
+`*` (Operator (29:51..29:52))
+`vec2` (Type (29:53..29:57))
+`(` (Brace (29:57..29:58))
+`2.0` (FloatLiteral (29:58..29:61))
+`,` (Punct (29:61..29:62))
+`-2.0` (FloatLiteral (29:63..29:67))
+`)` (Brace (29:67..29:68))
+`+` (Operator (29:69..29:70))
+`vec2` (Type (29:71..29:75))
+`(` (Brace (29:75..29:76))
+`-1.0` (FloatLiteral (29:76..29:80))
+`,` (Punct (29:80..29:81))
+`1.0` (FloatLiteral (29:82..29:85))
+`)` (Brace (29:85..29:86))
+`,` (Punct (29:86..29:87))
+`1.0` (FloatLiteral (30:9..30:12))
+`,` (Punct (30:12..30:13))
+`1.0` (FloatLiteral (31:9..31:12))
+`,` (Punct (31:12..31:13))
+`)` (Brace (32:5..32:6))
+`;` (Punct (32:6..32:7))
+`let` (Keyword (33:5..33:8))
+`view_ray_direction` (Ident (33:9..33:27))
+`=` (Operator (33:28..33:29))
+`view_position_homogeneous` (Ident (33:30..33:55))
+`.` (Punct (33:55..33:56))
+`xyz` (Field (33:56..33:59))
+`/` (Operator (33:60..33:61))
+`view_position_homogeneous` (Ident (33:62..33:87))
+`.` (Punct (33:87..33:88))
+`w` (Field (33:88..33:89))
+`;` (Punct (33:89..33:90))
+`//` (CommentStart (34:5..34:7))
+`Transforming` (Plain (34:8..34:20))
+`the` (Plain (34:21..34:24))
+`view` (Plain (34:25..34:29))
+`space` (Plain (34:30..34:35))
+`ray` (Plain (34:36..34:39))
+`direction` (Plain (34:40..34:49))
+`by` (Plain (34:50..34:52))
+`the` (Plain (34:53..34:56))
+`view` (Plain (34:57..34:61))
+`matrix` (Plain (34:62..34:68))
+`,` (Plain (34:68..34:69))
+`transforms` (Plain (34:70..34:80))
+`the` (Plain (34:81..34:84))
+`//` (CommentStart (35:5..35:7))
+`direction` (Plain (35:8..35:17))
+`to` (Plain (35:18..35:20))
+`world` (Plain (35:21..35:26))
+`space` (Plain (35:27..35:32))
+`.` (Plain (35:32..35:33))
+`Note` (Plain (35:34..35:38))
+`that` (Plain (35:39..35:43))
+`the` (Plain (35:44..35:47))
+`w` (Plain (35:48..35:49))
+`element` (Plain (35:50..35:57))
+`is` (Plain (35:58..35:60))
+`set` (Plain (35:61..35:64))
+`to` (Plain (35:65..35:67))
+`0.0` (Plain (35:68..35:71))
+`,` (Plain (35:71..35:72))
+`as` (Plain (35:73..35:75))
+`this` (Plain (35:76..35:80))
+`is` (Plain (35:81..35:83))
+`a` (Plain (35:84..35:85))
+`//` (CommentStart (36:5..36:7))
+`vector` (Plain (36:8..36:14))
+`direction` (Plain (36:15..36:24))
+`,` (Plain (36:24..36:25))
+`not` (Plain (36:26..36:29))
+`a` (Plain (36:30..36:31))
+`position` (Plain (36:32..36:40))
+`,` (Plain (36:40..36:41))
+`That` (Plain (36:42..36:46))
+`causes` (Plain (36:47..36:53))
+`the` (Plain (36:54..36:57))
+`matrix` (Plain (36:58..36:64))
+`multiplication` (Plain (36:65..36:79))
+`to` (Plain (36:80..36:82))
+`ignore` (Plain (36:83..36:89))
+`//` (CommentStart (37:5..37:7))
+`the` (Plain (37:8..37:11))
+`translations` (Plain (37:12..37:24))
+`from` (Plain (37:25..37:29))
+`the` (Plain (37:30..37:33))
+`view` (Plain (37:34..37:38))
+`matrix` (Plain (37:39..37:45))
+`.` (Plain (37:45..37:46))
+`let` (Keyword (38:5..38:8))
+`ray_direction` (Ident (38:9..38:22))
+`=` (Operator (38:23..38:24))
+`(` (Brace (38:25..38:26))
+`view` (Ident (38:26..38:30))
+`.` (Punct (38:30..38:31))
+`view` (Field (38:31..38:35))
+`*` (Operator (38:36..38:37))
+`vec4` (Type (38:38..38:42))
+`(` (Brace (38:42..38:43))
+`view_ray_direction` (Ident (38:43..38:61))
+`,` (Punct (38:61..38:62))
+`0.0` (FloatLiteral (38:63..38:66))
+`)` (Brace (38:66..38:67))
+`)` (Brace (38:67..38:68))
+`.` (Punct (38:68..38:69))
+`xyz` (Field (38:69..38:72))
+`;` (Punct (38:72..38:73))
+`return` (Keyword (40:5..40:11))
+`normalize` (Function (40:12..40:21))
+`(` (Brace (40:21..40:22))
+`ray_direction` (Ident (40:22..40:35))
+`)` (Brace (40:35..40:36))
+`;` (Punct (40:36..40:37))
+`}` (Brace (41:1..41:2))
+`struct` (Keyword (43:1..43:7))
+`VertexOutput` (Struct (43:8..43:20))
+`{` (Brace (43:21..43:22))
+`@` (Punct (44:5..44:6))
+`builtin` (Attribute (44:6..44:13))
+`(` (Brace (44:13..44:14))
+`position` (Ident (44:14..44:22))
+`)` (Brace (44:22..44:23))
+`position` (Field (44:24..44:32))
+`:` (Punct (44:32..44:33))
+`vec4` (Type (44:34..44:38))
+`<` (Operator (44:38..44:39))
+`f32` (Type (44:39..44:42))
+`>` (Operator (44:42..44:43))
+`,` (Punct (44:43..44:44))
+`}` (Brace (45:1..45:2))
+`;` (Punct (45:2..45:3))
+`//` (CommentStart (47:1..47:3))
+`3` (Plain (47:5..47:6))
+`|` (Plain (47:7..47:8))
+`2.` (Plain (47:10..47:12))
+`//` (CommentStart (48:1..48:3))
+`2` (Plain (48:5..48:6))
+`|` (Plain (48:7..48:8))
+`:` (Plain (48:10..48:11))
+``.` (Plain (48:13..48:15))
+`//` (CommentStart (49:1..49:3))
+`1` (Plain (49:5..49:6))
+`|` (Plain (49:7..49:8))
+`x` (Plain (49:10..49:11))
+`--` (Plain (49:11..49:13))
+`--` (Plain (49:13..49:15))
+`-` (Plain (49:15..49:16))
+`x` (Plain (49:16..49:17))
+`.` (Plain (49:17..49:18))
+`//` (CommentStart (50:1..50:3))
+`0` (Plain (50:5..50:6))
+`|` (Plain (50:7..50:8))
+`|` (Plain (50:10..50:11))
+`s` (Plain (50:13..50:14))
+`|` (Plain (50:16..50:17))
+``.` (Plain (50:19..50:21))
+`//` (CommentStart (51:1..51:3))
+`-1` (Plain (51:4..51:6))
+`|` (Plain (51:7..51:8))
+`0` (Plain (51:10..51:11))
+`--` (Plain (51:11..51:13))
+`--` (Plain (51:13..51:15))
+`-` (Plain (51:15..51:16))
+`x` (Plain (51:16..51:17))
+`.` (Plain (51:17..51:18))
+`.` (Plain (51:18..51:19))
+`.` (Plain (51:19..51:20))
+`.` (Plain (51:20..51:21))
+`.1` (Plain (51:21..51:23))
+`//` (CommentStart (52:1..52:3))
+`+` (Plain (52:7..52:8))
+`--` (Plain (52:8..52:10))
+`--` (Plain (52:10..52:12))
+`--` (Plain (52:12..52:14))
+`--` (Plain (52:14..52:16))
+`--` (Plain (52:16..52:18))
+`--` (Plain (52:18..52:20))
+`--` (Plain (52:20..52:22))
+`-` (Plain (52:22..52:23))
+`//` (CommentStart (53:1..53:3))
+`-1` (Plain (53:9..53:11))
+`0` (Plain (53:13..53:14))
+`1` (Plain (53:16..53:17))
+`2` (Plain (53:19..53:20))
+`3` (Plain (53:22..53:23))
+`//` (CommentStart (54:1..54:3))
+`//` (CommentStart (55:1..55:3))
+`The` (Plain (55:4..55:7))
+`axes` (Plain (55:8..55:12))
+`are` (Plain (55:13..55:16))
+`clip` (Plain (55:17..55:21))
+`-` (Plain (55:21..55:22))
+`space` (Plain (55:22..55:27))
+`x` (Plain (55:28..55:29))
+`and` (Plain (55:30..55:33))
+`y` (Plain (55:34..55:35))
+`.` (Plain (55:35..55:36))
+`The` (Plain (55:37..55:40))
+`region` (Plain (55:41..55:47))
+`marked` (Plain (55:48..55:54))
+`s` (Plain (55:55..55:56))
+`is` (Plain (55:57..55:59))
+`the` (Plain (55:60..55:63))
+`visible` (Plain (55:64..55:71))
+`region` (Plain (55:72..55:78))
+`.` (Plain (55:78..55:79))
+`//` (CommentStart (56:1..56:3))
+`The` (Plain (56:4..56:7))
+`digits` (Plain (56:8..56:14))
+`in` (Plain (56:15..56:17))
+`the` (Plain (56:18..56:21))
+`corners` (Plain (56:22..56:29))
+`of` (Plain (56:30..56:32))
+`the` (Plain (56:33..56:36))
+`right` (Plain (56:37..56:42))
+`-` (Plain (56:42..56:43))
+`angled` (Plain (56:43..56:49))
+`triangle` (Plain (56:50..56:58))
+`are` (Plain (56:59..56:62))
+`the` (Plain (56:63..56:66))
+`vertex` (Plain (56:67..56:73))
+`//` (CommentStart (57:1..57:3))
+`indices` (Plain (57:4..57:11))
+`.` (Plain (57:11..57:12))
+`@` (Punct (58:1..58:2))
+`vertex` (Attribute (58:2..58:8))
+`fn` (Keyword (59:1..59:3))
+`skybox_vertex` (Function (59:4..59:17))
+`(` (Brace (59:17..59:18))
+`@` (Punct (59:18..59:19))
+`builtin` (Attribute (59:19..59:26))
+`(` (Brace (59:26..59:27))
+`vertex_index` (Ident (59:27..59:39))
+`)` (Brace (59:39..59:40))
+`vertex_index` (Ident (59:41..59:53))
+`:` (Punct (59:53..59:54))
+`u32` (Type (59:55..59:58))
+`)` (Brace (59:58..59:59))
+`->` (Operator (59:60..59:62))
+`VertexOutput` (Struct (59:63..59:75))
+`{` (Brace (59:76..59:77))
+`//` (CommentStart (60:5..60:7))
+`See` (Plain (60:8..60:11))
+`the` (Plain (60:12..60:15))
+`explanation` (Plain (60:16..60:27))
+`above` (Plain (60:28..60:33))
+`for` (Plain (60:34..60:37))
+`how` (Plain (60:38..60:41))
+`this` (Plain (60:42..60:46))
+`works` (Plain (60:47..60:52))
+`.` (Plain (60:52..60:53))
+`let` (Keyword (61:5..61:8))
+`clip_position` (Ident (61:9..61:22))
+`=` (Operator (61:23..61:24))
+`vec4` (Type (61:25..61:29))
+`(` (Brace (61:29..61:30))
+`f32` (Type (62:9..62:12))
+`(` (Brace (62:12..62:13))
+`vertex_index` (Ident (62:13..62:25))
+`&` (Operator (62:26..62:27))
+`1u` (IntLiteral (62:28..62:30))
+`)` (Brace (62:30..62:31))
+`,` (Punct (62:31..62:32))
+`f32` (Type (63:9..63:12))
+`(` (Brace (63:12..63:13))
+`(` (Brace (63:13..63:14))
+`vertex_index` (Ident (63:14..63:26))
+`>>` (Operator (63:27..63:29))
+`1u` (IntLiteral (63:30..63:32))
+`)` (Brace (63:32..63:33))
+`&` (Operator (63:34..63:35))
+`1u` (IntLiteral (63:36..63:38))
+`)` (Brace (63:38..63:39))
+`,` (Punct (63:39..63:40))
+`0.25` (FloatLiteral (64:9..64:13))
+`,` (Punct (64:13..64:14))
+`0.5` (FloatLiteral (65:9..65:12))
+`)` (Brace (66:5..66:6))
+`*` (Operator (66:7..66:8))
+`4.0` (FloatLiteral (66:9..66:12))
+`-` (Operator (66:13..66:14))
+`vec4` (Type (66:15..66:19))
+`(` (Brace (66:19..66:20))
+`1.0` (FloatLiteral (66:20..66:23))
+`)` (Brace (66:23..66:24))
+`;` (Punct (66:24..66:25))
+`return` (Keyword (68:5..68:11))
+`VertexOutput` (Function (68:12..68:24))
+`(` (Brace (68:24..68:25))
+`clip_position` (Ident (68:25..68:38))
+`)` (Brace (68:38..68:39))
+`;` (Punct (68:39..68:40))
+`}` (Brace (69:1..69:2))
+`@` (Punct (71:1..71:2))
+`fragment` (Attribute (71:2..71:10))
+`fn` (Keyword (72:1..72:3))
+`skybox_fragment` (Function (72:4..72:19))
+`(` (Brace (72:19..72:20))
+`in` (Ident (72:20..72:22))
+`:` (Punct (72:22..72:23))
+`VertexOutput` (Struct (72:24..72:36))
+`)` (Brace (72:36..72:37))
+`->` (Operator (72:38..72:40))
+`@` (Punct (72:41..72:42))
+`location` (Attribute (72:42..72:50))
+`(` (Brace (72:50..72:51))
+`0` (IntLiteral (72:51..72:52))
+`)` (Brace (72:52..72:53))
+`vec4` (Type (72:54..72:58))
+`<` (Operator (72:58..72:59))
+`f32` (Type (72:59..72:62))
+`>` (Operator (72:62..72:63))
+`{` (Brace (72:64..72:65))
+`let` (Keyword (73:5..73:8))
+`ray_direction` (Ident (73:9..73:22))
+`=` (Operator (73:23..73:24))
+`coords_to_ray_direction` (Function (73:25..73:48))
+`(` (Brace (73:48..73:49))
+`in` (Ident (73:49..73:51))
+`.` (Punct (73:51..73:52))
+`position` (Field (73:52..73:60))
+`.` (Punct (73:60..73:61))
+`xy` (Field (73:61..73:63))
+`,` (Punct (73:63..73:64))
+`view` (Ident (73:65..73:69))
+`.` (Punct (73:69..73:70))
+`viewport` (Field (73:70..73:78))
+`)` (Brace (73:78..73:79))
+`;` (Punct (73:79..73:80))
+`//` (CommentStart (75:5..75:7))
+`Cube` (Plain (75:8..75:12))
+`maps` (Plain (75:13..75:17))
+`are` (Plain (75:18..75:21))
+`left` (Plain (75:22..75:26))
+`-` (Plain (75:26..75:27))
+`handed` (Plain (75:27..75:33))
+`so` (Plain (75:34..75:36))
+`we` (Plain (75:37..75:39))
+`negate` (Plain (75:40..75:46))
+`the` (Plain (75:47..75:50))
+`z` (Plain (75:51..75:52))
+`coordinate` (Plain (75:53..75:63))
+`.` (Plain (75:63..75:64))
+`return` (Keyword (76:5..76:11))
+`textureSample` (Function (76:12..76:25))
+`(` (Brace (76:25..76:26))
+`skybox` (Ident (76:26..76:32))
+`,` (Punct (76:32..76:33))
+`skybox_sampler` (Ident (76:34..76:48))
+`,` (Punct (76:48..76:49))
+`ray_direction` (Ident (76:50..76:63))
+`*` (Operator (76:64..76:65))
+`vec3` (Type (76:66..76:70))
+`(` (Brace (76:70..76:71))
+`1.0` (FloatLiteral (76:71..76:74))
+`,` (Punct (76:74..76:75))
+`1.0` (FloatLiteral (76:76..76:79))
+`,` (Punct (76:79..76:80))
+`-1.0` (FloatLiteral (76:81..76:85))
+`)` (Brace (76:85..76:86))
+`)` (Brace (76:86..76:87))
+`*` (Operator (76:88..76:89))
+`uniforms` (Ident (76:90..76:98))
+`.` (Punct (76:98..76:99))
+`brightness` (Field (76:99..76:109))
+`;` (Punct (76:109..76:110))
+`}` (Brace (77:1..77:2))
+================================================================================
