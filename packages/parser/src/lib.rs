@@ -260,7 +260,7 @@ impl Parse for SyntaxTree {
 				input.discard();
 			}
 			!input.is_empty()
-		})?;
+		});
 
 		Ok(Self { inner })
 	}

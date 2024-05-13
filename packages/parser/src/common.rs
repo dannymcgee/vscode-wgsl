@@ -61,7 +61,7 @@ impl Parse for AttributeList {
 	type Stream = ParseStream;
 
 	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
-		let attributes = input.parse_seq(|input| input.check(punct!["@"]))?;
+		let attributes = input.parse_seq(|input| input.check(punct!["@"]));
 
 		Ok(Self {
 			attributes: attributes.into(),

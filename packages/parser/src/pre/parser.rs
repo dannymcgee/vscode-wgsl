@@ -153,7 +153,7 @@ impl Parse for PreParsed {
 	type Stream = ParseStream;
 
 	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
-		let sections = input.parse_seq(|input| !input.is_empty())?;
+		let sections = input.parse_seq(|input| !input.is_empty());
 		Ok(Self { sections })
 	}
 }
@@ -233,7 +233,7 @@ impl Parse for Branch {
 
 		let body = input.parse_seq(|input| {
 			!input.check_kind(ChunkKind::BranchEnd) && !input.check_kind(ChunkKind::BranchFork)
-		})?;
+		});
 
 		let else_ = if input.check_kind(ChunkKind::BranchFork) {
 			Some(Box::new(input.parse()?))

@@ -40,14 +40,10 @@ pub(crate) trait ErrorRecoveringParseStream: ParseStreamer {
 		self.__parse_seq_impl(&loop_condition, finish)
 	}
 
-	fn parse_seq<P>(
-		&mut self,
-		loop_condition: impl Fn(&mut Self) -> bool,
-	) -> gramatika::Result<Vec<P>>
-	where
-		P: gramatika::Parse<Stream = Self>,
-	{
+	fn parse_seq<P>(&mut self, loop_condition: impl Fn(&mut Self) -> bool) -> Vec<P>
+	where P: gramatika::Parse<Stream = Self> {
 		self.__parse_seq_impl(&loop_condition, |_, parsed| Ok(parsed))
+			.unwrap()
 	}
 
 	#[inline]
