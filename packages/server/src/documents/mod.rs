@@ -6,22 +6,22 @@ use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::{
 	component::Component,
 	entity::Entity,
-	event::EventReader,
+	event::{EventReader, Events},
 	schedule::{common_conditions::resource_exists, IntoSystemConfigs, SystemSet},
 	system::{IntoSystem, Query, Res, ResMut, Resource},
 };
-use bevy_utils::{HashMap, HashSet};
-use gramatika::{ArcStr, ParseStreamer, SpannedError, Substr};
+use bevy_utils::{smallvec::SmallVec, HashMap, HashSet};
+use gramatika::{ArcStr, ParseStreamer, Position, SpannedError, Substr};
 use lsp_server::{Message, Notification};
 use lsp_types::{notification::Notification as _, Url};
-use parser::{comment::Comment, scopes::Scope, ParseResult, ParseStream, SyntaxTree, Token};
+use parser::{comment::Comment, scopes::Scope, ParseResult, ParseStream, Span, SyntaxTree, Token};
 use ropey::Rope;
 
 use crate::{
 	config::Config,
 	ipc::{notify, Ipc},
 	lsp_extensions::{UnreadDependency, UnreadDependencyParams},
-	utils::{self},
+	pre, utils,
 	workspace::Workspace,
 };
 
@@ -48,7 +48,9 @@ impl Plugin for DocumentsPlugin {
 				intake::preprocess_pending
 					.pipe(intake::process_documents)
 					.run_if(resource_exists::<Config>),
-				update_documents.map(utils::log_error),
+				update_documents
+					.map(utils::log_error)
+					.run_if(resource_exists::<Config>),
 			)
 				.in_set(DocumentIntakeSystem),
 		);
@@ -141,6 +143,7 @@ fn request_all_docs_in_workspace(
 
 fn update_documents(
 	r_documents: Res<DocumentsMap>,
+	r_config: Res<Config>,
 	mut er_doc_change: EventReader<notify::DocumentChange>,
 	mut q_ropes: Query<&mut WgslRope>,
 	mut q_parse_results: Query<(
@@ -155,7 +158,8 @@ fn update_documents(
 	for event in er_doc_change.read() {
 		eprintln!("  Updating document: {}", &event.text_document.uri);
 
-		let Some(&entity) = r_documents.get(&event.text_document.uri) else {
+		let uri = &event.text_document.uri;
+		let Some(&entity) = r_documents.get(uri) else {
 			bail!(
 				"  Failed to find document entity for URI: {}",
 				event.text_document.uri,
@@ -166,18 +170,37 @@ fn update_documents(
 
 		for update in event.content_changes.iter() {
 			let range = update.range.unwrap();
+			let span = Span {
+				start: Position {
+					line: range.start.line as _,
+					character: range.start.character as _,
+				},
+				end: Position {
+					line: range.end.line as _,
+					character: range.end.character as _,
+				},
+			};
+			eprintln!("edit range: ({span:?})");
 
-			let start_line = rope.line_to_char(range.start.line as usize);
-			let edit_start = start_line + range.start.character as usize;
+			let line_start = rope.line_to_char(range.start.line as usize);
+			eprintln!("line start: {line_start}");
+			let edit_start = line_start + range.start.character as usize;
+			eprintln!("edit start: {edit_start}");
 
-			let end_line = rope.line_to_char(range.end.line as usize);
-			let edit_end = end_line + range.end.character as usize;
+			let line_end = rope.line_to_char(range.end.line as usize);
+			eprintln!("line end: {line_end}");
+			let edit_end = line_end + range.end.character as usize;
+			eprintln!("edit end: {edit_end}");
 
 			if edit_end - edit_start > 0 {
 				rope.remove(edit_start..edit_end);
 			}
 			rope.insert(edit_start, &update.text);
 		}
+
+		let source = ArcStr::from(rope.to_string());
+		let (source, pruned_source, tokens, comments, errors, scopes, tree) =
+			pre::process(uri, source, &r_config.preprocessor.global_shader_defs)?;
 
 		let (
 			mut doc_ast,
@@ -188,19 +211,7 @@ fn update_documents(
 			mut doc_scopes,
 		) = q_parse_results.get_mut(entity)?;
 
-		let (
-			ast,
-			ParseResult {
-				source,
-				tokens,
-				comments,
-				errors,
-			},
-		) = parse(rope.to_string());
-
-		let scopes = parser::scopes::build(&ast);
-
-		*doc_ast = ast.into();
+		*doc_ast = tree.into();
 		*doc_source = source.into();
 		*doc_tokens = tokens.into();
 		*doc_comments = comments.into();

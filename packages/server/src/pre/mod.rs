@@ -1,21 +1,34 @@
-use bevy_utils::HashMap;
-use gramatika::ArcStr;
-use lsp_types::Url;
-use parser::pre::{self, traversal::Walk};
+use std::sync::Arc;
 
-use crate::{
-	documents::{IntakeError, WgslDocumentBundle},
-	pre::pruner::Pruner,
+use bevy_utils::HashMap;
+use gramatika::{ArcStr, SpannedError};
+use lsp_types::Url;
+use parser::{
+	comment::Comment,
+	pre::{self, traversal::Walk},
+	scopes::Scope,
+	ParseResult, ParseStreamer, SyntaxTree, Token,
 };
+use ropey::Rope;
+
+use crate::{documents::WgslDocumentBundle, pre::pruner::Pruner};
 
 mod interpreter;
 mod pruner;
 
 pub fn process(
-	uri: Url,
+	uri: &Url,
 	source: ArcStr,
 	defs: &HashMap<String, String>,
-) -> gramatika::Result<WgslDocumentBundle> {
+) -> gramatika::Result<(
+	ArcStr,
+	String,
+	Vec<Token>,
+	Vec<Comment>,
+	Vec<SpannedError>,
+	Arc<Scope>,
+	SyntaxTree,
+)> {
 	eprintln!("  Preprocessing {uri}");
 
 	let (parsed, source, pre_parse_errors) = pre::parse(source);
@@ -23,24 +36,60 @@ pub fn process(
 	let mut pruner = Pruner::new(source, defs.clone());
 	parsed.walk(&mut pruner);
 
-	let text = pruner.write_output();
+	let pruned_source = pruner.write_output();
 
 	eprintln!("  Pruned source for {uri}:");
-	for (idx, line) in text.lines().enumerate() {
+	for (idx, line) in pruned_source.lines().enumerate() {
 		eprintln!("  {:>4} | {line}", idx + 1);
 	}
 
-	match WgslDocumentBundle::new(&text, uri.clone()) {
-		Ok(mut bundle) => {
-			bundle.errors.extend(pre_parse_errors);
-			bundle.errors.extend(pruner.errors);
+	let mut parser = parser::ParseStream::from(&pruned_source);
+	let tree = parser.parse::<SyntaxTree>()?;
+	let ParseResult {
+		tokens,
+		comments,
+		mut errors,
+		..
+	} = parser.into_inner();
 
-			Ok(bundle)
-		}
-		Err(error) => match error {
-			IntakeError::NeedsPreprocessing(_, _, errors) => {
-				Err(errors.into_iter().next().unwrap())
-			}
-		},
-	}
+	errors.extend(pre_parse_errors);
+	errors.extend(pruner.errors);
+
+	Ok((
+		// uri,
+		pruner.source,
+		pruned_source,
+		tokens,
+		comments,
+		errors,
+		parser::scopes::build(&tree),
+		tree,
+	))
+
+	// Ok(WgslDocumentBundle {
+	// 	uri: uri.into(),
+	// 	rope: Rope::new().into(),
+	// 	source: pruner.source.into(),
+	// 	tokens: tokens.into(),
+	// 	comments: comments.into(),
+	// 	errors: errors.into(),
+	// 	scopes: parser::scopes::build(&tree).into(),
+	// 	ast: tree.into(),
+	// 	token_refs: Default::default(),
+	// })
+
+	// match WgslDocumentBundle::new(&text, uri.clone()) {
+	// 	Ok(mut bundle) => {
+	// 		bundle.source = pruner.source.into();
+	// 		bundle.errors.extend(pre_parse_errors);
+	// 		bundle.errors.extend(pruner.errors);
+
+	// 		Ok(bundle)
+	// 	}
+	// 	Err(error) => match error {
+	// 		IntakeError::NeedsPreprocessing(_, _, errors) => {
+	// 			Err(errors.into_iter().next().unwrap())
+	// 		}
+	// 	},
+	// }
 }

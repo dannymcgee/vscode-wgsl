@@ -120,11 +120,23 @@ pub(super) fn read_documents(
 					eprintln!("  Needs preprocessing: {uri}");
 					match r_config.as_ref() {
 						Some(config) => match crate::pre::process(
-							uri.clone(),
+							&uri,
 							source,
 							&config.preprocessor.global_shader_defs,
 						) {
-							Ok(bundle) => Some(bundle),
+							Ok((source, pruned_source, tokens, comments, errors, scopes, tree)) => {
+								Some(WgslDocumentBundle {
+									comments: comments.into(),
+									errors: errors.into(),
+									tokens: tokens.into(),
+									uri: uri.into(),
+									rope: Rope::from_str(&source).into(),
+									source: source.into(),
+									scopes: parser::scopes::build(&tree).into(),
+									ast: tree.into(),
+									token_refs: Default::default(),
+								})
+							}
 							Err(error) => {
 								eprintln!("  Preprocessing error in {uri}:\n{error}");
 								None
@@ -149,11 +161,23 @@ pub(super) fn preprocess_pending(
 		.iter()
 		.filter_map(|(uri, source)| {
 			match crate::pre::process(
-				uri.clone(),
+				&uri,
 				source.clone(),
 				&r_config.preprocessor.global_shader_defs,
 			) {
-				Ok(bundle) => Some(bundle),
+				Ok((source, pruned_source, tokens, comments, errors, scopes, tree)) => {
+					Some(WgslDocumentBundle {
+						comments: comments.into(),
+						errors: errors.into(),
+						tokens: tokens.into(),
+						uri: uri.clone().into(),
+						rope: Rope::from_str(&source).into(),
+						source: source.into(),
+						scopes: scopes.into(),
+						ast: tree.into(),
+						token_refs: Default::default(),
+					})
+				}
 				Err(error) => {
 					eprintln!("  Preprocessing error in {uri}:\n{error}");
 					None
