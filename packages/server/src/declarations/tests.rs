@@ -220,7 +220,7 @@ fn find_imports(
 	expect_decl!((found, needle, uri) == Function "skin_model" @ "modules/skinning.wgsl":9 );
 
 	// Imported namespace `mesh_functions`
-	let needle = testing::token!(Module "mesh_functions" (52:24..52:38));
+	let needle = testing::token!(Module "mesh_functions" (62:26..62:40));
 	let found = find_decl(
 		&needle,
 		&uri,

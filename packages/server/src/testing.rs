@@ -1,18 +1,22 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::anyhow;
-use bevy_app::{App, Plugin, PreStartup, ScheduleRunnerPlugin};
+use bevy_app::{App, Plugin, PreStartup, PreUpdate, ScheduleRunnerPlugin};
 use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::{
-	system::{IntoSystem, Resource},
+	event::EventWriter,
+	system::{IntoSystem, Res, Resource},
 	world::World,
 };
 use crossbeam::channel::Receiver;
 use lsp_server::Message;
-use lsp_types::{DidOpenTextDocumentParams, TextDocumentItem, Url, WorkspaceFolder};
+use lsp_types::{
+	request::{Request, WorkspaceConfiguration},
+	ConfigurationParams, DidOpenTextDocumentParams, TextDocumentItem, Url, WorkspaceFolder,
+};
 
 use crate::{
-	ipc::{notify, request, Ipc},
+	ipc::{self, notify, request, Ipc},
 	workspace::Workspace,
 };
 
@@ -67,6 +71,7 @@ pub fn setup_e2e_harness() -> App {
 
 	notify::register_events(&mut app);
 	request::register_events(&mut app);
+	app.add_event::<ipc::Response>();
 
 	let root = test_files_root().unwrap();
 
@@ -76,7 +81,8 @@ pub fn setup_e2e_harness() -> App {
 			name: "test-files".into(),
 			uri: Url::from_directory_path(root).unwrap(),
 		}]))
-		.add_systems(PreStartup, open_test_files.map(unwrap));
+		.add_systems(PreStartup, open_test_files.map(unwrap))
+		.add_systems(PreUpdate, handle_server_requests.map(unwrap));
 
 	app
 }
@@ -120,6 +126,40 @@ fn open_test_files(world: &mut World) -> anyhow::Result<()> {
 		"modules/view_transformations.wgsl",
 		"modules/wireframe.wgsl",
 	])
+}
+
+fn handle_server_requests(
+	r_client: Res<MockClient>,
+	mut ew_responses: EventWriter<ipc::Response>,
+) -> anyhow::Result<()> {
+	while let Ok(msg) = r_client.try_recv() {
+		if let Message::Request(r) = msg {
+			match &r.method[..] {
+				WorkspaceConfiguration::METHOD => {
+					let (id, _) =
+						r.extract::<ConfigurationParams>(WorkspaceConfiguration::METHOD)?;
+
+					let response = serde_json::json!([{
+						"preprocessor": {
+							"globalShaderDefs": {
+								"MORPH_TARGETS": "",
+								"SKINNED": "",
+								"VERTEX_POSITIONS": "",
+							},
+							"shaderDefs": {},
+						}
+					}]);
+
+					ew_responses.send(ipc::Response(id, Ok(response)));
+				}
+				other => {
+					eprintln!("WARNING: Unhandled server request: {other}");
+				}
+			}
+		}
+	}
+
+	Ok(())
 }
 
 pub fn unwrap<E: core::fmt::Display>(result: Result<(), E>) {
