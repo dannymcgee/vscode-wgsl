@@ -18,6 +18,7 @@ pub struct Pruner {
 	defs: HashMap<String, String>,
 	pub source: ArcStr,
 	pub pruned: Vec<(Substr, Span)>,
+	pub inactive_branches: Vec<Span>,
 	pub errors: Vec<SpannedError>,
 }
 
@@ -27,6 +28,7 @@ impl Pruner {
 			defs,
 			source,
 			pruned: vec![],
+			inactive_branches: vec![],
 			errors: vec![],
 		}
 	}
@@ -182,11 +184,29 @@ impl Visitor for Pruner {
 		};
 
 		if coerced {
+			if let Some(else_branch) = &branch.else_ {
+				if !else_branch.body.is_empty() {
+					let start = else_branch.body.first().unwrap().span();
+					let end = else_branch.body.last().unwrap().span();
+
+					self.inactive_branches.push(start.through(end));
+				}
+			}
+
 			for section in branch.body.iter() {
 				section.walk(self);
 			}
-		} else if let Some(else_branch) = &branch.else_ {
-			else_branch.walk(self);
+		} else {
+			if !branch.body.is_empty() {
+				let start = branch.body.first().unwrap().span();
+				let end = branch.body.last().unwrap().span();
+
+				self.inactive_branches.push(start.through(end));
+			}
+
+			if let Some(else_branch) = &branch.else_ {
+				else_branch.walk(self);
+			}
 		}
 
 		FlowControl::Break

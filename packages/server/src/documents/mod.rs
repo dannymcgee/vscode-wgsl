@@ -8,7 +8,7 @@ use bevy_ecs::{
 	entity::Entity,
 	event::{EventReader, Events},
 	schedule::{common_conditions::resource_exists, IntoSystemConfigs, SystemSet},
-	system::{IntoSystem, Query, Res, ResMut, Resource},
+	system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
 };
 use bevy_utils::{smallvec::SmallVec, HashMap, HashSet};
 use gramatika::{ArcStr, ParseStreamer, Position, SpannedError, Substr};
@@ -102,6 +102,9 @@ pub struct WgslScopes(pub Arc<Scope>);
 #[derive(Component, Clone, Debug, Deref, DerefMut)]
 pub struct ImportedSymbols(pub HashMap<Substr, Arc<[Substr]>>);
 
+#[derive(Component, Clone, Debug, Default, Deref, DerefMut)]
+pub struct InactiveRanges(pub Vec<Span>);
+
 // --- Systems -----------------------------------------------------------------
 
 #[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -142,6 +145,7 @@ fn request_all_docs_in_workspace(
 }
 
 fn update_documents(
+	mut cmd: Commands,
 	r_documents: Res<DocumentsMap>,
 	r_config: Res<Config>,
 	mut er_doc_change: EventReader<notify::DocumentChange>,
@@ -199,7 +203,7 @@ fn update_documents(
 		}
 
 		let source = ArcStr::from(rope.to_string());
-		let (source, pruned_source, tokens, comments, errors, scopes, tree) =
+		let (source, pruned_source, tokens, comments, errors, inactives, scopes, tree) =
 			pre::process(uri, source, &r_config.preprocessor.global_shader_defs)?;
 
 		let (
@@ -217,6 +221,9 @@ fn update_documents(
 		*doc_comments = comments.into();
 		*doc_errors = errors.into();
 		*doc_scopes = scopes.into();
+
+		eprintln!("  Inactive ranges: {inactives:#?}");
+		cmd.entity(entity).insert(InactiveRanges(inactives));
 	}
 
 	Ok(())
@@ -303,6 +310,12 @@ impl From<Vec<Comment>> for WgslComments {
 
 impl From<Vec<SpannedError>> for ParseErrors {
 	fn from(value: Vec<SpannedError>) -> Self {
+		Self(value)
+	}
+}
+
+impl From<Vec<Span>> for InactiveRanges {
+	fn from(value: Vec<Span>) -> Self {
 		Self(value)
 	}
 }

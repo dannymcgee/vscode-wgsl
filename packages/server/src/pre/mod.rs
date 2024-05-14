@@ -7,7 +7,7 @@ use parser::{
 	comment::Comment,
 	pre::{self, traversal::Walk},
 	scopes::Scope,
-	ParseResult, ParseStreamer, SyntaxTree, Token,
+	ParseResult, ParseStreamer, Span, SyntaxTree, Token,
 };
 use ropey::Rope;
 
@@ -26,6 +26,7 @@ pub fn process(
 	Vec<Token>,
 	Vec<Comment>,
 	Vec<SpannedError>,
+	Vec<Span>,
 	Arc<Scope>,
 	SyntaxTree,
 )> {
@@ -62,6 +63,7 @@ pub fn process(
 		tokens,
 		comments,
 		errors,
+		pruner.inactive_branches,
 		parser::scopes::build(&tree),
 		tree,
 	))

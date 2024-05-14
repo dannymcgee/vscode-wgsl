@@ -23,6 +23,7 @@ pub enum ErrorKind {
 	Parse,
 	NagaParse,
 	NagaValidation,
+	Inactive,
 }
 
 pub trait IntoDiagnostics<'a> {

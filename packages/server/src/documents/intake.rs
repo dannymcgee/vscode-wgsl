@@ -18,8 +18,9 @@ use ropey::Rope;
 use crate::{config::Config, ipc::notify, references::TokenReferences, utils::Canonicalize};
 
 use super::{
-	DocumentUri, DocumentsMap, ImportedSymbols, ModulePathsMap, ParseErrors, PendingPreprocessing,
-	PendingReads, WgslAst, WgslComments, WgslRope, WgslScopes, WgslSource, WgslTokens,
+	DocumentUri, DocumentsMap, ImportedSymbols, InactiveRanges, ModulePathsMap, ParseErrors,
+	PendingPreprocessing, PendingReads, WgslAst, WgslComments, WgslRope, WgslScopes, WgslSource,
+	WgslTokens,
 };
 
 #[derive(Bundle)]
@@ -33,6 +34,7 @@ pub struct WgslDocumentBundle {
 	pub rope: WgslRope,
 	pub scopes: WgslScopes,
 	pub token_refs: TokenReferences,
+	pub inactive_ranges: InactiveRanges,
 }
 
 #[derive(Debug, Clone)]
@@ -91,6 +93,7 @@ impl WgslDocumentBundle {
 			rope: rope.into(),
 			scopes: scopes.into(),
 			token_refs: TokenReferences::default(),
+			inactive_ranges: InactiveRanges::default(),
 		})
 	}
 }
@@ -116,7 +119,7 @@ pub(super) fn read_documents(
 
 			match WgslDocumentBundle::new(source, uri) {
 				Ok(bundle) => Some(bundle),
-				Err(IntakeError::NeedsPreprocessing(uri, source, errors)) => {
+				Err(IntakeError::NeedsPreprocessing(uri, source, _)) => {
 					eprintln!("  Needs preprocessing: {uri}");
 					match r_config.as_ref() {
 						Some(config) => match crate::pre::process(
@@ -124,19 +127,27 @@ pub(super) fn read_documents(
 							source,
 							&config.preprocessor.global_shader_defs,
 						) {
-							Ok((source, pruned_source, tokens, comments, errors, scopes, tree)) => {
-								Some(WgslDocumentBundle {
-									comments: comments.into(),
-									errors: errors.into(),
-									tokens: tokens.into(),
-									uri: uri.into(),
-									rope: Rope::from_str(&source).into(),
-									source: source.into(),
-									scopes: parser::scopes::build(&tree).into(),
-									ast: tree.into(),
-									token_refs: Default::default(),
-								})
-							}
+							Ok((
+								source,
+								_pruned_source,
+								tokens,
+								comments,
+								errors,
+								inactive_ranges,
+								scopes,
+								tree,
+							)) => Some(WgslDocumentBundle {
+								comments: comments.into(),
+								errors: errors.into(),
+								tokens: tokens.into(),
+								uri: uri.into(),
+								rope: Rope::from_str(&source).into(),
+								source: source.into(),
+								scopes: scopes.into(),
+								ast: tree.into(),
+								token_refs: Default::default(),
+								inactive_ranges: inactive_ranges.into(),
+							}),
 							Err(error) => {
 								eprintln!("  Preprocessing error in {uri}:\n{error}");
 								None
@@ -161,23 +172,31 @@ pub(super) fn preprocess_pending(
 		.iter()
 		.filter_map(|(uri, source)| {
 			match crate::pre::process(
-				&uri,
+				uri,
 				source.clone(),
 				&r_config.preprocessor.global_shader_defs,
 			) {
-				Ok((source, pruned_source, tokens, comments, errors, scopes, tree)) => {
-					Some(WgslDocumentBundle {
-						comments: comments.into(),
-						errors: errors.into(),
-						tokens: tokens.into(),
-						uri: uri.clone().into(),
-						rope: Rope::from_str(&source).into(),
-						source: source.into(),
-						scopes: scopes.into(),
-						ast: tree.into(),
-						token_refs: Default::default(),
-					})
-				}
+				Ok((
+					source,
+					_pruned_source,
+					tokens,
+					comments,
+					errors,
+					inactive_ranges,
+					scopes,
+					tree,
+				)) => Some(WgslDocumentBundle {
+					comments: comments.into(),
+					errors: errors.into(),
+					tokens: tokens.into(),
+					uri: uri.clone().into(),
+					rope: Rope::from_str(&source).into(),
+					source: source.into(),
+					scopes: scopes.into(),
+					ast: tree.into(),
+					token_refs: Default::default(),
+					inactive_ranges: inactive_ranges.into(),
+				}),
 				Err(error) => {
 					eprintln!("  Preprocessing error in {uri}:\n{error}");
 					None
