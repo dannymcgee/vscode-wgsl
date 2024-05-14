@@ -1,6 +1,7 @@
 mod chunk;
 mod directive;
 mod parser;
+pub mod traversal;
 
 use gramatika::{ArcStr, SpannedError};
 

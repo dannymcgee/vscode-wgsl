@@ -22,6 +22,7 @@ pub struct PreParsed {
 pub enum Section {
 	Text(Text),
 	Branch(Box<Branch>),
+	Definition(Text),
 }
 
 #[derive(DebugLisp)]
@@ -163,6 +164,10 @@ impl Parse for Section {
 
 	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
 		match input.peek().cloned() {
+			Some(Chunk::Definition(_, _)) => {
+				let (substr, span) = input.next().unwrap().as_inner();
+				Ok(Section::Definition(Text(substr, span)))
+			}
 			Some(Chunk::Line(_, _)) => Ok(Section::Text(parse_text(input)?)),
 			Some(Chunk::BranchStart(_, _)) => Ok(Section::Branch(Box::new(input.parse()?))),
 			Some(other) => {
@@ -263,7 +268,7 @@ impl Parse for Branch {
 impl Spanned for Section {
 	fn span(&self) -> Span {
 		match self {
-			Section::Text(inner) => inner.span(),
+			Section::Definition(inner) | Section::Text(inner) => inner.span(),
 			Section::Branch(inner) => inner.span(),
 		}
 	}

@@ -4,6 +4,9 @@ use gramatika::{DebugLisp, Span, Substr, Token as _};
 
 #[derive(Token, Lexer, DebugLispToken)]
 pub enum Chunk {
+	#[pattern = r"[ \t]*#define .+"]
+	Definition(Substr, Span),
+
 	#[pattern = r"[ \t]*#if(n?def)? .+"]
 	BranchStart(Substr, Span),
 

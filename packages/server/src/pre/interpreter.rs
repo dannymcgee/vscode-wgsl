@@ -1,172 +1,15 @@
-use std::{fmt::Write, sync::Arc};
+use std::sync::Arc;
 
 use bevy_utils::HashMap;
-use gramatika::{ArcStr, Spanned, SpannedError, Substr, Token as _};
-use lsp_types::Url;
+use gramatika::{ArcStr, Spanned, SpannedError, Token as _};
 use parser::{
-	expr::{BinaryExpr, Expr, IdentExpr, UnaryPostExpr, UnaryPreExpr},
-	pre::{self, Branch, DirectiveKind, Section},
+	expr::{BinaryExpr, Expr, UnaryPostExpr, UnaryPreExpr},
 	traversal::{FlowControl, Visitor, Walk},
-	Span, Text, Token,
+	Token,
 };
 
-use crate::documents::{IntakeError, WgslDocumentBundle};
-
-pub fn process(
-	uri: Url,
-	source: ArcStr,
-	defs: &HashMap<String, String>,
-) -> gramatika::Result<WgslDocumentBundle> {
-	eprintln!("  Preprocessing {uri}");
-
-	let (parsed, source, pre_parse_errors) = pre::parse(source);
-
-	let mut pruned = vec![];
-	prune_sections(&parsed.sections, source, defs, &mut pruned)?;
-
-	let mut text = String::new();
-	for (idx, (substr, span)) in pruned.iter().enumerate() {
-		if idx > 0 {
-			let prev = pruned[idx - 1].1;
-			if prev.end.line < span.start.line {
-				for _ in prev.end.line..span.start.line {
-					text.push('\n');
-				}
-				for _ in 0..span.start.character {
-					text.push(' ');
-				}
-			} else {
-				for _ in prev.end.character..span.start.character {
-					text.push(' ');
-				}
-			}
-		}
-		write!(&mut text, "{}", substr).unwrap();
-	}
-
-	eprintln!("  Pruned source for {uri}:");
-	for (idx, line) in text.lines().enumerate() {
-		eprintln!("  {:>4} | {line}", idx + 1);
-	}
-
-	match WgslDocumentBundle::new(&text, uri.clone()) {
-		Ok(mut bundle) => {
-			bundle.errors.extend(pre_parse_errors);
-
-			Ok(bundle)
-		}
-		Err(error) => match error {
-			IntakeError::NeedsPreprocessing(_, _, errors) => {
-				Err(errors.into_iter().next().unwrap())
-			}
-		},
-	}
-}
-
-fn prune_sections(
-	sections: &[Section],
-	source: ArcStr,
-	defs: &HashMap<String, String>,
-	pruned: &mut Vec<(Substr, Span)>,
-) -> gramatika::Result<()> {
-	for section in sections.iter() {
-		match section {
-			Section::Text(Text(text, span)) => {
-				pruned.push((text.clone(), *span));
-			}
-			Section::Branch(ref branch) => {
-				prune_branch(branch.as_ref(), source.clone(), defs, pruned)?;
-			}
-		}
-	}
-
-	Ok(())
-}
-
-fn prune_branch(
-	branch: &Branch,
-	source: ArcStr,
-	defs: &HashMap<String, String>,
-	pruned: &mut Vec<(Substr, Span)>,
-) -> gramatika::Result<()> {
-	use DirectiveKind::*;
-
-	let eval = match branch.directive.kind() {
-		directive @ (IfDef | IfNDef | ElseIfDef | ElseIfNDef) => {
-			let symbol = match branch.condition.as_ref() {
-				Some(Expr::Ident(IdentExpr::Leaf(token))) => token.lexeme(),
-				Some(Expr::Primary(inner)) => match inner.expr.as_ref() {
-					Expr::Ident(IdentExpr::Leaf(token)) => token.lexeme(),
-					other => {
-						return Err(SpannedError {
-							message: format!("Expected identifier, found {other:?}"),
-							source: source.clone(),
-							span: Some(branch.directive.span()),
-						});
-					}
-				},
-				Some(other) => {
-					return Err(SpannedError {
-						message: format!("Expected identifier, found {other:?}"),
-						source: source.clone(),
-						span: Some(branch.directive.span()),
-					});
-				}
-				None => {
-					return Err(SpannedError {
-						message: "ifdef must be followed by an identifier".into(),
-						source: source.clone(),
-						span: Some(branch.directive.span()),
-					})
-				}
-			};
-			let is_defined = defs.contains_key(symbol.as_str());
-
-			match directive {
-				IfDef | ElseIfDef => Value::Bool(is_defined),
-				IfNDef | ElseIfNDef => Value::Bool(!is_defined),
-				_ => unreachable!(),
-			}
-		}
-		Else => {
-			// If we've made it here, it's because the corresponding #if[n?def]
-			// evaluation was `false`
-			Value::Bool(true)
-		}
-		If | ElseIf => {
-			eprintln!(
-				"  WARN: Skipping evaluation of expression: {:?}",
-				branch.condition
-			);
-			Value::Bool(false)
-		}
-		Endif => {
-			return Err(SpannedError {
-				message: "Unexpected `#endif`".into(),
-				source: source.clone(),
-				span: Some(branch.directive.span()),
-			});
-		}
-	};
-
-	let coerced = match eval {
-		Value::Bool(value) => value,
-		Value::Float(f) if f == 0.0 => false,
-		Value::Int(0) | Value::Uint(0) => false,
-		_ => true,
-	};
-
-	if coerced {
-		prune_sections(&branch.body, source, defs, pruned)
-	} else if let Some(else_branch) = &branch.else_ {
-		prune_branch(else_branch.as_ref(), source, defs, pruned)
-	} else {
-		Ok(())
-	}
-}
-
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Value {
+pub enum Value {
 	Float(f32),
 	Uint(usize),
 	Int(isize),
@@ -175,7 +18,7 @@ enum Value {
 
 #[rustfmt::skip]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum BinOp {
+pub enum BinOp {
 	Math(BinMath),
 	Bitwise(BinBitwise),
 	Logical(BinLogic),
@@ -183,23 +26,23 @@ enum BinOp {
 
 #[rustfmt::skip]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum BinMath { Add, Sub, Mul, Div, Mod }
+pub enum BinMath { Add, Sub, Mul, Div, Mod }
 
 #[rustfmt::skip]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum BinBitwise { Or, Xor, And, LShift, RShift, }
+pub enum BinBitwise { Or, Xor, And, LShift, RShift, }
 
 #[rustfmt::skip]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum BinLogic { Or, And, Eq, NotEq, LessEq, Less, GreaterEq, Greater }
+pub enum BinLogic { Or, And, Eq, NotEq, LessEq, Less, GreaterEq, Greater }
 
 #[rustfmt::skip]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum PreOp { Neg, LogicNot, BitNot, Deref, Ref }
+pub enum PreOp { Neg, LogicNot, BitNot, Deref, Ref }
 
 #[rustfmt::skip]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum PostOp { Inc, Dec }
+pub enum PostOp { Inc, Dec }
 
 impl TryFrom<&Token> for BinMath {
 	type Error = ();
@@ -295,7 +138,7 @@ impl TryFrom<&Token> for PostOp {
 	}
 }
 
-struct Interpreter {
+pub struct Interpreter {
 	source: ArcStr,
 	defs: Arc<HashMap<String, String>>,
 	result: Option<gramatika::Result<Value>>,

@@ -29,6 +29,23 @@ export const preprocessor: TMGrammarScope = {
 			],
 		},
 		{
+			name: "meta.preprocessor.define.wgsl",
+			begin: /#define\b/,
+			beginCaptures: {
+				0: { name: "keyword.control.directive.define.wgsl" },
+			},
+			end: /(?=$)/,
+			patterns: [
+				{
+					match: /[_A-Z][_A-Z0-9]*/,
+					name: "entity.name.function.preprocessor.wgsl",
+				},
+				{
+					include: "source.wgsl",
+				},
+			],
+		},
+		{
 			begin: /#else\b/,
 			beginCaptures: {
 				0: { name: "meta.preprocessor.conditional.wgsl keyword.control.directive.else.wgsl" },
