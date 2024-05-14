@@ -6,26 +6,32 @@ use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::{
 	component::Component,
 	entity::Entity,
-	event::{EventReader, Events},
+	event::EventReader,
 	schedule::{common_conditions::resource_exists, IntoSystemConfigs, SystemSet},
 	system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
 };
-use bevy_utils::{smallvec::SmallVec, HashMap, HashSet};
-use gramatika::{ArcStr, ParseStreamer, Position, SpannedError, Substr};
+use bevy_utils::{HashMap, HashSet};
+use gramatika::{ArcStr, ParseStreamer, SpannedError, Substr, Token as _};
 use lsp_server::{Message, Notification};
 use lsp_types::{notification::Notification as _, Url};
-use parser::{comment::Comment, scopes::Scope, ParseResult, ParseStream, Span, SyntaxTree, Token};
+use parser::{
+	comment::Comment,
+	decl::{Decl, ImportPathDecl},
+	scopes::Scope,
+	ParseResult, ParseStream, Span, SyntaxTree, Token,
+};
 use ropey::Rope;
 
 use crate::{
 	config::Config,
 	ipc::{notify, Ipc},
 	lsp_extensions::{UnreadDependency, UnreadDependencyParams},
-	pre, utils,
+	pre::{self, PruneResult},
+	utils,
 	workspace::Workspace,
 };
 
-pub use intake::{IntakeError, WgslDocumentBundle};
+pub use intake::WgslDocumentBundle;
 
 mod intake;
 
@@ -44,10 +50,8 @@ impl Plugin for DocumentsPlugin {
 		app.add_systems(
 			Update,
 			(
-				intake::read_documents.pipe(intake::process_documents),
-				intake::preprocess_pending
-					.pipe(intake::process_documents)
-					.run_if(resource_exists::<Config>),
+				intake::read_documents,
+				intake::preprocess_pending.run_if(resource_exists::<Config>),
 				update_documents
 					.map(utils::log_error)
 					.run_if(resource_exists::<Config>),
@@ -80,6 +84,9 @@ pub struct DocumentUri(pub Url);
 
 #[derive(Component, Clone, Debug, Deref, DerefMut)]
 pub struct WgslSource(pub ArcStr);
+
+#[derive(Component, Clone, Debug, Deref, DerefMut)]
+pub struct WgslPrunedSource(pub ArcStr);
 
 #[derive(Component, Clone, Debug, Deref, DerefMut)]
 pub struct WgslTokens(pub Vec<Token>);
@@ -144,8 +151,10 @@ fn request_all_docs_in_workspace(
 	Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn update_documents(
 	mut cmd: Commands,
+	mut r_module_paths: ResMut<ModulePathsMap>,
 	r_documents: Res<DocumentsMap>,
 	r_config: Res<Config>,
 	mut er_doc_change: EventReader<notify::DocumentChange>,
@@ -158,6 +167,7 @@ fn update_documents(
 		&mut ParseErrors,
 		&mut WgslScopes,
 	)>,
+	// mut q_prune_results: Query<(&mut WgslPrunedSource, &mut InactiveRanges)>,
 ) -> anyhow::Result<()> {
 	for event in er_doc_change.read() {
 		eprintln!("  Updating document: {}", &event.text_document.uri);
@@ -174,27 +184,12 @@ fn update_documents(
 
 		for update in event.content_changes.iter() {
 			let range = update.range.unwrap();
-			let span = Span {
-				start: Position {
-					line: range.start.line as _,
-					character: range.start.character as _,
-				},
-				end: Position {
-					line: range.end.line as _,
-					character: range.end.character as _,
-				},
-			};
-			eprintln!("edit range: ({span:?})");
 
 			let line_start = rope.line_to_char(range.start.line as usize);
-			eprintln!("line start: {line_start}");
 			let edit_start = line_start + range.start.character as usize;
-			eprintln!("edit start: {edit_start}");
 
 			let line_end = rope.line_to_char(range.end.line as usize);
-			eprintln!("line end: {line_end}");
 			let edit_end = line_end + range.end.character as usize;
-			eprintln!("edit end: {edit_end}");
 
 			if edit_end - edit_start > 0 {
 				rope.remove(edit_start..edit_end);
@@ -203,8 +198,49 @@ fn update_documents(
 		}
 
 		let source = ArcStr::from(rope.to_string());
-		let (source, pruned_source, tokens, comments, errors, inactives, scopes, tree) =
-			pre::process(uri, source, &r_config.preprocessor.global_shader_defs)?;
+		let defs = &r_config.preprocessor.global_shader_defs;
+
+		let PruneResult {
+			original,
+			pruned,
+			inactive_spans,
+			mut errors,
+		} = pre::prune(uri, source, defs);
+
+		let was_pruned = pruned != original;
+
+		let mut parser = if was_pruned {
+			ParseStream::from(&pruned)
+		} else {
+			ParseStream::from(original.clone())
+		};
+
+		let tree = match parser.parse::<SyntaxTree>() {
+			Ok(tree) => tree,
+			Err(err) => {
+				errors.push(err);
+				SyntaxTree { inner: vec![] }
+			}
+		};
+
+		let ParseResult {
+			comments,
+			tokens,
+			source: parser_source,
+			errors: parse_errors,
+		} = parser.into_inner();
+
+		errors.extend(parse_errors);
+
+		let scopes = parser::scopes::build(&tree);
+
+		if let Some(import_path_decl) = find_import_path_decl(&tree) {
+			register_module_path(&mut r_module_paths, import_path_decl, uri);
+		}
+
+		if let Some(imported_symbols) = collect_imported_symbols(&tree) {
+			cmd.entity(entity).insert(ImportedSymbols(imported_symbols));
+		}
 
 		let (
 			mut doc_ast,
@@ -216,14 +252,70 @@ fn update_documents(
 		) = q_parse_results.get_mut(entity)?;
 
 		*doc_ast = tree.into();
-		*doc_source = source.into();
 		*doc_tokens = tokens.into();
 		*doc_comments = comments.into();
 		*doc_errors = errors.into();
 		*doc_scopes = scopes.into();
+		*doc_source = original.into();
 
-		eprintln!("  Inactive ranges: {inactives:#?}");
-		cmd.entity(entity).insert(InactiveRanges(inactives));
+		if was_pruned {
+			// if let Ok((mut doc_pruned, mut doc_inactives)) = q_prune_results.get_mut(entity) {
+			// 	*doc_pruned = WgslPrunedSource(parser_source);
+			// 	*doc_inactives = InactiveRanges(inactive_spans);
+			// } else {
+			cmd.entity(entity).insert((
+				WgslPrunedSource(parser_source),
+				InactiveRanges(inactive_spans),
+			));
+			// }
+		}
+
+		// if pruned != original {
+		// 	let mut parser = ParseStream::from(&pruned);
+		// 	let tree = match parser.parse::<SyntaxTree>() {
+		// 		Ok(tree) => tree,
+		// 		Err(err) => {
+		// 			errors.push(err);
+		// 			SyntaxTree { inner: vec![] }
+		// 		}
+		// 	};
+
+		// 	let ParseResult {
+		// 		comments,
+		// 		tokens,
+		// 		errors: parse_errors,
+		// 		source: pruned_source,
+		// 	} = parser.into_inner();
+
+		// 	errors.extend(parse_errors);
+
+		// 	if let Ok((mut doc_pruned_source, mut doc_inactives)) = q_prune_results.get_mut(entity)
+		// 	{
+		// 		*doc_pruned_source = WgslPrunedSource(pruned);
+		// 	}
+		// }
+
+		// let (source, pruned_source, tokens, comments, errors, inactives, scopes, tree) =
+		// 	pre::prune(uri, source, &r_config.preprocessor.global_shader_defs)?;
+
+		// let (
+		// 	mut doc_ast,
+		// 	mut doc_source,
+		// 	mut doc_tokens,
+		// 	mut doc_comments,
+		// 	mut doc_errors,
+		// 	mut doc_scopes,
+		// ) = q_parse_results.get_mut(entity)?;
+
+		// *doc_ast = tree.into();
+		// *doc_source = source.into();
+		// *doc_tokens = tokens.into();
+		// *doc_comments = comments.into();
+		// *doc_errors = errors.into();
+		// *doc_scopes = scopes.into();
+
+		// eprintln!("  Inactive ranges: {inactives:#?}");
+		// cmd.entity(entity).insert(InactiveRanges(inactives));
 	}
 
 	Ok(())
@@ -282,6 +374,61 @@ fn parse<S: Into<ArcStr>>(source: S) -> (SyntaxTree, ParseResult) {
 	};
 
 	(tree, parse_result)
+}
+
+pub fn find_import_path_decl(tree: &SyntaxTree) -> Option<&ImportPathDecl> {
+	tree.inner.iter().find_map(|decl| match decl {
+		Decl::ImportPath(decl) => Some(decl),
+		_ => None,
+	})
+}
+
+fn register_module_path(map: &mut ModulePathsMap, import_path_decl: &ImportPathDecl, uri: &Url) {
+	let module_path = import_path_decl
+		.qualified_path()
+		.iter()
+		.map(|token| {
+			let (substr, _) = token.as_inner();
+			substr
+		})
+		.collect();
+
+	map.insert(module_path, uri.clone());
+
+	eprintln!(
+		"  Module paths updated: `{}` -> {}",
+		import_path_decl.qualified_name(),
+		uri
+	);
+}
+
+fn collect_imported_symbols(tree: &SyntaxTree) -> Option<HashMap<Substr, Arc<[Substr]>>> {
+	let result = tree
+		.inner
+		.iter()
+		.filter_map(|decl| match decl {
+			Decl::Import(decl) => Some(decl),
+			_ => None,
+		})
+		.flat_map(|decl| {
+			decl.build_imported_symbols().into_iter().map(|symbol| {
+				let key = symbol.local_binding.lexeme();
+				let value = symbol
+					.qualified_path
+					.iter()
+					.map(|token| token.lexeme())
+					.collect::<Arc<[Substr]>>();
+
+				(key, value)
+			})
+		})
+		.collect::<HashMap<_, _>>();
+
+	if result.is_empty() {
+		None
+	} else {
+		Some(result)
+	}
 }
 
 impl From<Url> for DocumentUri {

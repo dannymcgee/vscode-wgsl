@@ -16,82 +16,72 @@ use crate::{documents::WgslDocumentBundle, pre::pruner::Pruner};
 mod interpreter;
 mod pruner;
 
-pub fn process(
-	uri: &Url,
-	source: ArcStr,
-	defs: &HashMap<String, String>,
-) -> gramatika::Result<(
-	ArcStr,
-	String,
-	Vec<Token>,
-	Vec<Comment>,
-	Vec<SpannedError>,
-	Vec<Span>,
-	Arc<Scope>,
-	SyntaxTree,
-)> {
+pub struct PruneResult {
+	pub original: ArcStr,
+	pub pruned: String,
+	pub inactive_spans: Vec<Span>,
+	pub errors: Vec<SpannedError>,
+}
+
+pub fn prune(uri: &Url, source: ArcStr, defs: &HashMap<String, String>) -> PruneResult {
 	eprintln!("  Preprocessing {uri}");
 
-	let (parsed, source, pre_parse_errors) = pre::parse(source);
+	let (parsed, source, mut errors) = pre::parse(source);
 
 	let mut pruner = Pruner::new(source, defs.clone());
 	parsed.walk(&mut pruner);
 
-	let pruned_source = pruner.write_output();
+	let pruned = pruner.write_output();
 
 	eprintln!("  Pruned source for {uri}:");
-	for (idx, line) in pruned_source.lines().enumerate() {
+	for (idx, line) in pruned.lines().enumerate() {
 		eprintln!("  {:>4} | {line}", idx + 1);
 	}
 
-	let mut parser = parser::ParseStream::from(&pruned_source);
-	let tree = parser.parse::<SyntaxTree>()?;
-	let ParseResult {
-		tokens,
-		comments,
-		mut errors,
-		..
-	} = parser.into_inner();
-
-	errors.extend(pre_parse_errors);
 	errors.extend(pruner.errors);
 
-	Ok((
-		// uri,
-		pruner.source,
-		pruned_source,
-		tokens,
-		comments,
+	PruneResult {
+		original: pruner.source,
+		pruned,
+		inactive_spans: pruner.inactive_spans,
 		errors,
-		pruner.inactive_branches,
-		parser::scopes::build(&tree),
-		tree,
-	))
+	}
 
-	// Ok(WgslDocumentBundle {
-	// 	uri: uri.into(),
-	// 	rope: Rope::new().into(),
-	// 	source: pruner.source.into(),
-	// 	tokens: tokens.into(),
-	// 	comments: comments.into(),
-	// 	errors: errors.into(),
-	// 	scopes: parser::scopes::build(&tree).into(),
-	// 	ast: tree.into(),
-	// 	token_refs: Default::default(),
-	// })
-
-	// match WgslDocumentBundle::new(&text, uri.clone()) {
-	// 	Ok(mut bundle) => {
-	// 		bundle.source = pruner.source.into();
-	// 		bundle.errors.extend(pre_parse_errors);
-	// 		bundle.errors.extend(pruner.errors);
-
-	// 		Ok(bundle)
-	// 	}
-	// 	Err(error) => match error {
-	// 		IntakeError::NeedsPreprocessing(_, _, errors) => {
-	// 			Err(errors.into_iter().next().unwrap())
-	// 		}
-	// 	},
+	// #[derive(Bundle)]
+	// pub struct WgslDocumentBundle {
+	// 	pub uri: DocumentUri,
+	// 	pub source: WgslSource,
+	// 	pub tokens: WgslTokens,
+	// 	pub comments: WgslComments,
+	// 	pub errors: ParseErrors,
+	// 	pub ast: WgslAst,
+	// 	pub rope: WgslRope,
+	// 	pub scopes: WgslScopes,
+	// 	pub token_refs: TokenReferences,
+	// 	pub inactive_ranges: InactiveRanges,
 	// }
+
+	// let mut parser = parser::ParseStream::from(&pruned_source);
+	// let tree = parser.parse::<SyntaxTree>()?;
+	// let ParseResult {
+	// 	tokens,
+	// 	comments,
+	// 	mut errors,
+	// 	..
+	// } = parser.into_inner();
+
+	// errors.extend(pre_parse_errors);
+	// errors.extend(pruner.errors);
+
+	// Ok((
+	// 	// uri,
+	// 	pruner.source,
+	// 	pruned_source,
+	// 	tokens,
+	// 	comments,
+	// 	errors,
+	// 	pruner.inactive_branches,
+	// 	parser::scopes::build(&tree),
+	// 	tree,
+	// ))
 }

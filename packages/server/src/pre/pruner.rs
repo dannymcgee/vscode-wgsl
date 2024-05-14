@@ -18,7 +18,7 @@ pub struct Pruner {
 	defs: HashMap<String, String>,
 	pub source: ArcStr,
 	pub pruned: Vec<(Substr, Span)>,
-	pub inactive_branches: Vec<Span>,
+	pub inactive_spans: Vec<Span>,
 	pub errors: Vec<SpannedError>,
 }
 
@@ -28,7 +28,7 @@ impl Pruner {
 			defs,
 			source,
 			pruned: vec![],
-			inactive_branches: vec![],
+			inactive_spans: vec![],
 			errors: vec![],
 		}
 	}
@@ -189,7 +189,7 @@ impl Visitor for Pruner {
 					let start = else_branch.body.first().unwrap().span();
 					let end = else_branch.body.last().unwrap().span();
 
-					self.inactive_branches.push(start.through(end));
+					self.inactive_spans.push(start.through(end));
 				}
 			}
 
@@ -201,7 +201,7 @@ impl Visitor for Pruner {
 				let start = branch.body.first().unwrap().span();
 				let end = branch.body.last().unwrap().span();
 
-				self.inactive_branches.push(start.through(end));
+				self.inactive_spans.push(start.through(end));
 			}
 
 			if let Some(else_branch) = &branch.else_ {

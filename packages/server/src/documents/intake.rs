@@ -1,26 +1,28 @@
 use core::fmt;
-use std::sync::Arc;
 
 use bevy_ecs::{
 	bundle::Bundle,
 	event::Events,
-	system::{Commands, In, Res, ResMut},
+	system::{Commands, Res, ResMut},
 };
-use bevy_utils::{smallvec::SmallVec, HashMap};
-use gramatika::{ArcStr, SpannedError, Substr, Token as _};
+use bevy_utils::HashMap;
+use gramatika::{ArcStr, SpannedError, Token as _};
 use lsp_types::Url;
-use parser::{
-	decl::{Decl, ImportPathDecl},
-	ParseResult, TokenKind,
-};
+use parser::{ParseResult, ParseStream, ParseStreamer, SyntaxTree, TokenKind};
 use ropey::Rope;
 
-use crate::{config::Config, ipc::notify, references::TokenReferences, utils::Canonicalize};
+use crate::{
+	config::Config,
+	ipc::notify,
+	pre::{self, PruneResult},
+	references::TokenReferences,
+	utils::Canonicalize,
+};
 
 use super::{
 	DocumentUri, DocumentsMap, ImportedSymbols, InactiveRanges, ModulePathsMap, ParseErrors,
-	PendingPreprocessing, PendingReads, WgslAst, WgslComments, WgslRope, WgslScopes, WgslSource,
-	WgslTokens,
+	PendingPreprocessing, PendingReads, WgslAst, WgslComments, WgslPrunedSource, WgslRope,
+	WgslScopes, WgslSource, WgslTokens,
 };
 
 #[derive(Bundle)]
@@ -98,193 +100,151 @@ impl WgslDocumentBundle {
 	}
 }
 
-type Bundles = SmallVec<[WgslDocumentBundle; 1]>;
-
 pub(super) fn read_documents(
+	mut cmd: Commands,
 	mut r_pending_reads: ResMut<PendingReads>,
-	mut e_doc_reads: ResMut<Events<notify::DocumentOpen>>,
-	r_config: Option<Res<Config>>,
 	mut r_pending_prepro: ResMut<PendingPreprocessing>,
-) -> Bundles {
-	e_doc_reads
-		.drain()
-		.filter_map(|event| {
-			let source = event.0.text_document.text;
-			let uri = event.0.text_document.uri;
+	mut r_documents: ResMut<DocumentsMap>,
+	mut r_module_paths: ResMut<ModulePathsMap>,
+	r_config: Option<Res<Config>>,
+	mut e_doc_reads: ResMut<Events<notify::DocumentOpen>>,
+) {
+	for event in e_doc_reads.drain() {
+		let source = event.0.text_document.text;
+		let uri = event.0.text_document.uri;
 
-			let canon_uri = uri.clone().into_canonical();
-			if r_pending_reads.contains(&canon_uri) {
-				r_pending_reads.remove(&canon_uri);
+		let canon_uri = uri.clone().into_canonical();
+		if r_pending_reads.contains(&canon_uri) {
+			r_pending_reads.remove(&canon_uri);
+		}
+
+		match WgslDocumentBundle::new(source, uri) {
+			Ok(bundle) => {
+				spawn_bundle(bundle, &mut cmd, &mut r_documents, &mut r_module_paths);
 			}
+			Err(IntakeError::NeedsPreprocessing(uri, source, _)) => {
+				eprintln!("  Needs preprocessing: {uri}");
+				if let Some(config) = r_config.as_ref() {
+					let defs = &config.preprocessor.global_shader_defs;
 
-			match WgslDocumentBundle::new(source, uri) {
-				Ok(bundle) => Some(bundle),
-				Err(IntakeError::NeedsPreprocessing(uri, source, _)) => {
-					eprintln!("  Needs preprocessing: {uri}");
-					match r_config.as_ref() {
-						Some(config) => match crate::pre::process(
-							&uri,
-							source,
-							&config.preprocessor.global_shader_defs,
-						) {
-							Ok((
-								source,
-								_pruned_source,
-								tokens,
-								comments,
-								errors,
-								inactive_ranges,
-								scopes,
-								tree,
-							)) => Some(WgslDocumentBundle {
-								comments: comments.into(),
-								errors: errors.into(),
-								tokens: tokens.into(),
-								uri: uri.into(),
-								rope: Rope::from_str(&source).into(),
-								source: source.into(),
-								scopes: scopes.into(),
-								ast: tree.into(),
-								token_refs: Default::default(),
-								inactive_ranges: inactive_ranges.into(),
-							}),
-							Err(error) => {
-								eprintln!("  Preprocessing error in {uri}:\n{error}");
-								None
-							}
-						},
-						None => {
-							r_pending_prepro.insert(uri, source);
-							None
-						}
-					}
+					spawn_preprocessed(
+						uri,
+						source,
+						&mut cmd,
+						&mut r_documents,
+						&mut r_module_paths,
+						defs,
+					);
+				} else {
+					r_pending_prepro.insert(uri, source);
 				}
 			}
-		})
-		.collect()
+		}
+	}
 }
 
 pub(super) fn preprocess_pending(
-	mut r_pending_prepro: ResMut<PendingPreprocessing>,
-	r_config: Res<Config>,
-) -> Bundles {
-	let result = r_pending_prepro
-		.iter()
-		.filter_map(|(uri, source)| {
-			match crate::pre::process(
-				uri,
-				source.clone(),
-				&r_config.preprocessor.global_shader_defs,
-			) {
-				Ok((
-					source,
-					_pruned_source,
-					tokens,
-					comments,
-					errors,
-					inactive_ranges,
-					scopes,
-					tree,
-				)) => Some(WgslDocumentBundle {
-					comments: comments.into(),
-					errors: errors.into(),
-					tokens: tokens.into(),
-					uri: uri.clone().into(),
-					rope: Rope::from_str(&source).into(),
-					source: source.into(),
-					scopes: scopes.into(),
-					ast: tree.into(),
-					token_refs: Default::default(),
-					inactive_ranges: inactive_ranges.into(),
-				}),
-				Err(error) => {
-					eprintln!("  Preprocessing error in {uri}:\n{error}");
-					None
-				}
-			}
-		})
-		.collect();
-
-	r_pending_prepro.clear();
-
-	result
-}
-
-pub(super) fn process_documents(
-	In(bundles): In<Bundles>,
 	mut cmd: Commands,
+	mut r_pending_prepro: ResMut<PendingPreprocessing>,
 	mut r_documents: ResMut<DocumentsMap>,
 	mut r_module_paths: ResMut<ModulePathsMap>,
+	r_config: Res<Config>,
 ) {
-	for bundle in bundles.into_iter() {
-		let uri = bundle.uri.as_ref();
-		eprintln!("  Parsed document: {uri}");
+	for (uri, source) in r_pending_prepro.drain() {
+		let defs = &r_config.preprocessor.global_shader_defs;
 
-		if let Some(import_path_decl) = find_import_path_decl(&bundle.ast) {
-			register_module_path(&mut r_module_paths, import_path_decl, &bundle.uri);
+		spawn_preprocessed(
+			uri,
+			source,
+			&mut cmd,
+			&mut r_documents,
+			&mut r_module_paths,
+			defs,
+		);
+	}
+}
+
+fn spawn_preprocessed(
+	uri: Url,
+	source: ArcStr,
+	cmd: &mut Commands,
+	documents: &mut DocumentsMap,
+	module_paths: &mut ModulePathsMap,
+	defs: &HashMap<String, String>,
+) {
+	let PruneResult {
+		original,
+		pruned,
+		inactive_spans,
+		mut errors,
+	} = pre::prune(&uri, source, defs);
+
+	let mut parser = ParseStream::from(&pruned);
+	let tree = match parser.parse::<SyntaxTree>() {
+		Ok(tree) => tree,
+		Err(err) => {
+			errors.push(err);
+			SyntaxTree { inner: vec![] }
 		}
+	};
 
-		let uri = bundle.uri.0.clone();
-		let entity = match collect_imported_symbols(&bundle.ast) {
-			Some(symbols) => cmd.spawn((bundle, ImportedSymbols(symbols))).id(),
-			None => cmd.spawn(bundle).id(),
-		};
+	let ParseResult {
+		comments,
+		tokens,
+		errors: parse_errors,
+		source: pruned_source,
+	} = parser.into_inner();
 
-		r_documents.insert(uri, entity);
+	errors.extend(parse_errors);
+
+	let scopes = parser::scopes::build(&tree);
+
+	if let Some(import_path_decl) = super::find_import_path_decl(&tree) {
+		super::register_module_path(module_paths, import_path_decl, &uri);
 	}
-}
 
-pub(super) fn find_import_path_decl(ast: &WgslAst) -> Option<&ImportPathDecl> {
-	ast.inner.iter().find_map(|decl| match decl {
-		Decl::ImportPath(decl) => Some(decl),
-		_ => None,
-	})
-}
+	let imported_symbols = super::collect_imported_symbols(&tree);
+	let entity = cmd
+		.spawn((
+			DocumentUri(uri.clone()),
+			WgslRope::from(Rope::from_str(&original)),
+			WgslSource(original),
+			WgslPrunedSource(pruned_source),
+			WgslTokens(tokens),
+			WgslComments(comments),
+			ParseErrors(errors),
+			WgslAst(tree),
+			WgslScopes(scopes),
+			TokenReferences::default(),
+			InactiveRanges(inactive_spans),
+		))
+		.id();
 
-fn register_module_path(map: &mut ModulePathsMap, import_path_decl: &ImportPathDecl, uri: &Url) {
-	let module_path = import_path_decl
-		.qualified_path()
-		.iter()
-		.map(|token| {
-			let (substr, _) = token.as_inner();
-			substr
-		})
-		.collect();
-
-	map.insert(module_path, uri.clone());
-
-	eprintln!(
-		"  Module paths updated: `{}` -> {}",
-		import_path_decl.qualified_name(),
-		uri
-	);
-}
-
-fn collect_imported_symbols(ast: &WgslAst) -> Option<HashMap<Substr, Arc<[Substr]>>> {
-	let result = ast
-		.inner
-		.iter()
-		.filter_map(|decl| match decl {
-			Decl::Import(decl) => Some(decl),
-			_ => None,
-		})
-		.flat_map(|decl| {
-			decl.build_imported_symbols().into_iter().map(|symbol| {
-				let key = symbol.local_binding.lexeme();
-				let value = symbol
-					.qualified_path
-					.iter()
-					.map(|token| token.lexeme())
-					.collect::<Arc<[Substr]>>();
-
-				(key, value)
-			})
-		})
-		.collect::<HashMap<_, _>>();
-
-	if result.is_empty() {
-		None
-	} else {
-		Some(result)
+	if let Some(imported_symbols) = imported_symbols {
+		cmd.entity(entity).insert(ImportedSymbols(imported_symbols));
 	}
+
+	documents.insert(uri, entity);
+}
+
+fn spawn_bundle(
+	bundle: WgslDocumentBundle,
+	cmd: &mut Commands,
+	documents: &mut DocumentsMap,
+	module_paths: &mut ModulePathsMap,
+) {
+	if let Some(import_path_decl) = super::find_import_path_decl(&bundle.ast) {
+		super::register_module_path(module_paths, import_path_decl, &bundle.uri);
+	}
+
+	let uri = bundle.uri.0.clone();
+	let imported_symbols = super::collect_imported_symbols(&bundle.ast);
+
+	let entity = cmd.spawn(bundle).id();
+
+	if let Some(imported_symbols) = imported_symbols {
+		cmd.entity(entity).insert(ImportedSymbols(imported_symbols));
+	}
+
+	documents.insert(uri, entity);
 }
