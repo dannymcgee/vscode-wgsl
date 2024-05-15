@@ -1084,9 +1084,11 @@ dependencies = [
  "lsp-server",
  "lsp-types",
  "naga",
+ "parking_lot",
  "ropey",
  "serde",
  "serde_json",
+ "snapshot",
  "wgsl-parser",
 ]
 

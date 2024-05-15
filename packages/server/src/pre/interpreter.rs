@@ -203,6 +203,7 @@ impl Interpreter {
 	) -> gramatika::Result<Value> {
 		match (lhs, op, rhs) {
 			(lhs, BinOp::Logical(op), rhs) => self.eval_logical_binary_expr(lhs, op, rhs, op_token),
+			(lhs, BinOp::Math(op), rhs) => self.eval_binary_math_expr(lhs, op, rhs, op_token),
 			_ => todo!(),
 		}
 	}
@@ -336,6 +337,128 @@ impl Interpreter {
 			}
 			// lhs >= rhs -> rhs <= lhs
 			(lhs, GreaterEq, rhs) => self.eval_logical_binary_expr(rhs, LessEq, lhs, op_token),
+		}
+	}
+
+	fn eval_binary_math_expr(
+		&self,
+		lhs: Value,
+		op: BinMath,
+		rhs: Value,
+		op_token: &Token,
+	) -> gramatika::Result<Value> {
+		use BinMath::*;
+		use Value::*;
+
+		match (lhs, op, rhs) {
+			(Bool(_), _, _) | (_, _, Bool(_)) => Err(SpannedError {
+				message: format!("Cannot use operator {op_token} to combine booleans"),
+				source: self.source.clone(),
+				span: Some(op_token.span()),
+			}),
+			// Overflow checks (non-exhaustive but probably better than nothing)
+			(Uint(lhs), Sub, Uint(rhs)) if rhs > lhs => {
+				let lhs = Int(lhs as isize);
+				let rhs = Int(rhs as isize);
+				self.eval_binary_math_expr(lhs, op, rhs, op_token)
+			}
+			(Int(lhs), Add, Int(rhs))
+				if (lhs > 0 && rhs > 0)
+					&& (lhs as usize + rhs as usize) > (isize::MAX as usize) =>
+			{
+				let lhs = Uint(lhs as usize);
+				let rhs = Uint(rhs as usize);
+				self.eval_binary_math_expr(lhs, op, rhs, op_token)
+			}
+			(Uint(lhs), Add, Uint(rhs)) if (lhs as u128 + rhs as u128) > (usize::MAX as u128) => {
+				Err(SpannedError {
+					message: "Attempted to add with overflow".into(),
+					source: self.source.clone(),
+					span: Some(op_token.span()),
+				})
+			}
+			(Uint(lhs), Mul, Uint(rhs)) if (lhs as u128 * rhs as u128) > (usize::MAX as u128) => {
+				Err(SpannedError {
+					message: "Attempted to multiply with overflow".into(),
+					source: self.source.clone(),
+					span: Some(op_token.span()),
+				})
+			}
+			(Int(lhs), Mul, Int(rhs))
+				if ((lhs > 0 && rhs > 0) || (lhs < 0 && rhs < 0))
+					&& (lhs.unsigned_abs() as u128 * rhs.unsigned_abs() as u128)
+						<= (usize::MAX as u128)
+					&& (lhs.unsigned_abs() * rhs.unsigned_abs()) > (isize::MAX as usize) =>
+			{
+				let lhs = Uint(lhs.unsigned_abs());
+				let rhs = Uint(rhs.unsigned_abs());
+				self.eval_binary_math_expr(lhs, op, rhs, op_token)
+			}
+			(Float(lhs), Mul, Float(rhs)) if (lhs as f64 * rhs as f64) > (f32::MAX as f64) => {
+				Err(SpannedError {
+					message: "Attempted to multiply with overflow".into(),
+					source: self.source.clone(),
+					span: Some(op_token.span()),
+				})
+			}
+			(Float(_), Div, Float(rhs)) if rhs == 0.0 => Err(SpannedError {
+				message: "Attempted to divide by zero".into(),
+				source: self.source.clone(),
+				span: Some(op_token.span()),
+			}),
+			(Float(lhs), Div, Float(rhs)) if (lhs as f64 / rhs as f64) > (f32::MAX as f64) => {
+				Err(SpannedError {
+					message: "Attempted to divide with overflow".into(),
+					source: self.source.clone(),
+					span: Some(op_token.span()),
+				})
+			}
+			// Happy path
+			// +
+			(Int(lhs), Add, Int(rhs)) => Ok(Int(lhs + rhs)),
+			(Uint(lhs), Add, Uint(rhs)) => Ok(Uint(lhs + rhs)),
+			(Float(lhs), Add, Float(rhs)) => Ok(Float(lhs + rhs)),
+			// -
+			(Int(lhs), Sub, Int(rhs)) => Ok(Int(lhs - rhs)),
+			(Uint(lhs), Sub, Uint(rhs)) => Ok(Uint(lhs - rhs)),
+			(Float(lhs), Sub, Float(rhs)) => Ok(Float(lhs - rhs)),
+			// *
+			(Int(lhs), Mul, Int(rhs)) => Ok(Int(lhs * rhs)),
+			(Uint(lhs), Mul, Uint(rhs)) => Ok(Uint(lhs * rhs)),
+			(Float(lhs), Mul, Float(rhs)) => Ok(Float(lhs * rhs)),
+			// /
+			(Float(lhs), Div, Float(rhs)) => Ok(Float(lhs / rhs)),
+			// %
+			(Int(lhs), Mod, Int(rhs)) => Ok(Int(lhs % rhs)),
+			(Uint(lhs), Mod, Uint(rhs)) => Ok(Uint(lhs % rhs)),
+			(Float(lhs), Mod, Float(rhs)) => Ok(Float(lhs % rhs)),
+			// Coercion
+			(lhs, Div, Int(rhs)) => {
+				let lhs = Float(coerce_f32(lhs));
+				let rhs = Float(rhs as f32);
+				self.eval_binary_math_expr(lhs, op, rhs, op_token)
+			}
+			(lhs, Div, Uint(rhs)) => {
+				let lhs = Float(coerce_f32(lhs));
+				let rhs = Float(rhs as f32);
+				self.eval_binary_math_expr(lhs, op, rhs, op_token)
+			}
+			(Int(lhs), op, Uint(rhs)) => {
+				let rhs = Int(rhs as isize);
+				self.eval_binary_math_expr(Int(lhs), op, rhs, op_token)
+			}
+			(Uint(lhs), op, Int(rhs)) => {
+				let lhs = Int(lhs as isize);
+				self.eval_binary_math_expr(lhs, op, Int(rhs), op_token)
+			}
+			(Float(lhs), op, rhs) => {
+				let rhs = coerce_f32(rhs);
+				self.eval_binary_math_expr(Float(lhs), op, Float(rhs), op_token)
+			}
+			(lhs, op, Float(rhs)) => {
+				let lhs = coerce_f32(lhs);
+				self.eval_binary_math_expr(Float(lhs), op, Float(rhs), op_token)
+			}
 		}
 	}
 }
@@ -659,11 +782,15 @@ fn coerce_f32(value: Value) -> f32 {
 
 #[cfg(test)]
 mod tests {
+	use snapshot::{begin_snapshots, snapshot, snapshot_test};
+
 	use gramatika::arcstr;
 
 	use crate::testing::token;
 
 	use super::{BinLogic, Interpreter, Value};
+
+	begin_snapshots!();
 
 	macro_rules! eval {
 		($expr:literal) => {
@@ -719,6 +846,27 @@ mod tests {
 			}),
 			Ok(Value::Bool(true)),
 		);
+	}
+
+	#[snapshot_test]
+	fn eval_binary_math_expressions() {
+		assert_matches!(eval!("2 + 2"), Ok(Value::Uint(4)));
+		assert_matches!(eval!("2 - 5"), Ok(Value::Int(-3)));
+		assert_matches!(eval!("5 * 5"), Ok(Value::Uint(25)));
+		assert_matches!(eval!("2 + 2 == 4"), Ok(Value::Bool(true)));
+		assert_matches!(eval!("3 + 3 / 3 == 4"), Ok(Value::Bool(true)));
+		assert_matches!(eval!("-2 * 42 == -84"), Ok(Value::Bool(true)));
+		assert_matches!(eval!("-2 * 42 < -82"), Ok(Value::Bool(true)));
+
+		let Err(error) = eval!("5 / 0") else {
+			panic!("Expected division by zero to emit an error");
+		};
+		snapshot!("{error}");
+
+		let Err(error) = eval!("9223372036854775807 * 9223372036854775807") else {
+			panic!("Expected i64::MAX * i64::MAX to emit an error");
+		};
+		snapshot!("{error}");
 	}
 
 	mod eval_binary_expr {

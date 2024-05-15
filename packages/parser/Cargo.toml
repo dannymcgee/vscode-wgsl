@@ -22,7 +22,7 @@ gramatika = { workspace = true }
 itertools = "0.12"
 lazy_static = "1.4"
 lsp-types = "0.95"
-parking_lot = "0.12"
+parking_lot = { workspace = true }
 
 [dev-dependencies]
 parking_lot = "0.12"

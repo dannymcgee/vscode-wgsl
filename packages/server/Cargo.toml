@@ -26,3 +26,7 @@ serde_json = "1"
 package = "wgsl-parser"
 path = "../parser"
 features = ["preprocessing"]
+
+[dev-dependencies]
+parking_lot = { workspace = true }
+snapshot = { path = "../../tools/snapshot" }

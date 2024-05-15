@@ -241,9 +241,8 @@ fn make_snapshot_check_and_update_stmts(
 				} else {
 					::core::panic!(
 						"Snapshot for {filename:?} does not match!\n\
-						Review the diff below and run `nx test parser --update` to update the snapshot:\n\
-						{}",
-						crate::tests::diff(&existing, &#snapshot),
+						run `nx test <project> --update` to update the snapshot",
+						// crate::tests::diff(&existing, &#snapshot), // TODO
 					);
 				}
 			}

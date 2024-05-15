@@ -11,6 +11,7 @@ members = [
 anyhow = "1.0"
 bitflags = "2.5"
 gramatika = "0.5"
+parking_lot = "0.12"
 
 [profile.dev-custom]
 inherits = "dev"
