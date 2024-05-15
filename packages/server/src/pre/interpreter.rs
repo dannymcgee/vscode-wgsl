@@ -3,9 +3,9 @@ use std::sync::Arc;
 use bevy_utils::HashMap;
 use gramatika::{ArcStr, Spanned, SpannedError, Token as _};
 use parser::{
-	expr::{BinaryExpr, Expr, UnaryPostExpr, UnaryPreExpr},
+	expr::{BinaryExpr, BitcastExpr, Expr, FnCallExpr, IdentExpr, UnaryPostExpr, UnaryPreExpr},
 	traversal::{FlowControl, Visitor, Walk},
-	Token,
+	Token, TokenKind,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -345,6 +345,190 @@ where S: Into<ArcStr>
 }
 
 impl Visitor for Interpreter {
+	fn visit_assignment_expr(&mut self, expr: &BinaryExpr) -> FlowControl {
+		if self.result.is_some() {
+			return FlowControl::Break;
+		}
+
+		self.result = Some(Err(SpannedError {
+			message: "Cannot evaluate assignment at compile time".into(),
+			source: self.source.clone(),
+			span: Some(expr.span()),
+		}));
+
+		FlowControl::Break
+	}
+
+	fn visit_fn_call_expr(&mut self, expr: &FnCallExpr) -> FlowControl {
+		if self.result.is_some() {
+			return FlowControl::Break;
+		}
+
+		self.result = Some(Err(SpannedError {
+			message: "Cannot evaluate function call at compile time".into(),
+			source: self.source.clone(),
+			span: Some(expr.span()),
+		}));
+
+		FlowControl::Break
+	}
+
+	fn visit_bitcast_expr(&mut self, expr: &BitcastExpr) -> FlowControl {
+		if self.result.is_some() {
+			return FlowControl::Break;
+		}
+
+		self.result = Some(Err(SpannedError {
+			message: "Cannot evaluate bitcasts at compile time".into(),
+			source: self.source.clone(),
+			span: Some(expr.span()),
+		}));
+
+		FlowControl::Break
+	}
+
+	fn visit_literal_expr(&mut self, token: &Token) {
+		if self.result.is_some() {
+			return;
+		}
+
+		use TokenKind::*;
+
+		let lexeme = token.lexeme();
+		let result = match token.kind() {
+			IntLiteral if lexeme.ends_with('u') => {
+				match &lexeme[..lexeme.len() - 1].parse::<usize>() {
+					Ok(value) => Ok(Value::Uint(*value)),
+					Err(err) => Err(SpannedError {
+						message: format!("{err}"),
+						source: self.source.clone(),
+						span: Some(token.span()),
+					}),
+				}
+			}
+			IntLiteral if lexeme.ends_with('i') => {
+				match &lexeme[..lexeme.len() - 1].parse::<isize>() {
+					Ok(value) => Ok(Value::Int(*value)),
+					Err(err) => Err(SpannedError {
+						message: format!("{err}"),
+						source: self.source.clone(),
+						span: Some(token.span()),
+					}),
+				}
+			}
+			IntLiteral => match lexeme.parse::<usize>() {
+				Ok(value) => Ok(Value::Uint(value)),
+				Err(err) => Err(SpannedError {
+					message: format!("{err}"),
+					source: self.source.clone(),
+					span: Some(token.span()),
+				}),
+			},
+			FloatLiteral if lexeme.ends_with('f') || lexeme.ends_with('h') => {
+				match &lexeme[..lexeme.len() - 1].parse::<f32>() {
+					Ok(value) => Ok(Value::Float(*value)),
+					Err(err) => Err(SpannedError {
+						message: format!("{err}"),
+						source: self.source.clone(),
+						span: Some(token.span()),
+					}),
+				}
+			}
+			FloatLiteral => match lexeme.parse::<f32>() {
+				Ok(value) => Ok(Value::Float(value)),
+				Err(err) => Err(SpannedError {
+					message: format!("{err}"),
+					source: self.source.clone(),
+					span: Some(token.span()),
+				}),
+			},
+			Keyword if lexeme == "true" => Ok(Value::Bool(true)),
+			Keyword if lexeme == "false" => Ok(Value::Bool(false)),
+			other => Err(SpannedError {
+				message: format!("Unexpected {other:?} token in literal expression"),
+				source: self.source.clone(),
+				span: Some(token.span()),
+			}),
+		};
+
+		self.result = Some(result);
+	}
+
+	fn visit_ident_expr(&mut self, expr: &IdentExpr) {
+		if self.result.is_some() {
+			return;
+		}
+
+		match expr {
+			IdentExpr::Namespaced(_) => {
+				self.result = Some(Err(SpannedError {
+					message: "Cannot resolve a namespaced identifier during pre-parsing".into(),
+					source: self.source.clone(),
+					span: Some(expr.span()),
+				}));
+			}
+			IdentExpr::Leaf(ident) => {
+				let lexeme = ident.lexeme();
+
+				if self.defs.contains_key(lexeme.as_str()) {
+					let value = &self.defs[lexeme.as_str()];
+
+					if value.is_empty() {
+						self.result = Some(Err(SpannedError {
+							message: "Cannot evaluate an empty definition".into(),
+							source: self.source.clone(),
+							span: Some(expr.span()),
+						}));
+
+						return;
+					}
+
+					if value == "true" {
+						self.result = Some(Ok(Value::Bool(true)));
+						return;
+					}
+					if value == "false" {
+						self.result = Some(Ok(Value::Bool(false)));
+						return;
+					}
+
+					let matched = None
+						.or_else(|| Token::match_float_literal(value))
+						.or_else(|| Token::match_int_literal(value));
+
+					if let Some((start, end, kind)) = matched {
+						if (end - start) == value.len() {
+							let token = match kind {
+								TokenKind::FloatLiteral => {
+									Token::FloatLiteral(value.into(), ident.span())
+								}
+								TokenKind::IntLiteral => {
+									Token::IntLiteral(value.into(), ident.span())
+								}
+								_ => unreachable!(),
+							};
+
+							self.visit_literal_expr(&token);
+							return;
+						}
+					}
+
+					self.result = Some(Err(SpannedError {
+						message: format!("Failed to parse defined value `{lexeme}`"),
+						source: self.source.clone(),
+						span: Some(ident.span()),
+					}));
+				} else {
+					self.result = Some(Err(SpannedError {
+						message: format!("`{ident}` is undefined"),
+						source: self.source.clone(),
+						span: Some(ident.span()),
+					}));
+				}
+			}
+		}
+	}
+
 	fn visit_unary_pre_expr(&mut self, expr: &UnaryPreExpr) -> FlowControl {
 		if self.result.is_some() {
 			return FlowControl::Break;
@@ -477,9 +661,11 @@ mod tests {
 
 	use super::{BinLogic, Interpreter, Value};
 
-	#[allow(unused_macros)]
 	macro_rules! eval {
-		($expr:literal) => {{
+		($expr:literal) => {
+			eval!($expr, defs!())
+		};
+		($expr:literal, $defs:expr) => {{
 			use ::gramatika::ParseStreamer;
 			use ::parser::traversal::Walk;
 
@@ -487,17 +673,48 @@ mod tests {
 			let mut parser = ::parser::ParseStream::from(source.clone());
 			let expr = parser.parse::<::parser::expr::Expr>().unwrap();
 
-			let mut interpreter = super::Interpreter::new(source);
+			let mut interpreter =
+				super::Interpreter::with_defs(source, ::std::sync::Arc::new($defs));
 			expr.walk(&mut interpreter);
 
 			interpreter.result.unwrap()
 		}};
 	}
 
+	macro_rules! defs {
+		($( $key:literal : $value:literal ),* $(,)?) => {{
+			#[allow(unused_mut)]
+			let mut defs = ::bevy_utils::HashMap::default();
+			$( defs.insert($key.to_string(), $value.to_string()); )*
+
+			defs
+		}}
+	}
+
 	macro_rules! assert_matches {
 		($( $tt:tt )*) => {
 			::std::assert!(::std::matches!( $($tt)* ))
 		}
+	}
+
+	#[test]
+	fn eval_logical_binary_expressions() {
+		assert_matches!(eval!("4 > 2"), Ok(Value::Bool(true)));
+		assert_matches!(eval!("2 == 2"), Ok(Value::Bool(true)));
+		assert_matches!(eval!("2 != 2"), Ok(Value::Bool(false)));
+		assert_matches!(eval!("2.5 > 2"), Ok(Value::Bool(true)));
+		assert_matches!(eval!("-2.5 < -2"), Ok(Value::Bool(true)));
+		assert_matches!(eval!("-2.0 <= -2"), Ok(Value::Bool(true)));
+	}
+
+	#[test]
+	fn eval_logical_binary_expression_with_defs() {
+		assert_matches!(
+			eval!("AVAILABLE_STORAGE_BUFFER_BINDINGS >= 3", defs! {
+				"AVAILABLE_STORAGE_BUFFER_BINDINGS": "8",
+			}),
+			Ok(Value::Bool(true)),
+		);
 	}
 
 	mod eval_binary_expr {
