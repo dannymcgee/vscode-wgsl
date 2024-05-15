@@ -204,7 +204,7 @@ impl Interpreter {
 		match (lhs, op, rhs) {
 			(lhs, BinOp::Logical(op), rhs) => self.eval_logical_binary_expr(lhs, op, rhs, op_token),
 			(lhs, BinOp::Math(op), rhs) => self.eval_binary_math_expr(lhs, op, rhs, op_token),
-			_ => todo!(),
+			(lhs, BinOp::Bitwise(op), rhs) => self.eval_binary_bitwise_expr(lhs, op, rhs, op_token),
 		}
 	}
 
@@ -460,6 +460,21 @@ impl Interpreter {
 				self.eval_binary_math_expr(Float(lhs), op, Float(rhs), op_token)
 			}
 		}
+	}
+
+	fn eval_binary_bitwise_expr(
+		&self,
+		_lhs: Value,
+		_op: BinBitwise,
+		_rhs: Value,
+		op_token: &Token,
+	) -> gramatika::Result<Value> {
+		// TODO
+		Err(SpannedError {
+			message: "Bitwise operations not currently supported by the pre-parser".into(),
+			source: self.source.clone(),
+			span: Some(op_token.span()),
+		})
 	}
 }
 
