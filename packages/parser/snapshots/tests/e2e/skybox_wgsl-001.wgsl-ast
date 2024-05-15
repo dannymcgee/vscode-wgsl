@@ -322,8 +322,11 @@ tests::e2e::skybox_wgsl / #1
                                   (Expr::Primary (PrimaryExpr
                                     expr: (Expr::Literal `2.0` (FloatLiteral (29:58..29:61))),
                                   )),
-                                  (Expr::Primary (PrimaryExpr
-                                    expr: (Expr::Literal `-2.0` (FloatLiteral (29:63..29:67))),
+                                  (Expr::UnaryPre (UnaryPreExpr
+                                    op: `-` (Operator (29:63..29:64)),
+                                    expr: (Expr::Primary (PrimaryExpr
+                                      expr: (Expr::Literal `2.0` (FloatLiteral (29:64..29:67))),
+                                    )),
                                   )),
                                 ],
                                 brace_close: `)` (Brace (29:67..29:68)),
@@ -340,8 +343,11 @@ tests::e2e::skybox_wgsl / #1
                             arguments: (ArgumentList
                               brace_open: `(` (Brace (29:75..29:76)),
                               arguments: [
-                                (Expr::Primary (PrimaryExpr
-                                  expr: (Expr::Literal `-1.0` (FloatLiteral (29:76..29:80))),
+                                (Expr::UnaryPre (UnaryPreExpr
+                                  op: `-` (Operator (29:76..29:77)),
+                                  expr: (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Literal `1.0` (FloatLiteral (29:77..29:80))),
+                                  )),
                                 )),
                                 (Expr::Primary (PrimaryExpr
                                   expr: (Expr::Literal `1.0` (FloatLiteral (29:82..29:85))),
@@ -792,8 +798,11 @@ tests::e2e::skybox_wgsl / #1
                                 (Expr::Primary (PrimaryExpr
                                   expr: (Expr::Literal `1.0` (FloatLiteral (76:76..76:79))),
                                 )),
-                                (Expr::Primary (PrimaryExpr
-                                  expr: (Expr::Literal `-1.0` (FloatLiteral (76:81..76:85))),
+                                (Expr::UnaryPre (UnaryPreExpr
+                                  op: `-` (Operator (76:81..76:82)),
+                                  expr: (Expr::Primary (PrimaryExpr
+                                    expr: (Expr::Literal `1.0` (FloatLiteral (76:82..76:85))),
+                                  )),
                                 )),
                               ],
                               brace_close: `)` (Brace (76:85..76:86)),
@@ -1254,12 +1263,14 @@ ERROR: Expected Ident
 `(` (Brace (29:57..29:58))
 `2.0` (FloatLiteral (29:58..29:61))
 `,` (Punct (29:61..29:62))
-`-2.0` (FloatLiteral (29:63..29:67))
+`-` (Operator (29:63..29:64))
+`2.0` (FloatLiteral (29:64..29:67))
 `)` (Brace (29:67..29:68))
 `+` (Operator (29:69..29:70))
 `vec2` (Type (29:71..29:75))
 `(` (Brace (29:75..29:76))
-`-1.0` (FloatLiteral (29:76..29:80))
+`-` (Operator (29:76..29:77))
+`1.0` (FloatLiteral (29:77..29:80))
 `,` (Punct (29:80..29:81))
 `1.0` (FloatLiteral (29:82..29:85))
 `)` (Brace (29:85..29:86))
@@ -1406,7 +1417,8 @@ ERROR: Expected Ident
 `|` (Plain (50:16..50:17))
 ``.` (Plain (50:19..50:21))
 `//` (CommentStart (51:1..51:3))
-`-1` (Plain (51:4..51:6))
+`-` (Plain (51:4..51:5))
+`1` (Plain (51:5..51:6))
 `|` (Plain (51:7..51:8))
 `0` (Plain (51:10..51:11))
 `--` (Plain (51:11..51:13))
@@ -1429,7 +1441,8 @@ ERROR: Expected Ident
 `--` (Plain (52:20..52:22))
 `-` (Plain (52:22..52:23))
 `//` (CommentStart (53:1..53:3))
-`-1` (Plain (53:9..53:11))
+`-` (Plain (53:9..53:10))
+`1` (Plain (53:10..53:11))
 `0` (Plain (53:13..53:14))
 `1` (Plain (53:16..53:17))
 `2` (Plain (53:19..53:20))
@@ -1607,7 +1620,8 @@ ERROR: Expected Ident
 `,` (Punct (76:74..76:75))
 `1.0` (FloatLiteral (76:76..76:79))
 `,` (Punct (76:79..76:80))
-`-1.0` (FloatLiteral (76:81..76:85))
+`-` (Operator (76:81..76:82))
+`1.0` (FloatLiteral (76:82..76:85))
 `)` (Brace (76:85..76:86))
 `)` (Brace (76:86..76:87))
 `*` (Operator (76:88..76:89))

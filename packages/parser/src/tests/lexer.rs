@@ -62,11 +62,8 @@ fn unrecognized_input() {
 fn decimal_float_literal() {
 	snapshot!("{}", tokens![
 		"42.42",
-		"-42.42",
 		".42",
 		"42.",
-		"-42.",
-		"-.42",
 		"42.42e10",
 		"42.42e-10",
 		"42.42e+10",
@@ -83,12 +80,9 @@ fn decimal_float_literal() {
 fn hex_float_literal() {
 	snapshot!("{}", tokens![
 		"0x42a.42",
-		"-0x42a.42",
 		"0x.42a",
 		"0x42a.",
-		"-0x42a.",
-		"-0x.42a",
-		"-0x42a.42p10",
+		"0x42a.42p10",
 		"0x42a.42p-10",
 		"0x42a.42p+10",
 		"0x42a.p10",
@@ -103,11 +97,19 @@ fn hex_float_literal() {
 	]);
 }
 
+#[rustfmt::skip]
 #[snapshot_test]
 fn int_literal() {
 	snapshot!("{}", tokens![
-		"0", "42", "-42", "0x42a", "-0x42a", "0u", "0i", "42u", "-42u", "42i", "-42i", "0x42Au",
-		"-0x42Au", "0x42Ai", "-0x42Ai",
+		"0",
+		"42",
+		"0x42a",
+		"0u",
+		"0i",
+		"42u",
+		"42i",
+		"0x42Au",
+		"0x42Ai",
 	]);
 }
 

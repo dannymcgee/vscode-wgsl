@@ -73,8 +73,11 @@ tests::e2e::bevy_pbr_shadows / #1
               (Expr::Primary (PrimaryExpr
                 expr: (Expr::Literal `1.0` (FloatLiteral (10:42..10:45))),
               )),
-              (Expr::Primary (PrimaryExpr
-                expr: (Expr::Literal `-1.0` (FloatLiteral (10:47..10:51))),
+              (Expr::UnaryPre (UnaryPreExpr
+                op: `-` (Operator (10:47..10:48)),
+                expr: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `1.0` (FloatLiteral (10:48..10:51))),
+                )),
               )),
             ],
             brace_close: `)` (Brace (10:51..10:52)),
@@ -1167,8 +1170,11 @@ tests::e2e::bevy_pbr_shadows / #1
           (Stmt::Var (VarDecl
             storage: `var` (Keyword (77:5..77:8)),
             name: `sign` (Ident (77:9..77:13)),
-            assignment: (Expr::Primary (PrimaryExpr
-              expr: (Expr::Literal `-1.0` (FloatLiteral (77:16..77:20))),
+            assignment: (Expr::UnaryPre (UnaryPreExpr
+              op: `-` (Operator (77:16..77:17)),
+              expr: (Expr::Primary (PrimaryExpr
+                expr: (Expr::Literal `1.0` (FloatLiteral (77:17..77:20))),
+              )),
             )),
             semicolon: `;` (Punct (77:20..77:21)),
           )),
@@ -1218,8 +1224,11 @@ tests::e2e::bevy_pbr_shadows / #1
             storage: `let` (Keyword (81:5..81:8)),
             name: `a` (Ident (81:9..81:10)),
             assignment: (Expr::Binary (BinaryExpr
-              lhs: (Expr::Primary (PrimaryExpr
-                expr: (Expr::Literal `-1.0` (FloatLiteral (81:13..81:17))),
+              lhs: (Expr::UnaryPre (UnaryPreExpr
+                op: `-` (Operator (81:13..81:14)),
+                expr: (Expr::Primary (PrimaryExpr
+                  expr: (Expr::Literal `1.0` (FloatLiteral (81:14..81:17))),
+                )),
               )),
               op: `/` (Operator (81:18..81:19)),
               rhs: (Expr::Primary (PrimaryExpr
@@ -1574,8 +1583,11 @@ tests::e2e::bevy_pbr_shadows / #1
                         (Expr::Primary (PrimaryExpr
                           expr: (Expr::Literal `0.5` (FloatLiteral (97:47..97:50))),
                         )),
-                        (Expr::Primary (PrimaryExpr
-                          expr: (Expr::Literal `-0.5` (FloatLiteral (97:52..97:56))),
+                        (Expr::UnaryPre (UnaryPreExpr
+                          op: `-` (Operator (97:52..97:53)),
+                          expr: (Expr::Primary (PrimaryExpr
+                            expr: (Expr::Literal `0.5` (FloatLiteral (97:53..97:56))),
+                          )),
                         )),
                       ],
                       brace_close: `)` (Brace (97:56..97:57)),
@@ -2301,8 +2313,11 @@ tests::e2e::bevy_pbr_shadows / #1
                                   arguments: (ArgumentList
                                     brace_open: `(` (Brace (133:47..133:48)),
                                     arguments: [
-                                      (Expr::Primary (PrimaryExpr
-                                        expr: (Expr::Literal `-1.0` (FloatLiteral (133:48..133:52))),
+                                      (Expr::UnaryPre (UnaryPreExpr
+                                        op: `-` (Operator (133:48..133:49)),
+                                        expr: (Expr::Primary (PrimaryExpr
+                                          expr: (Expr::Literal `1.0` (FloatLiteral (133:49..133:52))),
+                                        )),
                                       )),
                                     ],
                                     brace_close: `)` (Brace (133:52..133:53)),
@@ -2404,8 +2419,11 @@ tests::e2e::bevy_pbr_shadows / #1
                     (Expr::Primary (PrimaryExpr
                       expr: (Expr::Literal `0.5` (FloatLiteral (140:37..140:40))),
                     )),
-                    (Expr::Primary (PrimaryExpr
-                      expr: (Expr::Literal `-0.5` (FloatLiteral (140:42..140:46))),
+                    (Expr::UnaryPre (UnaryPreExpr
+                      op: `-` (Operator (140:42..140:43)),
+                      expr: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::Literal `0.5` (FloatLiteral (140:43..140:46))),
+                      )),
                     )),
                   ],
                   brace_close: `)` (Brace (140:46..140:47)),
@@ -3464,7 +3482,8 @@ ERROR: Expected expression
 `,` (Punct (10:40..10:41))
 `1.0` (FloatLiteral (10:42..10:45))
 `,` (Punct (10:45..10:46))
-`-1.0` (FloatLiteral (10:47..10:51))
+`-` (Operator (10:47..10:48))
+`1.0` (FloatLiteral (10:48..10:51))
 `)` (Brace (10:51..10:52))
 `;` (Punct (10:52..10:53))
 `fn` (Keyword (12:1..12:3))
@@ -4212,7 +4231,8 @@ ERROR: Expected expression
 `var` (Keyword (77:5..77:8))
 `sign` (Ident (77:9..77:13))
 `=` (Operator (77:14..77:15))
-`-1.0` (FloatLiteral (77:16..77:20))
+`-` (Operator (77:16..77:17))
+`1.0` (FloatLiteral (77:17..77:20))
 `;` (Punct (77:20..77:21))
 `if` (Keyword (78:5..78:7))
 `(` (Brace (78:8..78:9))
@@ -4231,7 +4251,8 @@ ERROR: Expected expression
 `let` (Keyword (81:5..81:8))
 `a` (Ident (81:9..81:10))
 `=` (Operator (81:11..81:12))
-`-1.0` (FloatLiteral (81:13..81:17))
+`-` (Operator (81:13..81:14))
+`1.0` (FloatLiteral (81:14..81:17))
 `/` (Operator (81:18..81:19))
 `(` (Brace (81:20..81:21))
 `fwd` (Ident (81:21..81:24))
@@ -4470,7 +4491,8 @@ ERROR: Expected expression
 `(` (Brace (97:46..97:47))
 `0.5` (FloatLiteral (97:47..97:50))
 `,` (Punct (97:50..97:51))
-`-0.5` (FloatLiteral (97:52..97:56))
+`-` (Operator (97:52..97:53))
+`0.5` (FloatLiteral (97:53..97:56))
 `)` (Brace (97:56..97:57))
 `+` (Operator (97:58..97:59))
 `vec2` (Type (97:60..97:64))
@@ -4805,7 +4827,8 @@ ERROR: Expected expression
 `f32` (Type (133:43..133:46))
 `>` (Operator (133:46..133:47))
 `(` (Brace (133:47..133:48))
-`-1.0` (FloatLiteral (133:48..133:52))
+`-` (Operator (133:48..133:49))
+`1.0` (FloatLiteral (133:49..133:52))
 `)` (Brace (133:52..133:53))
 `)` (Brace (133:53..133:54))
 `||` (Operator (133:55..133:57))
@@ -4865,7 +4888,8 @@ ERROR: Expected expression
 `(` (Brace (140:36..140:37))
 `0.5` (FloatLiteral (140:37..140:40))
 `,` (Punct (140:40..140:41))
-`-0.5` (FloatLiteral (140:42..140:46))
+`-` (Operator (140:42..140:43))
+`0.5` (FloatLiteral (140:43..140:46))
 `)` (Brace (140:46..140:47))
 `;` (Punct (140:47..140:48))
 `let` (Keyword (141:5..141:8))

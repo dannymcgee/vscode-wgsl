@@ -59,21 +59,21 @@ pub enum Token {
 
 	// Decimal
 	#[pattern = r"0[fh]"]
-	#[pattern = r"-?[1-9][0-9]*[fh]"]
-	#[pattern = r"-?[0-9]*\.[0-9]+([eE][-+]?[0-9]+)?[fh]?"]
-	#[pattern = r"-?[0-9]+\.[0-9]*([eE][-+]?[0-9]+)?[fh]?"]
-	#[pattern = r"-?[0-9]+[eE][+-]?[0-9]+[fh]?"]
+	#[pattern = r"[1-9][0-9]*[fh]"]
+	#[pattern = r"[0-9]*\.[0-9]+([eE][-+]?[0-9]+)?[fh]?"]
+	#[pattern = r"[0-9]+\.[0-9]*([eE][-+]?[0-9]+)?[fh]?"]
+	#[pattern = r"[0-9]+[eE][+-]?[0-9]+[fh]?"]
 	// Hex
-	#[pattern = r"-?0[xX][0-9a-fA-F]*\.[0-9a-fA-F]+([pP][-+]?[0-9]+[fh]?)?"]
-	#[pattern = r"-?0[xX][0-9a-fA-F]+\.[0-9a-fA-F]*([pP][-+]?[0-9]+[fh]?)?"]
-	#[pattern = r"-?0[xX][0-9a-fA-F]+[pP][-+]?[0-9]+[fh]?"]
+	#[pattern = r"0[xX][0-9a-fA-F]*\.[0-9a-fA-F]+([pP][-+]?[0-9]+[fh]?)?"]
+	#[pattern = r"0[xX][0-9a-fA-F]+\.[0-9a-fA-F]*([pP][-+]?[0-9]+[fh]?)?"]
+	#[pattern = r"0[xX][0-9a-fA-F]+[pP][-+]?[0-9]+[fh]?"]
 	FloatLiteral(Substr, Span),
 
 	// Hex
-	#[pattern = "-?0[xX][0-9a-fA-F]+[iu]?"]
+	#[pattern = "0[xX][0-9a-fA-F]+[iu]?"]
 	// Decimal
 	#[pattern = "0[iu]?"]
-	#[pattern = "-?[1-9][0-9]*[iu]?"]
+	#[pattern = "[1-9][0-9]*[iu]?"]
 	IntLiteral(Substr, Span),
 
 	#[pattern = r#""[-_ ./a-zA-Z0-9]+""#]
