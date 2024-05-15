@@ -1,18 +1,18 @@
-use std::fmt::Write;
+use std::{fmt::Write, sync::Arc};
 
 use bevy_utils::HashMap;
 use gramatika::{span, ArcStr, Span, Spanned, SpannedError, Substr, Token as _};
 use parser::{
 	expr::{Expr, IdentExpr},
 	pre::{
-		traversal::{Visitor, Walk},
+		traversal::{Visitor, Walk as _},
 		Branch, DirectiveKind,
 	},
-	traversal::FlowControl,
+	traversal::{FlowControl, Walk as _},
 	Text,
 };
 
-use crate::pre::interpreter::Value;
+use crate::pre::interpreter::{Interpreter, Value};
 
 pub struct Pruner {
 	defs: HashMap<String, String>,
@@ -158,11 +158,39 @@ impl Visitor for Pruner {
 					Value::Bool(true)
 				}
 				If | ElseIf => {
-					eprintln!(
-						"  WARN: Skipping evaluation of expression: {:?}",
-						branch.condition
-					);
-					Value::Bool(false)
+					if let Some(condition) = branch.condition.as_ref() {
+						let mut interpreter = Interpreter::with_defs(
+							self.source.clone(),
+							Arc::new(self.defs.clone()),
+						);
+						condition.walk(&mut interpreter);
+
+						match interpreter.result {
+							Some(Ok(value)) => value,
+							Some(Err(err)) => {
+								self.errors.push(err);
+
+								Value::Bool(false)
+							}
+							None => {
+								self.errors.push(SpannedError {
+									message: "Failed to evaluate expression".into(),
+									source: self.source.clone(),
+									span: Some(branch.directive.span()),
+								});
+
+								Value::Bool(false)
+							}
+						}
+					} else {
+						self.errors.push(SpannedError {
+							message: "Expected expression".into(),
+							source: self.source.clone(),
+							span: Some(branch.directive.span()),
+						});
+
+						Value::Bool(false)
+					}
 				}
 				Endif => {
 					self.errors.push(SpannedError {

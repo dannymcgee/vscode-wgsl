@@ -159,7 +159,7 @@ impl From<BinLogic> for BinOp {
 pub struct Interpreter {
 	source: ArcStr,
 	defs: Arc<HashMap<String, String>>,
-	result: Option<gramatika::Result<Value>>,
+	pub result: Option<gramatika::Result<Value>>,
 }
 
 impl Interpreter {
