@@ -1,17 +1,12 @@
-use std::sync::Arc;
-
 use bevy_utils::HashMap;
 use gramatika::{ArcStr, SpannedError};
 use lsp_types::Url;
 use parser::{
-	comment::Comment,
 	pre::{self, traversal::Walk},
-	scopes::Scope,
-	ParseResult, ParseStreamer, Span, SyntaxTree, Token,
+	Span,
 };
-use ropey::Rope;
 
-use crate::{documents::WgslDocumentBundle, pre::pruner::Pruner};
+use crate::pre::pruner::Pruner;
 
 mod interpreter;
 mod pruner;
@@ -46,42 +41,4 @@ pub fn prune(uri: &Url, source: ArcStr, defs: &HashMap<String, String>) -> Prune
 		inactive_spans: pruner.inactive_spans,
 		errors,
 	}
-
-	// #[derive(Bundle)]
-	// pub struct WgslDocumentBundle {
-	// 	pub uri: DocumentUri,
-	// 	pub source: WgslSource,
-	// 	pub tokens: WgslTokens,
-	// 	pub comments: WgslComments,
-	// 	pub errors: ParseErrors,
-	// 	pub ast: WgslAst,
-	// 	pub rope: WgslRope,
-	// 	pub scopes: WgslScopes,
-	// 	pub token_refs: TokenReferences,
-	// 	pub inactive_ranges: InactiveRanges,
-	// }
-
-	// let mut parser = parser::ParseStream::from(&pruned_source);
-	// let tree = parser.parse::<SyntaxTree>()?;
-	// let ParseResult {
-	// 	tokens,
-	// 	comments,
-	// 	mut errors,
-	// 	..
-	// } = parser.into_inner();
-
-	// errors.extend(pre_parse_errors);
-	// errors.extend(pruner.errors);
-
-	// Ok((
-	// 	// uri,
-	// 	pruner.source,
-	// 	pruned_source,
-	// 	tokens,
-	// 	comments,
-	// 	errors,
-	// 	pruner.inactive_branches,
-	// 	parser::scopes::build(&tree),
-	// 	tree,
-	// ))
 }
