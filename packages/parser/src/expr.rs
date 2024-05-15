@@ -163,14 +163,14 @@ trait RecursiveDescent {
 impl Spanned for Expr {
 	fn span(&self) -> Span {
 		match self {
-			Expr::UnaryPre(inner) => inner.op.span().through(inner.expr.span()),
-			Expr::UnaryPost(inner) => inner.expr.span().through(inner.op.span()),
-			Expr::Binary(inner) => inner.lhs.span().through(inner.rhs.span()),
-			Expr::Assignment(inner) => inner.lhs.span().through(inner.rhs.span()),
+			Expr::UnaryPre(inner) => inner.span(),
+			Expr::UnaryPost(inner) => inner.span(),
+			Expr::Binary(inner) => inner.span(),
+			Expr::Assignment(inner) => inner.span(),
 			Expr::FnCall(inner) => inner.span(),
-			Expr::TypeCtor(inner) => inner.ty.span().through(inner.arguments.brace_close.span()),
-			Expr::Group(inner) => inner.brace_open.span().through(inner.brace_close.span()),
-			Expr::Bitcast(inner) => inner.keyword.span().through(inner.expr.brace_close.span()),
+			Expr::TypeCtor(inner) => inner.span(),
+			Expr::Group(inner) => inner.span(),
+			Expr::Bitcast(inner) => inner.span(),
 			Expr::Literal(inner) => inner.span(),
 			Expr::Ident(inner) => inner.span(),
 			Expr::Primary(inner) => inner.span(),
@@ -210,6 +210,42 @@ impl Spanned for IdentExpr {
 impl Spanned for FnCallExpr {
 	fn span(&self) -> Span {
 		self.ident.span().through(self.arguments.brace_close.span())
+	}
+}
+
+impl Spanned for BinaryExpr {
+	fn span(&self) -> Span {
+		self.lhs.span().through(self.rhs.span())
+	}
+}
+
+impl Spanned for UnaryPreExpr {
+	fn span(&self) -> Span {
+		self.op.span().through(self.expr.span())
+	}
+}
+
+impl Spanned for UnaryPostExpr {
+	fn span(&self) -> Span {
+		self.expr.span().through(self.op.span())
+	}
+}
+
+impl Spanned for TypeCtorExpr {
+	fn span(&self) -> Span {
+		self.ty.span().through(self.arguments.brace_close.span())
+	}
+}
+
+impl Spanned for GroupExpr {
+	fn span(&self) -> Span {
+		self.brace_open.span().through(self.brace_close.span())
+	}
+}
+
+impl Spanned for BitcastExpr {
+	fn span(&self) -> Span {
+		self.keyword.span().through(self.expr.brace_close.span())
 	}
 }
 
