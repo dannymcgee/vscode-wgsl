@@ -16,17 +16,17 @@ impl SourceMap {
 					return Some(needle);
 				}
 
-				let offset = compute_offset(dest.start, src.start);
+				let offset = compute_offset(needle, dest.start, src.start);
 				Some(apply_offset(needle, offset))
 			}
 			None => {
 				let start_idx = self.find_index_by_dest_pos(needle.start)?;
 				let (dest_start, src_start) = self.0[start_idx];
-				let start_offset = compute_offset(dest_start.start, src_start.start);
+				let start_offset = compute_offset(needle, dest_start.start, src_start.start);
 
 				let end_idx = self.find_index_by_dest_pos(needle.end)?;
 				let (dest_end, src_end) = self.0[end_idx];
-				let end_offset = compute_offset(dest_end.end, src_end.end);
+				let end_offset = compute_offset(needle, dest_end.end, src_end.end);
 
 				Some(apply_offsets(needle, start_offset, end_offset))
 			}
@@ -41,17 +41,17 @@ impl SourceMap {
 					return Some(needle);
 				}
 
-				let offset = compute_offset(src.start, dest.start);
+				let offset = compute_offset(needle, src.start, dest.start);
 				Some(apply_offset(needle, offset))
 			}
 			None => {
 				let start_idx = self.find_index_by_src_pos(needle.start)?;
 				let (dest_start, src_start) = self.0[start_idx];
-				let start_offset = compute_offset(src_start.start, dest_start.start);
+				let start_offset = compute_offset(needle, src_start.start, dest_start.start);
 
 				let end_idx = self.find_index_by_src_pos(needle.end)?;
 				let (dest_end, src_end) = self.0[end_idx];
-				let end_offset = compute_offset(src_end.end, dest_end.end);
+				let end_offset = compute_offset(needle, src_end.end, dest_end.end);
 
 				Some(apply_offsets(needle, start_offset, end_offset))
 			}
@@ -103,11 +103,12 @@ impl SourceMap {
 	}
 }
 
-fn compute_offset(from: Position, to: Position) -> (isize, isize) {
+fn compute_offset(needle: Span, from: Position, to: Position) -> (isize, isize) {
 	let line = (to.line as isize) - (from.line as isize);
-	let character = match line {
-		0 => (to.character as isize) - (from.character as isize),
-		_ => 0,
+	let character = if line == 0 && needle.start.line == from.line {
+		(to.character as isize) - (from.character as isize)
+	} else {
+		0
 	};
 
 	(line, character)

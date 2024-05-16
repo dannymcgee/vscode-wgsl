@@ -65,11 +65,9 @@ fn handle_requests(
 				get_semantic_tokens(ast, scopes, source_map)
 			}
 			request::SemanticTokens::Delta(request) => {
-				let Some(&entity) = r_docs.get(&request.text_document.uri) else {
-					bail!(
-						"Failed to get document entity for URI: {}",
-						&request.text_document.uri
-					);
+				let uri = &request.text_document.uri;
+				let Some(&entity) = r_docs.get(uri) else {
+					bail!("Failed to get document entity for URI: {uri}");
 				};
 				let (ast, scopes) = q_docs.get(entity)?;
 				let source_map = q_source_maps.get(entity).ok();

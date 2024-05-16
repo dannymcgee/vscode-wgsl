@@ -1085,6 +1085,7 @@ dependencies = [
  "lsp-types",
  "naga",
  "parking_lot",
+ "regex",
  "ropey",
  "serde",
  "serde_json",

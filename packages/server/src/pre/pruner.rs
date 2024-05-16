@@ -14,7 +14,10 @@ use parser::{
 
 use crate::pre::interpreter::{Interpreter, Value};
 
-use super::mapping::SourceMap;
+use super::{
+	interpolation::{InterpolationStream, SourceReplacement, SourceSlice},
+	mapping::SourceMap,
+};
 
 pub struct Pruner {
 	defs: HashMap<String, String>,
@@ -35,73 +38,61 @@ impl Pruner {
 		}
 	}
 
-	pub fn _write_output(&self) -> String {
-		let mut text = String::new();
-		for (idx, (substr, span)) in self.pruned.iter().enumerate() {
-			let prev = if idx > 0 {
-				self.pruned[idx - 1].1
-			} else {
-				Span::default()
-			};
-
-			if prev.end.line < span.start.line {
-				for _ in prev.end.line..span.start.line {
-					text.push('\n');
-				}
-				for _ in 0..span.start.character {
-					text.push(' ');
-				}
-			} else {
-				for _ in prev.end.character..span.start.character {
-					text.push(' ');
-				}
-			}
-
-			write!(&mut text, "{}", substr).unwrap();
-		}
-
-		text
-	}
-
-	pub fn write_output_mapped(&self) -> (String, SourceMap) {
+	pub fn write_output(&self) -> (String, SourceMap, Vec<SourceReplacement>, Vec<SpannedError>) {
 		let mut text = String::new();
 		let mut map = SourceMap::default();
 		let mut cursor = Span::default();
+		let mut prev = Span::default();
+		let mut replacements = vec![];
 
-		for (idx, (substr, span)) in self.pruned.iter().enumerate() {
-			let prev = if idx > 0 {
-				self.pruned[idx - 1].1
-			} else {
-				Span::default()
-			};
+		let mut stream = InterpolationStream::new(self.source.clone(), &self.pruned, &self.defs);
+		for slice in &mut stream {
+			match slice {
+				SourceSlice::Verbatim(substr, span) => {
+					if span.start.line > prev.end.line {
+						cursor.start.line += 1;
+						cursor.start.character = 0;
+						cursor.end = cursor.start;
+						writeln!(&mut text).unwrap();
+					}
 
-			if span.start.line > prev.end.line {
-				cursor.start.line += 1;
-				cursor.start.character = 0;
-				cursor.end = cursor.start;
-				writeln!(&mut text).unwrap();
+					let line_inc = span.end.line - span.start.line;
+					let char_inc = match line_inc {
+						0 => span.end.character - span.start.character,
+						_ => span.end.character,
+					};
+
+					cursor.end.line += line_inc;
+					if line_inc > 0 {
+						cursor.end.character = char_inc;
+					} else {
+						cursor.end.character += char_inc;
+					}
+
+					map.define(cursor, span);
+					write!(&mut text, "{substr}").unwrap();
+
+					cursor.start = cursor.end;
+					prev = span;
+				}
+				SourceSlice::Replacement(replacement) => {
+					replacements.push(replacement.clone());
+
+					let (_, span) = replacement.original;
+					let replacement = replacement.replacement;
+
+					cursor.end.character += replacement.len();
+
+					map.define(cursor, span);
+					write!(&mut text, "{replacement}").unwrap();
+
+					cursor.start = cursor.end;
+					prev = span;
+				}
 			}
-
-			let line_inc = span.end.line - span.start.line;
-			let char_inc = match line_inc {
-				0 => span.end.character - span.start.character,
-				_ => span.end.character,
-			};
-
-			cursor.end.line += line_inc;
-			if line_inc > 0 {
-				cursor.end.character = char_inc;
-			} else {
-				cursor.end.character += char_inc;
-			}
-
-			map.define(cursor, *span);
-			write!(&mut text, "{substr}").unwrap();
-
-			cursor.start = cursor.end;
 		}
 
-		(text, map)
+		(text, map, replacements, stream.into_inner())
 	}
 }
 

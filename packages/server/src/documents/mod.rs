@@ -26,7 +26,7 @@ use crate::{
 	config::Config,
 	ipc::{notify, Ipc},
 	lsp_extensions::{UnreadDependency, UnreadDependencyParams},
-	pre::{self, PruneResult, SourceMap},
+	pre::{self, PruneResult, SourceMap, SourceReplacement},
 	utils,
 	workspace::Workspace,
 };
@@ -103,6 +103,12 @@ pub struct ParseErrors(pub Vec<SpannedError>);
 
 #[derive(Component, Debug, Deref, DerefMut)]
 pub struct PruneErrors(pub Vec<SpannedError>);
+
+#[derive(Component, Debug, Deref, DerefMut)]
+pub struct SourceReplacements(pub Vec<SourceReplacement>);
+
+#[derive(Component, Debug, Deref, DerefMut)]
+pub struct ReplacementErrors(pub Vec<SpannedError>);
 
 #[derive(Component, Clone, Debug, Deref, DerefMut)]
 pub struct WgslRope(pub Rope);
@@ -210,6 +216,8 @@ fn update_documents(
 			source_map,
 			inactive_spans,
 			prune_errors,
+			replacements,
+			replacement_errors,
 		} = pre::prune(uri, source, defs);
 
 		let was_pruned = pruned != original;
@@ -263,6 +271,8 @@ fn update_documents(
 				WgslSourceMap(source_map),
 				InactiveRanges(inactive_spans),
 				PruneErrors(prune_errors),
+				SourceReplacements(replacements),
+				ReplacementErrors(replacement_errors),
 			));
 		}
 	}

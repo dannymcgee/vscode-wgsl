@@ -8,8 +8,9 @@ use parser::{
 
 use crate::pre::pruner::Pruner;
 
-pub use self::mapping::SourceMap;
+pub use self::{interpolation::SourceReplacement, mapping::SourceMap};
 
+mod interpolation;
 mod interpreter;
 mod mapping;
 mod pruner;
@@ -20,6 +21,8 @@ pub struct PruneResult {
 	pub source_map: SourceMap,
 	pub inactive_spans: Vec<Span>,
 	pub prune_errors: Vec<SpannedError>,
+	pub replacements: Vec<SourceReplacement>,
+	pub replacement_errors: Vec<SpannedError>,
 }
 
 pub fn prune(uri: &Url, source: ArcStr, defs: &HashMap<String, String>) -> PruneResult {
@@ -30,7 +33,7 @@ pub fn prune(uri: &Url, source: ArcStr, defs: &HashMap<String, String>) -> Prune
 	let mut pruner = Pruner::new(source, defs.clone());
 	parsed.walk(&mut pruner);
 
-	let (pruned, source_map) = pruner.write_output_mapped();
+	let (pruned, source_map, replacements, replacement_errors) = pruner.write_output();
 
 	eprintln!("Pruned source for {uri}:");
 	for (idx, line) in pruned.lines().enumerate() {
@@ -46,5 +49,7 @@ pub fn prune(uri: &Url, source: ArcStr, defs: &HashMap<String, String>) -> Prune
 		source_map,
 		inactive_spans: pruner.inactive_spans,
 		prune_errors: pruner.errors,
+		replacements,
+		replacement_errors,
 	}
 }
