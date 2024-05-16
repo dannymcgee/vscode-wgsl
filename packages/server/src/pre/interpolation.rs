@@ -127,7 +127,7 @@ impl<'a> Iterator for InterpolationStream<'a> {
 				});
 
 				self.buffer
-					.push_back(Verbatim(replaced_slice.clone(), replaced_span));
+					.push_back(Verbatim(replaced_slice, replaced_span));
 			}
 			// Push the #define replaement
 			else {
@@ -139,10 +139,7 @@ impl<'a> Iterator for InterpolationStream<'a> {
 
 			// Advance the "cursor" to the position just past the match
 			substr = substr.substr(match_len..);
-			span = Span {
-				start: replaced_span.end,
-				end: span.end,
-			};
+			span.start = replaced_span.end;
 		}
 
 		// We're finished processing interpolation matches in this slice
