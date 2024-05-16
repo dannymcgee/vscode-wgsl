@@ -133,6 +133,7 @@ fn start_event_loop(
 	}
 }
 
+#[allow(unused)]
 trait GetUri<'a> {
 	fn uri(&'a self) -> Option<&'a str>;
 }
