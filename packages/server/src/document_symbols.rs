@@ -1,11 +1,13 @@
-use anyhow::bail;
-use bevy_app::{App, Plugin, PostUpdate};
+use bevy_app::{App, Plugin, PostUpdate, Update};
+use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::{
-	event::EventReader,
-	system::{IntoSystem, Query, Res},
+	event::{EventReader, EventWriter, Events},
+	schedule::IntoSystemConfigs,
+	system::{IntoSystem, Query, Res, ResMut, Resource},
 };
+use bevy_utils::HashMap;
 use itertools::Itertools;
-use lsp_server::{ErrorCode, Message, Response, ResponseError};
+use lsp_server::{ErrorCode, Message, RequestId, Response, ResponseError};
 use lsp_types::{DocumentSymbol, DocumentSymbolResponse, Range, SymbolKind, SymbolTag};
 use parser::{
 	decl::{Decl, FieldDecl, FunctionDecl, StructBody, StructDecl, VarDecl},
@@ -14,7 +16,10 @@ use parser::{
 };
 
 use crate::{
-	documents::{DocumentsMap, WgslAst},
+	documents::{
+		DocumentIntakeSystem, DocumentsMap, PendingPreprocessing, PendingReads, WgslAst,
+		WgslSourceMap,
+	},
 	ipc::{request, HasRequestId, Ipc},
 	utils,
 };
@@ -23,7 +28,43 @@ pub struct DocumentSymbolsPlugin;
 
 impl Plugin for DocumentSymbolsPlugin {
 	fn build(&self, app: &mut App) {
+		app.insert_resource(PendingEvents::default());
+		app.add_systems(
+			Update,
+			(queue_events, dequeue_events).after(DocumentIntakeSystem),
+		);
 		app.add_systems(PostUpdate, handle_requests.map(utils::log_error));
+	}
+}
+
+#[derive(Resource, Default, Deref, DerefMut)]
+struct PendingEvents(HashMap<RequestId, request::DocumentSymbols>);
+
+fn queue_events(
+	r_pending_reads: Res<PendingReads>,
+	r_pending_prepro: Res<PendingPreprocessing>,
+	mut er_requests: ResMut<Events<request::DocumentSymbols>>,
+	mut r_pending_events: ResMut<PendingEvents>,
+) {
+	if !r_pending_reads.is_empty() || !r_pending_prepro.is_empty() {
+		for request in er_requests.drain() {
+			r_pending_events.insert(request.id(), request);
+		}
+	}
+}
+
+fn dequeue_events(
+	r_pending_reads: Res<PendingReads>,
+	r_pending_prepro: Res<PendingPreprocessing>,
+	mut ew_requests: EventWriter<request::DocumentSymbols>,
+	mut r_pending_events: ResMut<PendingEvents>,
+) {
+	if r_pending_reads.is_empty() && r_pending_prepro.is_empty() && !r_pending_events.is_empty() {
+		let pending_ids = r_pending_events.keys().cloned().collect_vec();
+		for id in pending_ids {
+			let request = r_pending_events.remove(&id).unwrap();
+			ew_requests.send(request);
+		}
 	}
 }
 
@@ -32,6 +73,7 @@ fn handle_requests(
 	r_docs: Res<DocumentsMap>,
 	mut er_requests: EventReader<request::DocumentSymbols>,
 	q_ast: Query<&WgslAst>,
+	q_source_maps: Query<&WgslSourceMap>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document.uri;
@@ -50,7 +92,9 @@ fn handle_requests(
 		};
 
 		let ast = q_ast.get(entity)?;
-		let symbols = ast.into_symbols();
+		let source_map = q_source_maps.get(entity).ok();
+
+		let symbols = ast.into_symbols(source_map);
 		let response = DocumentSymbolResponse::Nested(symbols);
 
 		let result = Some(serde_json::to_value(response)?);
@@ -67,11 +111,11 @@ fn handle_requests(
 }
 
 trait IntoSymbols {
-	fn into_symbols(self) -> Vec<DocumentSymbol>;
+	fn into_symbols(self, source_map: Option<&WgslSourceMap>) -> Vec<DocumentSymbol>;
 }
 
 trait AsSymbol {
-	fn as_symbol(&self) -> Option<DocumentSymbol>;
+	fn as_symbol(&self, source_map: Option<&WgslSourceMap>) -> Option<DocumentSymbol>;
 }
 
 trait Detail {
@@ -79,28 +123,39 @@ trait Detail {
 }
 
 impl IntoSymbols for &SyntaxTree {
-	fn into_symbols(self) -> Vec<DocumentSymbol> {
+	fn into_symbols(self, source_map: Option<&WgslSourceMap>) -> Vec<DocumentSymbol> {
 		self.inner
 			.iter()
-			.filter_map(|decl| decl.as_symbol())
+			.filter_map(|decl| decl.as_symbol(source_map))
 			.collect()
 	}
 }
 
 impl IntoSymbols for &StructBody {
-	fn into_symbols(self) -> Vec<DocumentSymbol> {
+	fn into_symbols(self, source_map: Option<&WgslSourceMap>) -> Vec<DocumentSymbol> {
 		self.fields
 			.iter()
 			.map(|field| {
 				let Decl::Field(field) = field else {
 					unreachable!();
 				};
+
+				let dest_field_span = field.span();
+				let src_field_span = source_map
+					.and_then(|map| map.to_src(dest_field_span))
+					.unwrap_or(dest_field_span);
+
+				let dest_name_span = field.name.span();
+				let src_name_span = source_map
+					.and_then(|map| map.to_src(dest_name_span))
+					.unwrap_or(dest_name_span);
+
 				DocumentSymbolBuilder::new()
 					.kind(SymbolKind::FIELD)
 					.name(&field.name)
 					.detail(Some(&field.ty))
-					.range(field.span().to_range())
-					.selection_range(field.name.span().to_range())
+					.range(src_field_span.to_range())
+					.selection_range(src_name_span.to_range())
 					.build()
 			})
 			.collect()
@@ -166,14 +221,25 @@ impl Detail for &FunctionDecl {
 }
 
 impl AsSymbol for Decl {
-	fn as_symbol(&self) -> Option<DocumentSymbol> {
+	fn as_symbol(&self, source_map: Option<&WgslSourceMap>) -> Option<DocumentSymbol> {
 		use Decl::*;
 
 		let ident = self.name();
+
+		let dest_decl_span = self.span();
+		let src_decl_span = source_map
+			.and_then(|map| map.to_src(dest_decl_span))
+			.unwrap_or(dest_decl_span);
+
+		let dest_ident_span = ident.span();
+		let src_ident_span = source_map
+			.and_then(|map| map.to_src(dest_ident_span))
+			.unwrap_or(dest_ident_span);
+
 		let builder = DocumentSymbolBuilder::new()
 			.name(ident)
-			.range(self.span().to_range())
-			.selection_range(ident.span().to_range());
+			.range(src_decl_span.to_range())
+			.selection_range(src_ident_span.to_range());
 
 		match self {
 			Var(ref inner) => Some(
@@ -198,7 +264,7 @@ impl AsSymbol for Decl {
 				builder
 					.kind(SymbolKind::STRUCT)
 					.detail(inner.detail())
-					.children(inner.body.into_symbols())
+					.children(inner.body.into_symbols(source_map))
 					.build(),
 			),
 			Function(ref inner) => Some(

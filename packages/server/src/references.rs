@@ -10,14 +10,15 @@ use bevy_utils::HashMap;
 use itertools::Itertools;
 use lsp_server::{ErrorCode, Message, RequestId, Response, ResponseError};
 use lsp_types::Location;
-use parser::{utils::ToRange, Spanned, Token};
+use parser::{utils::ToRange, Span, Spanned, Token};
 
 use crate::{
 	documents::{
-		DocumentIntakeSystem, DocumentsMap, PendingPreprocessing, PendingReads, WgslTokens,
+		DocumentIntakeSystem, DocumentsMap, PendingPreprocessing, PendingReads, WgslSourceMap,
+		WgslTokens,
 	},
 	ipc::{request, HasRequestId, Ipc},
-	utils::{self, SrcLocation},
+	utils::{self, FindBySpan, SrcLocation},
 };
 
 pub struct ReferencesPlugin;
@@ -76,6 +77,7 @@ fn handle_requests(
 	r_docs: Res<DocumentsMap>,
 	mut er_requests: EventReader<request::References>,
 	q_tokens_refs: Query<(&WgslTokens, &TokenReferences)>,
+	q_source_maps: Query<&WgslSourceMap>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document_position.text_document.uri;
@@ -100,10 +102,15 @@ fn handle_requests(
 		};
 
 		let (tokens, token_refs) = q_tokens_refs.get(entity)?;
-		let needle = tokens.iter().find(|token| {
-			let range = token.span().to_range();
-			pos >= range.start && pos <= range.end
-		});
+		let source_map = q_source_maps.get(entity).ok();
+
+		let span = Span::new(
+			(pos.line as _, pos.character as _),
+			(pos.line as _, pos.character as _),
+		);
+		let dest_span = source_map.and_then(|map| map.to_dest(span)).unwrap_or(span);
+
+		let needle = tokens.find_by_span(dest_span);
 
 		let Some(needle) = needle else {
 			let result: Vec<Location> = vec![];
@@ -127,7 +134,14 @@ fn handle_requests(
 						{
 							None
 						} else {
-							Some(Location::from(src_loc))
+							let span = source_map
+								.and_then(|map| map.to_src(src_loc.span()))
+								.unwrap_or_else(|| src_loc.span());
+
+							Some(Location {
+								uri: src_loc.uri().clone(),
+								range: span.to_range(),
+							})
 						}
 					})
 					.collect_vec()

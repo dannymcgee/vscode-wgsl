@@ -21,6 +21,7 @@ use crate::{
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
 pub enum ErrorKind {
 	Parse,
+	Prune,
 	NagaParse,
 	NagaValidation,
 	Inactive,

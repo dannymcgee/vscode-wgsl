@@ -10,15 +10,16 @@ use bevy_utils::HashMap;
 use itertools::Itertools;
 use lsp_server::{Message, RequestId, Response};
 use lsp_types::GotoDefinitionResponse;
-use parser::{utils::ToRange, Spanned};
+use parser::{utils::ToRange, Span};
 
 use crate::{
 	declarations::TokenDeclarations,
 	documents::{
-		DocumentIntakeSystem, DocumentsMap, PendingPreprocessing, PendingReads, WgslTokens,
+		DocumentIntakeSystem, DocumentsMap, PendingPreprocessing, PendingReads, WgslSourceMap,
+		WgslTokens,
 	},
 	ipc::{request, HasRequestId, Ipc},
-	utils,
+	utils::{self, FindBySpan},
 };
 
 pub struct GotoDefinitionPlugin;
@@ -71,24 +72,41 @@ fn handle_requests(
 	r_docs: Res<DocumentsMap>,
 	mut er_requests: EventReader<request::GotoDefinition>,
 	q_tokens_decls: Query<(&WgslTokens, &TokenDeclarations)>,
+	q_source_maps: Query<&WgslSourceMap>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document_position_params.text_document.uri;
-		let position = request.text_document_position_params.position;
+		let pos = request.text_document_position_params.position;
 
 		let Some(&entity) = r_docs.get(uri) else {
 			bail!("Failed to find document entity for URI: {uri}");
 		};
 		let (tokens, token_decls) = q_tokens_decls.get(entity)?;
+		let source_map = q_source_maps.get(entity).ok();
+
+		let span = Span::new(
+			(pos.line as _, pos.character as _),
+			(pos.line as _, pos.character as _),
+		);
+		let dest_span = source_map
+			.and_then(|source_map| source_map.to_dest(span))
+			.unwrap_or(span);
 
 		let response = tokens
-			.iter()
-			.find(|token| {
-				let range = token.span().to_range();
-				position >= range.start && position <= range.end
-			})
+			.find_by_span(dest_span)
 			.and_then(|needle| token_decls.get(needle))
-			.map(|src_location| GotoDefinitionResponse::Scalar(src_location.into()))
+			.map(|src_location| {
+				let src_span = r_docs
+					.get(src_location.uri())
+					.and_then(|&entity| q_source_maps.get(entity).ok())
+					.and_then(|source_map| source_map.to_src(src_location.1))
+					.unwrap_or(src_location.1);
+
+				GotoDefinitionResponse::Scalar(lsp_types::Location {
+					uri: src_location.uri().clone(),
+					range: src_span.to_range(),
+				})
+			})
 			.unwrap_or_else(|| GotoDefinitionResponse::Array(vec![]));
 
 		let result = Some(serde_json::to_value(response)?);

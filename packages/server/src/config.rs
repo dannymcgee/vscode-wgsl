@@ -1,9 +1,9 @@
 use anyhow::{anyhow, bail};
-use bevy_app::{App, Plugin, PreUpdate, Startup, Update};
+use bevy_app::{App, Plugin, PreUpdate, Startup};
 use bevy_ecs::{
 	event::EventReader,
 	schedule::{
-		common_conditions::{not, resource_exists, resource_exists_and_changed},
+		common_conditions::{not, resource_exists},
 		IntoSystemConfigs,
 	},
 	system::{Commands, IntoSystem, Res, ResMut, Resource},
@@ -49,10 +49,12 @@ impl Plugin for ConfigPlugin {
 					.run_if(resource_exists::<Config>),
 			),
 		);
-		app.add_systems(
-			Update,
-			log_config_changes.run_if(resource_exists_and_changed::<Config>),
-		);
+
+		// TODO: Figure out how to do proper logging with filters and such
+		// app.add_systems(
+		// 	Update,
+		// 	log_config_changes.run_if(resource_exists_and_changed::<Config>),
+		// );
 	}
 }
 
@@ -103,9 +105,9 @@ fn update_config(
 	Ok(())
 }
 
-fn log_config_changes(r_config: Res<Config>) {
-	eprintln!("  Config changed: {:#?}", &*r_config);
-}
+// fn log_config_changes(r_config: Res<Config>) {
+// 	eprintln!("  Config changed: {:#?}", &*r_config);
+// }
 
 impl TryFrom<&serde_json::Value> for Config {
 	type Error = anyhow::Error;

@@ -21,8 +21,8 @@ use crate::{
 
 use super::{
 	DocumentUri, DocumentsMap, ImportedSymbols, InactiveRanges, ModulePathsMap, ParseErrors,
-	PendingPreprocessing, PendingReads, WgslAst, WgslComments, WgslPrunedSource, WgslRope,
-	WgslScopes, WgslSource, WgslTokens,
+	PendingPreprocessing, PendingReads, PruneErrors, WgslAst, WgslComments, WgslPrunedSource,
+	WgslRope, WgslScopes, WgslSource, WgslSourceMap, WgslTokens,
 };
 
 #[derive(Bundle)]
@@ -175,18 +175,13 @@ fn spawn_preprocessed(
 	let PruneResult {
 		original,
 		pruned,
+		source_map,
 		inactive_spans,
-		mut errors,
+		prune_errors,
 	} = pre::prune(&uri, source, defs);
 
 	let mut parser = ParseStream::from(&pruned);
-	let tree = match parser.parse::<SyntaxTree>() {
-		Ok(tree) => tree,
-		Err(err) => {
-			errors.push(err);
-			SyntaxTree { inner: vec![] }
-		}
-	};
+	let tree = parser.parse::<SyntaxTree>().unwrap();
 
 	let ParseResult {
 		comments,
@@ -194,8 +189,6 @@ fn spawn_preprocessed(
 		errors: parse_errors,
 		source: pruned_source,
 	} = parser.into_inner();
-
-	errors.extend(parse_errors);
 
 	let scopes = parser::scopes::build(&tree);
 
@@ -210,9 +203,11 @@ fn spawn_preprocessed(
 			WgslRope::from(Rope::from_str(&original)),
 			WgslSource(original),
 			WgslPrunedSource(pruned_source),
+			WgslSourceMap(source_map),
 			WgslTokens(tokens),
 			WgslComments(comments),
-			ParseErrors(errors),
+			ParseErrors(parse_errors),
+			PruneErrors(prune_errors),
 			WgslAst(tree),
 			WgslScopes(scopes),
 			TokenReferences::default(),

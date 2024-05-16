@@ -1,7 +1,7 @@
 use std::{fmt::Write, sync::Arc};
 
 use bevy_utils::HashMap;
-use gramatika::{span, ArcStr, Span, Spanned, SpannedError, Substr, Token as _};
+use gramatika::{ArcStr, Span, Spanned, SpannedError, Substr, Token as _};
 use parser::{
 	expr::{Expr, IdentExpr},
 	pre::{
@@ -13,6 +13,8 @@ use parser::{
 };
 
 use crate::pre::interpreter::{Interpreter, Value};
+
+use super::mapping::SourceMap;
 
 pub struct Pruner {
 	defs: HashMap<String, String>,
@@ -33,13 +35,13 @@ impl Pruner {
 		}
 	}
 
-	pub fn write_output(&self) -> String {
+	pub fn _write_output(&self) -> String {
 		let mut text = String::new();
 		for (idx, (substr, span)) in self.pruned.iter().enumerate() {
 			let prev = if idx > 0 {
 				self.pruned[idx - 1].1
 			} else {
-				span!(1:1..1:1)
+				Span::default()
 			};
 
 			if prev.end.line < span.start.line {
@@ -59,6 +61,47 @@ impl Pruner {
 		}
 
 		text
+	}
+
+	pub fn write_output_mapped(&self) -> (String, SourceMap) {
+		let mut text = String::new();
+		let mut map = SourceMap::default();
+		let mut cursor = Span::default();
+
+		for (idx, (substr, span)) in self.pruned.iter().enumerate() {
+			let prev = if idx > 0 {
+				self.pruned[idx - 1].1
+			} else {
+				Span::default()
+			};
+
+			if span.start.line > prev.end.line {
+				cursor.start.line += 1;
+				cursor.start.character = 0;
+				cursor.end = cursor.start;
+				writeln!(&mut text).unwrap();
+			}
+
+			let line_inc = span.end.line - span.start.line;
+			let char_inc = match line_inc {
+				0 => span.end.character - span.start.character,
+				_ => span.end.character,
+			};
+
+			cursor.end.line += line_inc;
+			if line_inc > 0 {
+				cursor.end.character = char_inc;
+			} else {
+				cursor.end.character += char_inc;
+			}
+
+			map.define(cursor, *span);
+			write!(&mut text, "{substr}").unwrap();
+
+			cursor.start = cursor.end;
+		}
+
+		(text, map)
 	}
 }
 

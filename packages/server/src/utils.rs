@@ -1,4 +1,5 @@
 use core::fmt;
+use std::cmp::Ordering;
 
 use lsp_types::Url;
 use parser::{utils::ToRange, Span, Spanned};
@@ -59,5 +60,27 @@ impl From<&SrcLocation> for lsp_types::Location {
 			uri: value.0.clone(),
 			range: value.1.to_range(),
 		}
+	}
+}
+
+pub trait FindBySpan<T> {
+	fn find_by_span(&self, span: Span) -> Option<&T>;
+}
+
+impl<T> FindBySpan<T> for [T]
+where T: Spanned
+{
+	fn find_by_span(&self, needle: Span) -> Option<&T> {
+		self.binary_search_by(|item| {
+			let span = item.span();
+
+			if span.contains(needle) {
+				Ordering::Equal
+			} else {
+				span.cmp(&needle)
+			}
+		})
+		.ok()
+		.map(|idx| &self[idx])
 	}
 }

@@ -26,12 +26,10 @@ use crate::{
 	config::Config,
 	ipc::{notify, Ipc},
 	lsp_extensions::{UnreadDependency, UnreadDependencyParams},
-	pre::{self, PruneResult},
+	pre::{self, PruneResult, SourceMap},
 	utils,
 	workspace::Workspace,
 };
-
-pub use intake::WgslDocumentBundle;
 
 mod intake;
 
@@ -89,6 +87,9 @@ pub struct WgslSource(pub ArcStr);
 pub struct WgslPrunedSource(pub ArcStr);
 
 #[derive(Component, Clone, Debug, Deref, DerefMut)]
+pub struct WgslSourceMap(pub SourceMap);
+
+#[derive(Component, Clone, Debug, Deref, DerefMut)]
 pub struct WgslTokens(pub Vec<Token>);
 
 #[derive(Component, Debug, Deref, DerefMut)]
@@ -99,6 +100,9 @@ pub struct WgslComments(pub Vec<Comment>);
 
 #[derive(Component, Debug, Deref, DerefMut)]
 pub struct ParseErrors(pub Vec<SpannedError>);
+
+#[derive(Component, Debug, Deref, DerefMut)]
+pub struct PruneErrors(pub Vec<SpannedError>);
 
 #[derive(Component, Clone, Debug, Deref, DerefMut)]
 pub struct WgslRope(pub Rope);
@@ -203,8 +207,9 @@ fn update_documents(
 		let PruneResult {
 			original,
 			pruned,
+			source_map,
 			inactive_spans,
-			mut errors,
+			prune_errors,
 		} = pre::prune(uri, source, defs);
 
 		let was_pruned = pruned != original;
@@ -215,13 +220,7 @@ fn update_documents(
 			ParseStream::from(original.clone())
 		};
 
-		let tree = match parser.parse::<SyntaxTree>() {
-			Ok(tree) => tree,
-			Err(err) => {
-				errors.push(err);
-				SyntaxTree { inner: vec![] }
-			}
-		};
+		let tree = parser.parse::<SyntaxTree>().unwrap();
 
 		let ParseResult {
 			comments,
@@ -229,8 +228,6 @@ fn update_documents(
 			source: parser_source,
 			errors: parse_errors,
 		} = parser.into_inner();
-
-		errors.extend(parse_errors);
 
 		let scopes = parser::scopes::build(&tree);
 
@@ -251,71 +248,23 @@ fn update_documents(
 			mut doc_scopes,
 		) = q_parse_results.get_mut(entity)?;
 
+		// TODO: Is there any point to assigning these by DerefMut instead of just
+		//       re-`insert`ing them?
 		*doc_ast = tree.into();
 		*doc_tokens = tokens.into();
 		*doc_comments = comments.into();
-		*doc_errors = errors.into();
+		*doc_errors = parse_errors.into();
 		*doc_scopes = scopes.into();
 		*doc_source = original.into();
 
 		if was_pruned {
-			// if let Ok((mut doc_pruned, mut doc_inactives)) = q_prune_results.get_mut(entity) {
-			// 	*doc_pruned = WgslPrunedSource(parser_source);
-			// 	*doc_inactives = InactiveRanges(inactive_spans);
-			// } else {
 			cmd.entity(entity).insert((
 				WgslPrunedSource(parser_source),
+				WgslSourceMap(source_map),
 				InactiveRanges(inactive_spans),
+				PruneErrors(prune_errors),
 			));
-			// }
 		}
-
-		// if pruned != original {
-		// 	let mut parser = ParseStream::from(&pruned);
-		// 	let tree = match parser.parse::<SyntaxTree>() {
-		// 		Ok(tree) => tree,
-		// 		Err(err) => {
-		// 			errors.push(err);
-		// 			SyntaxTree { inner: vec![] }
-		// 		}
-		// 	};
-
-		// 	let ParseResult {
-		// 		comments,
-		// 		tokens,
-		// 		errors: parse_errors,
-		// 		source: pruned_source,
-		// 	} = parser.into_inner();
-
-		// 	errors.extend(parse_errors);
-
-		// 	if let Ok((mut doc_pruned_source, mut doc_inactives)) = q_prune_results.get_mut(entity)
-		// 	{
-		// 		*doc_pruned_source = WgslPrunedSource(pruned);
-		// 	}
-		// }
-
-		// let (source, pruned_source, tokens, comments, errors, inactives, scopes, tree) =
-		// 	pre::prune(uri, source, &r_config.preprocessor.global_shader_defs)?;
-
-		// let (
-		// 	mut doc_ast,
-		// 	mut doc_source,
-		// 	mut doc_tokens,
-		// 	mut doc_comments,
-		// 	mut doc_errors,
-		// 	mut doc_scopes,
-		// ) = q_parse_results.get_mut(entity)?;
-
-		// *doc_ast = tree.into();
-		// *doc_source = source.into();
-		// *doc_tokens = tokens.into();
-		// *doc_comments = comments.into();
-		// *doc_errors = errors.into();
-		// *doc_scopes = scopes.into();
-
-		// eprintln!("  Inactive ranges: {inactives:#?}");
-		// cmd.entity(entity).insert(InactiveRanges(inactives));
 	}
 
 	Ok(())

@@ -10,6 +10,7 @@ use bevy_ecs::{
 	system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
 };
 use bevy_utils::HashMap;
+use gramatika::SpannedError;
 use lsp_server::{Message, Notification};
 use lsp_types::{
 	notification::{Notification as _, PublishDiagnostics},
@@ -20,7 +21,8 @@ use parser::utils::ToRange;
 
 use crate::{
 	documents::{
-		DocumentUri, InactiveRanges, ParseErrors, WgslAst, WgslScopes, WgslSource, WgslTokens,
+		DocumentUri, InactiveRanges, ParseErrors, PruneErrors, WgslAst, WgslScopes, WgslSource,
+		WgslSourceMap, WgslTokens,
 	},
 	ipc::Ipc,
 	utils,
@@ -85,7 +87,9 @@ fn validate_documents(
 		),
 		Changed<WgslSource>,
 	>,
+	q_prune_errors: Query<&PruneErrors>,
 	q_inactive_ranges: Query<&InactiveRanges>,
+	q_source_maps: Query<&WgslSourceMap>,
 ) {
 	for (entity, uri, source, tokens, ast, parse_errors, scopes) in q_documents.iter() {
 		if let Some(entry) = r_collection.get_mut(&**uri) {
@@ -112,8 +116,18 @@ fn validate_documents(
 			}
 		}
 
+		if let Ok(prune_errors) = q_prune_errors.get(entity) {
+			let diags = prune_errors.into_diagnostics(ErrorKind::Prune, &None);
+			if let Some(entry) = r_collection.get_mut(&**uri) {
+				entry.extend(diags);
+			} else {
+				r_collection.insert((**uri).clone(), diags);
+			}
+		}
+
 		if !parse_errors.is_empty() {
-			let diags = parse_errors.into_diagnostics(ErrorKind::Parse, &());
+			let source_map = q_source_maps.get(entity).ok();
+			let diags = parse_errors.into_diagnostics(ErrorKind::Parse, &source_map);
 			if let Some(entry) = r_collection.get_mut(&**uri) {
 				entry.extend(diags);
 			} else {
@@ -181,16 +195,29 @@ impl Default for Validator {
 	}
 }
 
-impl<'a> IntoDiagnostics<'a> for &ParseErrors {
-	type Data = ();
+impl<'a> IntoDiagnostics<'a> for &[SpannedError] {
+	type Data = Option<&'a WgslSourceMap>;
 
-	fn into_diagnostics(self, kind: ErrorKind, _: &'a ()) -> Vec<Diagnostic> {
+	fn into_diagnostics(self, kind: ErrorKind, source_map: &'a Self::Data) -> Vec<Diagnostic> {
+		let severity = match kind {
+			ErrorKind::Parse | ErrorKind::NagaParse | ErrorKind::NagaValidation => {
+				DiagnosticSeverity::ERROR
+			}
+			ErrorKind::Prune => DiagnosticSeverity::WARNING,
+			ErrorKind::Inactive => DiagnosticSeverity::HINT,
+		};
+
 		self.iter()
 			.map(|err| {
+				let span = source_map
+					.and_then(|map| err.span.and_then(|span| map.to_src(span)))
+					.or(err.span)
+					.unwrap_or_default();
+
 				DiagnosticBuilder::new(kind)
-					.range(err.span.unwrap_or_default().to_range())
-					.severity(DiagnosticSeverity::ERROR)
-					.message(format!("ParseError: {}", &err.message))
+					.range(span.to_range())
+					.severity(severity)
+					.message(format!("{kind:?}Error: {}", &err.message))
 					.build()
 			})
 			.collect()

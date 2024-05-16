@@ -8,37 +8,43 @@ use parser::{
 
 use crate::pre::pruner::Pruner;
 
+pub use self::mapping::SourceMap;
+
 mod interpreter;
+mod mapping;
 mod pruner;
 
 pub struct PruneResult {
 	pub original: ArcStr,
 	pub pruned: String,
+	pub source_map: SourceMap,
 	pub inactive_spans: Vec<Span>,
-	pub errors: Vec<SpannedError>,
+	pub prune_errors: Vec<SpannedError>,
 }
 
 pub fn prune(uri: &Url, source: ArcStr, defs: &HashMap<String, String>) -> PruneResult {
 	eprintln!("  Preprocessing {uri}");
 
-	let (parsed, source, mut errors) = pre::parse(source);
+	let (parsed, source, _pre_parse_errors) = pre::parse(source);
 
 	let mut pruner = Pruner::new(source, defs.clone());
 	parsed.walk(&mut pruner);
 
-	let pruned = pruner.write_output();
+	let (pruned, source_map) = pruner.write_output_mapped();
 
-	eprintln!("  Pruned source for {uri}:");
+	eprintln!("Pruned source for {uri}:");
 	for (idx, line) in pruned.lines().enumerate() {
 		eprintln!("  {:>4} | {line}", idx + 1);
 	}
 
-	errors.extend(pruner.errors);
+	eprintln!("Source map for {uri}:");
+	eprintln!("{source_map:#?}");
 
 	PruneResult {
 		original: pruner.source,
 		pruned,
+		source_map,
 		inactive_spans: pruner.inactive_spans,
-		errors,
+		prune_errors: pruner.errors,
 	}
 }

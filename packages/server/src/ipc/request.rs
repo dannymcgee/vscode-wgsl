@@ -7,7 +7,7 @@ use lsp_types::{
 	SemanticTokensDeltaParams, SemanticTokensParams, SemanticTokensRangeParams,
 };
 
-use super::GetUri;
+// use super::GetUri;
 use crate::lsp_extensions::{DebugAstRequest, DebugDocumentParams, DebugTokensRequest};
 
 pub fn register_events(app: &mut App) {
@@ -68,11 +68,12 @@ pub(super) fn dispatch(world: &mut World, r: lsp_server::Request) -> anyhow::Res
 	};
 	use SemanticTokens::*;
 
-	if let Some(uri) = r.params.uri() {
-		eprintln!("[Request] {} : {uri}", r.method);
-	} else {
-		eprintln!("[Request] {}", r.method);
-	}
+	// TODO: Figure out how to do proper logging with filters and such
+	// if let Some(uri) = r.params.uri() {
+	// 	eprintln!("[Request] {} : {uri}", r.method);
+	// } else {
+	// 	eprintln!("[Request] {}", r.method);
+	// }
 
 	match &r.method[..] {
 		LspHoverRequest::METHOD => {
