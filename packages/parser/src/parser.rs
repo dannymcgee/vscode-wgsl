@@ -1,4 +1,4 @@
-use gramatika::{ArcStr, ParseStreamer, Spanned, SpannedError, Token as _, TokenCtor};
+use gramatika::{ParseStreamer, Spanned, SpannedError, Substr, Token as _, TokenCtor};
 
 use crate::{
 	comment::Comment,
@@ -97,14 +97,23 @@ pub struct ParseStream {
 }
 
 pub struct ParseResult {
-	pub source: ArcStr,
+	pub source: Substr,
 	pub tokens: Vec<Token>,
 	pub comments: Vec<Comment>,
 	pub errors: Vec<SpannedError>,
 }
 
 impl ParseStream {
-	pub fn source(&self) -> ArcStr {
+	pub fn new(lexer: Lexer) -> Self {
+		Self {
+			inner: gramatika::ParseStream::new(lexer),
+			comments: vec![],
+			parsing_comment: false,
+			errors: vec![],
+		}
+	}
+
+	pub fn source(&self) -> Substr {
 		self.inner.source()
 	}
 
@@ -160,7 +169,7 @@ impl ErrorRecoveringParseStream for ParseStream {
 }
 
 impl<S> From<S> for ParseStream
-where S: Into<ArcStr>
+where S: Into<Substr>
 {
 	fn from(value: S) -> Self {
 		Self {

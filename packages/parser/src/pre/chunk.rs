@@ -1,8 +1,8 @@
 use core::fmt;
 
-use gramatika::{DebugLisp, Span, Substr, Token as _};
+use gramatika::{DebugLisp, Span, Substr, Token as _, TokenStream};
 
-#[derive(Token, Lexer, DebugLispToken)]
+#[derive(Token, DebugLispToken)]
 pub enum Chunk {
 	#[pattern = r"[ \t]*#define .+"]
 	Definition(Substr, Span),
@@ -21,6 +21,8 @@ pub enum Chunk {
 	#[pattern = r".+"]
 	Line(Substr, Span),
 }
+
+pub type Lexer = TokenStream<Chunk>;
 
 impl fmt::Debug for Chunk {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

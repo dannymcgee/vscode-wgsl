@@ -22,7 +22,7 @@ macro_rules! tokens {
 		use ::itertools::Itertools;
 		use $crate::gramatika::Lexer as _;
 
-		let input = ::gramatika::arcstr::literal!(join!("\n", $($input)+));
+		let input = ::gramatika::arcstr::literal_substr!(join!("\n", $($input)+));
 		let tokens = $crate::token::Lexer::new(input).scan();
 
 		tokens.iter()

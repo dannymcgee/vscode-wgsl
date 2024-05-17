@@ -1,7 +1,7 @@
 use std::{fmt::Write, sync::Arc};
 
 use bevy_utils::HashMap;
-use gramatika::{ArcStr, Span, Spanned, SpannedError, Substr, Token as _};
+use gramatika::{Span, Spanned, SpannedError, Substr, Token as _};
 use parser::{
 	expr::{Expr, IdentExpr},
 	pre::{
@@ -21,14 +21,14 @@ use super::{
 
 pub struct Pruner {
 	defs: HashMap<String, String>,
-	pub source: ArcStr,
+	pub source: Substr,
 	pub pruned: Vec<(Substr, Span)>,
 	pub inactive_spans: Vec<Span>,
 	pub errors: Vec<SpannedError>,
 }
 
 impl Pruner {
-	pub fn new(source: ArcStr, defs: HashMap<String, String>) -> Self {
+	pub fn new(source: Substr, defs: HashMap<String, String>) -> Self {
 		Self {
 			defs,
 			source,
@@ -156,7 +156,7 @@ impl Pruner {
 				Expr::Ident(IdentExpr::Leaf(token)) => token.lexeme(),
 				other => {
 					self.errors.push(SpannedError {
-						message: format!("Expected identifier, found {other:?}"),
+						message: "Expected identifier".into(),
 						source: self.source.clone(),
 						span: Some(other.span()),
 					});
@@ -166,7 +166,7 @@ impl Pruner {
 			},
 			other => {
 				self.errors.push(SpannedError {
-					message: format!("Expected identifier, found {other:?}"),
+					message: "Expected identifier".into(),
 					source: self.source.clone(),
 					span: Some(other.span()),
 				});

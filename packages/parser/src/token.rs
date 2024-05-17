@@ -7,9 +7,9 @@
 use core::fmt;
 use std::hash::Hash;
 
-use gramatika::{Span, Spanned, Substr, Token as _};
+use gramatika::{Span, Spanned, Substr, Token as _, TokenStream};
 
-#[derive(DebugLispToken, Token, Lexer)]
+#[derive(DebugLispToken, Token)]
 pub enum Token {
 	#[pattern = r"[\[\](){}]"]
 	Brace(Substr, Span),
@@ -104,34 +104,7 @@ pub enum Token {
 	Plain(Substr, Span),
 }
 
-impl From<(TokenKind, Substr, Span)> for Token {
-	fn from((kind, substr, span): (TokenKind, Substr, Span)) -> Self {
-		match kind {
-			TokenKind::Brace => Token::Brace(substr, span),
-			TokenKind::CommentStart => Token::CommentStart(substr, span),
-			TokenKind::CommentEnd => Token::CommentEnd(substr, span),
-			TokenKind::Type => Token::Type(substr, span),
-			TokenKind::Directive => Token::Directive(substr, span),
-			TokenKind::Pragma => Token::Pragma(substr, span),
-			TokenKind::PreprocessorInsertion => Token::PreprocessorInsertion(substr, span),
-			TokenKind::Keyword => Token::Keyword(substr, span),
-			TokenKind::Ident => Token::Ident(substr, span),
-			TokenKind::FloatLiteral => Token::FloatLiteral(substr, span),
-			TokenKind::IntLiteral => Token::IntLiteral(substr, span),
-			TokenKind::Path => Token::Path(substr, span),
-			TokenKind::Operator => Token::Operator(substr, span),
-			TokenKind::Punct => Token::Punct(substr, span),
-			TokenKind::Unrecognized => Token::Unrecognized(substr, span),
-			TokenKind::Attribute => Token::Attribute(substr, span),
-			TokenKind::Function => Token::Function(substr, span),
-			TokenKind::Param => Token::Param(substr, span),
-			TokenKind::Struct => Token::Struct(substr, span),
-			TokenKind::Field => Token::Field(substr, span),
-			TokenKind::Module => Token::Module(substr, span),
-			TokenKind::Plain => Token::Plain(substr, span),
-		}
-	}
-}
+pub type Lexer = TokenStream<Token>;
 
 impl fmt::Debug for Token {
 	fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {

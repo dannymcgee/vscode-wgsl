@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
 use bevy_utils::HashMap;
-use gramatika::{ArcStr, Spanned, SpannedError, Token as _};
+use gramatika::{Spanned, SpannedError, Substr, Token as _};
 use parser::{
 	expr::{BinaryExpr, BitcastExpr, Expr, FnCallExpr, IdentExpr, UnaryPostExpr, UnaryPreExpr},
 	traversal::{FlowControl, Visitor, Walk},
-	Token, TokenKind,
+	Span, Token, TokenKind,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -60,7 +60,7 @@ impl TryFrom<&Token> for BinMath {
 
 impl TryFrom<&Token> for BinBitwise {
 	type Error = ();
-	fn try_from(value: &Token) -> Result<Self, Self::Error> {
+	fn try_from(value: &Token) -> Result<Self, ()> {
 		match &value.lexeme()[..] {
 			"|" => Ok(Self::Or),
 			"^" => Ok(Self::Xor),
@@ -74,7 +74,7 @@ impl TryFrom<&Token> for BinBitwise {
 
 impl TryFrom<&Token> for BinLogic {
 	type Error = ();
-	fn try_from(value: &Token) -> Result<Self, Self::Error> {
+	fn try_from(value: &Token) -> Result<Self, ()> {
 		match &value.lexeme()[..] {
 			"||" => Ok(Self::Or),
 			"&&" => Ok(Self::And),
@@ -90,50 +90,38 @@ impl TryFrom<&Token> for BinLogic {
 }
 
 impl TryFrom<&Token> for BinOp {
-	type Error = SpannedError;
+	type Error = Span;
 
-	fn try_from(value: &Token) -> Result<Self, Self::Error> {
+	fn try_from(value: &Token) -> Result<Self, Span> {
 		BinLogic::try_from(value)
 			.map(Self::Logical)
 			.or_else(|_| BinMath::try_from(value).map(Self::Math))
 			.or_else(|_| BinBitwise::try_from(value).map(Self::Bitwise))
-			.map_err(|_| SpannedError {
-				message: "Invalid binary operator".into(),
-				source: value.lexeme().parent().clone(),
-				span: Some(value.span()),
-			})
+			.map_err(|_| value.span())
 	}
 }
 
 impl TryFrom<&Token> for PreOp {
-	type Error = SpannedError;
-	fn try_from(value: &Token) -> Result<Self, Self::Error> {
+	type Error = Span;
+	fn try_from(value: &Token) -> Result<Self, Span> {
 		match &value.lexeme()[..] {
 			"-" => Ok(Self::Neg),
 			"!" => Ok(Self::LogicNot),
 			"~" => Ok(Self::BitNot),
 			"*" => Ok(Self::Deref),
 			"&" => Ok(Self::Ref),
-			_ => Err(SpannedError {
-				message: "Invalid prefix operator".into(),
-				source: value.lexeme().parent().clone(),
-				span: Some(value.span()),
-			}),
+			_ => Err(value.span()),
 		}
 	}
 }
 
 impl TryFrom<&Token> for PostOp {
-	type Error = SpannedError;
-	fn try_from(value: &Token) -> Result<Self, Self::Error> {
+	type Error = Span;
+	fn try_from(value: &Token) -> Result<Self, Span> {
 		match &value.lexeme()[..] {
 			"++" => Ok(Self::Inc),
 			"--" => Ok(Self::Dec),
-			_ => Err(SpannedError {
-				message: "Invalid postfix operator".into(),
-				source: value.lexeme().parent().clone(),
-				span: Some(value.span()),
-			}),
+			_ => Err(value.span()),
 		}
 	}
 }
@@ -157,13 +145,13 @@ impl From<BinLogic> for BinOp {
 }
 
 pub struct Interpreter {
-	source: ArcStr,
+	source: Substr,
 	defs: Arc<HashMap<String, String>>,
 	pub result: Option<gramatika::Result<Value>>,
 }
 
 impl Interpreter {
-	pub fn new(source: ArcStr) -> Self {
+	pub fn new(source: Substr) -> Self {
 		Self {
 			source,
 			defs: Default::default(),
@@ -171,7 +159,7 @@ impl Interpreter {
 		}
 	}
 
-	pub fn with_defs(source: ArcStr, defs: Arc<HashMap<String, String>>) -> Self {
+	pub fn with_defs(source: Substr, defs: Arc<HashMap<String, String>>) -> Self {
 		Self {
 			source,
 			defs,
@@ -529,7 +517,7 @@ impl Interpreter {
 }
 
 impl<S> From<S> for Interpreter
-where S: Into<ArcStr>
+where S: Into<Substr>
 {
 	fn from(value: S) -> Self {
 		Self::new(value.into())
@@ -767,8 +755,12 @@ impl Visitor for Interpreter {
 
 		let op = match PreOp::try_from(&expr.op) {
 			Ok(op) => op,
-			Err(err) => {
-				self.result = Some(Err(err));
+			Err(span) => {
+				self.result = Some(Err(SpannedError {
+					message: "Invalid prefix operator".into(),
+					source: self.source.clone(),
+					span: Some(span),
+				}));
 				return FlowControl::Break;
 			}
 		};
@@ -853,8 +845,12 @@ impl Visitor for Interpreter {
 		};
 		let op = match BinOp::try_from(&expr.op) {
 			Ok(op) => op,
-			Err(err) => {
-				self.result = Some(Err(err));
+			Err(span) => {
+				self.result = Some(Err(SpannedError {
+					message: "Invalid binary operator".into(),
+					source: self.source.clone(),
+					span: Some(span),
+				}));
 				return FlowControl::Break;
 			}
 		};
@@ -904,7 +900,7 @@ mod tests {
 			use ::gramatika::ParseStreamer;
 			use ::parser::traversal::Walk;
 
-			let source = ::gramatika::arcstr::literal!($expr);
+			let source = ::gramatika::arcstr::literal_substr!($expr);
 			let mut parser = ::parser::ParseStream::from(source.clone());
 			let expr = parser.parse::<::parser::expr::Expr>().unwrap();
 

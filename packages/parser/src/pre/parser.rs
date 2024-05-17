@@ -1,8 +1,11 @@
 use std::ops::{Deref, DerefMut};
 
-use gramatika::{ArcStr, Lexer as _, Parse, ParseStreamer, Span, Spanned, SpannedError, Token};
+use gramatika::{
+	Lexer as _, Parse, ParseStreamer, PartialLexer, Span, Spanned, SpannedError, Substr,
+	Token as _, TokenStream,
+};
 
-use crate::{expr::Expr, parser::ErrorRecoveringParseStream, utils, Text};
+use crate::{expr::Expr, parser::ErrorRecoveringParseStream, utils, Text, Token};
 
 #[cfg(test)]
 use crate::utils::WithErrors;
@@ -53,17 +56,17 @@ pub struct ParseStream {
 }
 
 impl ParseStream {
-	pub fn into_inner(self) -> (ArcStr, Vec<SpannedError>) {
+	pub fn into_inner(self) -> (Substr, Vec<SpannedError>) {
 		(self.inner.source(), self.errors)
 	}
 
-	pub fn source(&self) -> ArcStr {
+	pub fn source(&self) -> Substr {
 		self.inner.source()
 	}
 }
 
 impl<S> From<S> for ParseStream
-where S: Into<ArcStr>
+where S: Into<Substr>
 {
 	fn from(input: S) -> Self {
 		let input = input.into();
@@ -221,7 +224,7 @@ impl Parse for Branch {
 			}
 		};
 
-		let mut lexer = DirectiveLexer::from_substr(line.clone(), line_span);
+		let mut lexer = DirectiveLexer::from_remaining(line.clone(), line_span.start);
 		let directive = lexer.scan_token().ok_or_else(|| SpannedError {
 			message: "Unexpected end of line".into(),
 			source: lexer.source(),
@@ -231,8 +234,9 @@ impl Parse for Branch {
 			}),
 		})?;
 
-		let (remaining, _) = lexer.stop();
-		let condition = crate::ParseStream::from(remaining.as_str())
+		let (remaining, position) = lexer.stop();
+		let condition_lexer = TokenStream::<Token>::from_remaining(remaining, position);
+		let condition = crate::ParseStream::new(condition_lexer)
 			.parse::<Expr>()
 			.ok();
 

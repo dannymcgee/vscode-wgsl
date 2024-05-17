@@ -13,7 +13,7 @@ tests::preprocessing::skybox_wgsl / #1
     (Section::Branch (Branch
       directive: `#ifdef` (IfDef (7:1..7:7)),
       condition: (Expr::Primary (PrimaryExpr
-        expr: (Expr::Ident (IdentExpr::Leaf `SIXTEEN_BYTE_ALIGNMENT` (Ident (1:2..1:24)))),
+        expr: (Expr::Ident (IdentExpr::Leaf `SIXTEEN_BYTE_ALIGNMENT` (Ident (7:8..7:30)))),
       )),
       body: [
         (Section::Text (Text """

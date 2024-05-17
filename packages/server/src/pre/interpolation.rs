@@ -1,7 +1,7 @@
 use std::{collections::VecDeque, sync::OnceLock};
 
 use bevy_utils::HashMap;
-use gramatika::{ArcStr, Position, SpannedError, Substr};
+use gramatika::{Position, SpannedError, Substr};
 use parser::Span;
 use regex::{CaptureLocations, Regex};
 
@@ -29,7 +29,7 @@ pub struct SourceReplacement {
 }
 
 pub(super) struct InterpolationStream<'a> {
-	full_source: ArcStr,
+	full_source: Substr,
 	source: &'a [(Substr, Span)],
 	defs: &'a HashMap<String, String>,
 	index: usize,
@@ -41,7 +41,7 @@ pub(super) struct InterpolationStream<'a> {
 
 impl<'a> InterpolationStream<'a> {
 	pub fn new(
-		full_source: ArcStr,
+		full_source: Substr,
 		source: &'a [(Substr, Span)],
 		defs: &'a HashMap<String, String>,
 	) -> Self {

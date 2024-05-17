@@ -105,7 +105,7 @@ fn get_semantic_tokens(
 			.filter_map(|(token, sem_token)| {
 				let (substr, span) = token.as_inner();
 				let src_span = source_map.to_src(span)?;
-				let out_token = Token::from((token.kind(), substr, src_span));
+				let out_token = Token::from_parts(token.kind(), substr, src_span);
 
 				Some((out_token, sem_token))
 			})

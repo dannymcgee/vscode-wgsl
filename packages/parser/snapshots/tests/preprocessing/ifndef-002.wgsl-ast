@@ -6,7 +6,7 @@ tests::preprocessing::ifndef / #2
     (Section::Branch (Branch
       directive: `#ifndef` (IfNDef (2:5..2:12)),
       condition: (Expr::Primary (PrimaryExpr
-        expr: (Expr::Ident (IdentExpr::Leaf `FOO_BAR_BAZ` (Ident (1:2..1:13)))),
+        expr: (Expr::Ident (IdentExpr::Leaf `FOO_BAR_BAZ` (Ident (2:13..2:24)))),
       )),
       body: [
         (Section::Text (Text

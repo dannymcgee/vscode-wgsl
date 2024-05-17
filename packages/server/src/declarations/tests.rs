@@ -381,7 +381,7 @@ fn map_test_token(
 		return token;
 	};
 
-	Token::from((token.kind(), token.lexeme(), mapped_span))
+	Token::from_parts(token.kind(), token.lexeme(), mapped_span)
 }
 
 fn map_found(
@@ -400,7 +400,7 @@ fn map_found(
 			return (token, uri);
 		};
 		(
-			Token::from((token.kind(), token.lexeme(), mapped_span)),
+			Token::from_parts(token.kind(), token.lexeme(), mapped_span),
 			uri,
 		)
 	})

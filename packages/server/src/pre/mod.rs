@@ -1,5 +1,5 @@
 use bevy_utils::HashMap;
-use gramatika::{ArcStr, SpannedError};
+use gramatika::{SpannedError, Substr};
 use lsp_types::Url;
 use parser::{
 	pre::{self, traversal::Walk},
@@ -16,7 +16,7 @@ mod mapping;
 mod pruner;
 
 pub struct PruneResult {
-	pub original: ArcStr,
+	pub original: Substr,
 	pub pruned: String,
 	pub source_map: SourceMap,
 	pub inactive_spans: Vec<Span>,
@@ -25,7 +25,7 @@ pub struct PruneResult {
 	pub replacement_errors: Vec<SpannedError>,
 }
 
-pub fn prune(uri: &Url, source: ArcStr, defs: &HashMap<String, String>) -> PruneResult {
+pub fn prune(uri: &Url, source: Substr, defs: &HashMap<String, String>) -> PruneResult {
 	eprintln!("  Preprocessing {uri}");
 
 	let (parsed, source, _pre_parse_errors) = pre::parse(source);

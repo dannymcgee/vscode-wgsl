@@ -6,7 +6,7 @@ use bevy_ecs::{
 	system::{Commands, Res, ResMut},
 };
 use bevy_utils::HashMap;
-use gramatika::{ArcStr, SpannedError, Token as _};
+use gramatika::{Substr, Token as _};
 use lsp_types::Url;
 use parser::{ParseResult, ParseStream, ParseStreamer, SyntaxTree, TokenKind};
 use ropey::Rope;
@@ -42,16 +42,14 @@ pub struct WgslDocumentBundle {
 
 #[derive(Debug, Clone)]
 pub enum IntakeError {
-	NeedsPreprocessing(Url, ArcStr, Vec<SpannedError>),
+	NeedsPreprocessing(Url, Substr),
 }
 
 impl fmt::Display for IntakeError {
 	fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
 		match self {
-			IntakeError::NeedsPreprocessing(_, _, errors) => {
-				for error in errors {
-					write!(f, "{error}")?;
-				}
+			IntakeError::NeedsPreprocessing(_, _) => {
+				write!(f, "Module needs preprocessing")?;
 			}
 		}
 
@@ -64,7 +62,7 @@ impl std::error::Error for IntakeError {}
 type BundleResult = Result<WgslDocumentBundle, IntakeError>;
 
 impl WgslDocumentBundle {
-	pub fn new<S: Into<ArcStr>>(source: S, uri: Url) -> BundleResult {
+	pub fn new<S: Into<Substr>>(source: S, uri: Url) -> BundleResult {
 		let (
 			ast,
 			ParseResult {
@@ -80,7 +78,7 @@ impl WgslDocumentBundle {
 				.iter()
 				.any(|token| matches!(token.kind(), TokenKind::Pragma))
 		{
-			return Err(IntakeError::NeedsPreprocessing(uri, source, errors));
+			return Err(IntakeError::NeedsPreprocessing(uri, source));
 		}
 
 		let rope = Rope::from_str(&source);
@@ -123,7 +121,7 @@ pub(super) fn read_documents(
 			Ok(bundle) => {
 				spawn_bundle(bundle, &mut cmd, &mut r_documents, &mut r_module_paths);
 			}
-			Err(IntakeError::NeedsPreprocessing(uri, source, _)) => {
+			Err(IntakeError::NeedsPreprocessing(uri, source)) => {
 				eprintln!("  Needs preprocessing: {uri}");
 				if let Some(config) = r_config.as_ref() {
 					let defs = &config.preprocessor.global_shader_defs;
@@ -167,7 +165,7 @@ pub(super) fn preprocess_pending(
 
 fn spawn_preprocessed(
 	uri: Url,
-	source: ArcStr,
+	source: Substr,
 	cmd: &mut Commands,
 	documents: &mut DocumentsMap,
 	module_paths: &mut ModulePathsMap,

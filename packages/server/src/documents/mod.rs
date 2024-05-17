@@ -11,7 +11,7 @@ use bevy_ecs::{
 	system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
 };
 use bevy_utils::{HashMap, HashSet};
-use gramatika::{ArcStr, ParseStreamer, SpannedError, Substr, Token as _};
+use gramatika::{ParseStreamer, SpannedError, Substr, Token as _};
 use lsp_server::{Message, Notification};
 use lsp_types::{notification::Notification as _, Url};
 use parser::{
@@ -73,7 +73,7 @@ pub struct PendingReads(pub HashSet<Url>);
 
 /// Documents that require pre-processing before they can be fully parsed.
 #[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
-pub struct PendingPreprocessing(pub HashMap<Url, ArcStr>);
+pub struct PendingPreprocessing(pub HashMap<Url, Substr>);
 
 // --- Components --------------------------------------------------------------
 
@@ -81,10 +81,10 @@ pub struct PendingPreprocessing(pub HashMap<Url, ArcStr>);
 pub struct DocumentUri(pub Url);
 
 #[derive(Component, Clone, Debug, Deref, DerefMut)]
-pub struct WgslSource(pub ArcStr);
+pub struct WgslSource(pub Substr);
 
 #[derive(Component, Clone, Debug, Deref, DerefMut)]
-pub struct WgslPrunedSource(pub ArcStr);
+pub struct WgslPrunedSource(pub Substr);
 
 #[derive(Component, Clone, Debug, Deref, DerefMut)]
 pub struct WgslSourceMap(pub SourceMap);
@@ -207,7 +207,7 @@ fn update_documents(
 			rope.insert(edit_start, &update.text);
 		}
 
-		let source = ArcStr::from(rope.to_string());
+		let source = Substr::from(rope.to_string());
 		let defs = &r_config.preprocessor.global_shader_defs;
 
 		let PruneResult {
@@ -319,7 +319,7 @@ fn request_docs_in_folder<P: AsRef<Path>>(
 	Ok(())
 }
 
-fn parse<S: Into<ArcStr>>(source: S) -> (SyntaxTree, ParseResult) {
+fn parse<S: Into<Substr>>(source: S) -> (SyntaxTree, ParseResult) {
 	let mut parser = ParseStream::from(source);
 	let result = parser.parse::<SyntaxTree>();
 	let mut parse_result = parser.into_inner();
@@ -396,8 +396,8 @@ impl From<Url> for DocumentUri {
 	}
 }
 
-impl From<ArcStr> for WgslSource {
-	fn from(value: ArcStr) -> Self {
+impl From<Substr> for WgslSource {
+	fn from(value: Substr) -> Self {
 		Self(value)
 	}
 }

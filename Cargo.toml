@@ -10,7 +10,7 @@ members = [
 [workspace.dependencies]
 anyhow = "1.0"
 bitflags = "2.5"
-gramatika = "0.5"
+gramatika = { git = "https://github.com/dannymcgee/gramatika.git", branch = "from-substr"}
 parking_lot = "0.12"
 
 [profile.dev-custom]

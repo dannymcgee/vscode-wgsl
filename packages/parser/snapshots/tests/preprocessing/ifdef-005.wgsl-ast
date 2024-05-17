@@ -13,7 +13,7 @@ tests::preprocessing::ifdef / #5
     (Section::Branch (Branch
       directive: `#ifdef` (IfDef (7:5..7:11)),
       condition: (Expr::Primary (PrimaryExpr
-        expr: (Expr::Ident (IdentExpr::Leaf `FOO` (Ident (1:2..1:5)))),
+        expr: (Expr::Ident (IdentExpr::Leaf `FOO` (Ident (7:12..7:15)))),
       )),
       body: [
         (Section::Text (Text """

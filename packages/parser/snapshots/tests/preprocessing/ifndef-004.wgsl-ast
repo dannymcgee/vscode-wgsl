@@ -6,7 +6,7 @@ tests::preprocessing::ifndef / #4
     (Section::Branch (Branch
       directive: `#ifndef` (IfNDef (2:5..2:12)),
       condition: (Expr::Primary (PrimaryExpr
-        expr: (Expr::Ident (IdentExpr::Leaf `FOO` (Ident (1:2..1:5)))),
+        expr: (Expr::Ident (IdentExpr::Leaf `FOO` (Ident (2:13..2:16)))),
       )),
       body: [
         (Section::Text (Text
@@ -16,7 +16,7 @@ tests::preprocessing::ifndef / #4
       else_: (Branch
         directive: `#else ifndef` (ElseIfNDef (4:5..4:17)),
         condition: (Expr::Primary (PrimaryExpr
-          expr: (Expr::Ident (IdentExpr::Leaf `BAR` (Ident (1:2..1:5)))),
+          expr: (Expr::Ident (IdentExpr::Leaf `BAR` (Ident (4:18..4:21)))),
         )),
         body: [
           (Section::Text (Text
@@ -26,7 +26,7 @@ tests::preprocessing::ifndef / #4
         else_: (Branch
           directive: `#else ifndef` (ElseIfNDef (6:5..6:17)),
           condition: (Expr::Primary (PrimaryExpr
-            expr: (Expr::Ident (IdentExpr::Leaf `BAZ` (Ident (1:2..1:5)))),
+            expr: (Expr::Ident (IdentExpr::Leaf `BAZ` (Ident (6:18..6:21)))),
           )),
           body: [
             (Section::Text (Text
