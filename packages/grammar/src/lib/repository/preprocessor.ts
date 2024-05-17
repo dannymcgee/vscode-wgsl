@@ -5,11 +5,20 @@ export const preprocessor: TMGrammarScope = {
 	patterns: [
 		{
 			name: "meta.preprocessor.conditional.wgsl",
-			match: regex`/(#(ifn?def))\s+(${IDENT})/`,
-			captures: {
-				1: { name: "keyword.control.directive.$2.wgsl" },
-				3: { name: "entity.name.function.preprocessor.wgsl" },
+			begin: /#(ifn?def)\b/,
+			beginCaptures: {
+				0: { name: "keyword.control.directive.$1.wgsl" },
 			},
+			end: /(?=$)/,
+			patterns: [
+				{
+					match: IDENT,
+					name: "entity.name.function.preprocessor.wgsl",
+				},
+				{
+					include: "source.wgsl",
+				},
+			],
 		},
 		{
 			name: "meta.preprocessor.conditional.wgsl",
@@ -20,7 +29,7 @@ export const preprocessor: TMGrammarScope = {
 			end: /(?=$)/,
 			patterns: [
 				{
-					match: /[_A-Z][_A-Z0-9]*/,
+					match: IDENT,
 					name: "entity.name.function.preprocessor.wgsl",
 				},
 				{
