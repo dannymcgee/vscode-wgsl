@@ -29,15 +29,15 @@ export const identifier: TMGrammarScope = {
 			},
 		},
 		{
-			match: /\b([A-Z][_a-zA-Z0-9]*)\b/,
+			match: /\b((?:[a-z][_a-zA-Z0-9]*)|(?:[A-Z][_A-Z0-9]*))\b/,
 			captures: {
-				1: { name: "entity.name.type.struct.wgsl" },
+				1: { name: "variable.other.wgsl" },
 			},
 		},
 		{
-			match: /\b([a-z][_a-zA-Z0-9]*)\b/,
+			match: /\b([A-Z][_a-zA-Z0-9]*)\b/,
 			captures: {
-				1: { name: "variable.other.wgsl" },
+				1: { name: "entity.name.type.struct.wgsl" },
 			},
 		},
 	],

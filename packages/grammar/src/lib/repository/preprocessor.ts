@@ -116,5 +116,13 @@ export const preprocessor: TMGrammarScope = {
 				},
 			],
 		},
+		{
+			name: "meta.preprocessor.interpolation.wgsl",
+			match: regex`/(#)(${IDENT})/`,
+			captures: {
+				1: { name: "punctuation.definition.template-expression.wgsl" },
+				2: { name: "entity.name.function.preprocessor.wgsl" },
+			},
+		},
 	],
 };
