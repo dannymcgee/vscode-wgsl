@@ -12,7 +12,7 @@ use parser::{decl::Decl, utils::ToRange, Span, Spanned};
 
 use crate::{
 	declarations::TokenDeclarations,
-	documents::{DocumentsMap, WgslAst, WgslSourceMap, WgslTokens},
+	documents::{DocumentsMap, SourceReplacements, WgslAst, WgslSourceMap, WgslTokens},
 	ipc::{request, HasRequestId, Ipc},
 	utils::{self, FindBySpan, SrcLocation},
 };
@@ -33,6 +33,7 @@ fn handle_requests(
 	q_trees: Query<&WgslAst>,
 	q_tokens_decls: Query<(&WgslTokens, &TokenDeclarations)>,
 	q_source_maps: Query<&WgslSourceMap>,
+	q_src_replacements: Query<&SourceReplacements>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document_position_params.text_document.uri;
@@ -51,12 +52,34 @@ fn handle_requests(
 
 			return Ok(());
 		};
-		let (tokens, token_decls) = q_tokens_decls.get(entity)?;
+
 		let needle_span = Span::new(
 			(pos.line as _, pos.character as _),
 			(pos.line as _, pos.character as _),
 		);
 
+		if let Ok(replacements) = q_src_replacements.get(entity) {
+			if let Some(replacement) = replacements.find_by_span(needle_span) {
+				r_ipc.send(Message::Response(Response {
+					id: request.id(),
+					result: Some(serde_json::to_value(Hover {
+						contents: HoverContents::Array(vec![MarkedString::from_language_code(
+							"wgsl".into(),
+							format!(
+								"#define {} {}",
+								replacement.def_symbol, replacement.replacement
+							),
+						)]),
+						range: Some(replacement.span().to_range()),
+					})?),
+					error: None,
+				}))?;
+
+				return Ok(());
+			}
+		}
+
+		let (tokens, token_decls) = q_tokens_decls.get(entity)?;
 		let needle_span = q_source_maps
 			.get(entity)
 			.ok()

@@ -2,7 +2,7 @@ use std::{collections::VecDeque, sync::OnceLock};
 
 use bevy_utils::HashMap;
 use gramatika::{Position, SpannedError, Substr};
-use parser::Span;
+use parser::{Span, Spanned};
 use regex::{CaptureLocations, Regex};
 
 static BRACED_PAT: OnceLock<Regex> = OnceLock::new();
@@ -25,7 +25,14 @@ pub enum SourceSlice {
 #[derive(Clone, Debug)]
 pub struct SourceReplacement {
 	pub original: (Substr, Span),
+	pub def_symbol: Substr,
 	pub replacement: String,
+}
+
+impl Spanned for SourceReplacement {
+	fn span(&self) -> Span {
+		self.original.1
+	}
 }
 
 pub(super) struct InterpolationStream<'a> {
@@ -133,6 +140,7 @@ impl<'a> Iterator for InterpolationStream<'a> {
 			else {
 				self.buffer.push_back(Replacement(SourceReplacement {
 					original: (replaced_slice, replaced_span),
+					def_symbol: symbol.clone(),
 					replacement: self.defs[symbol.as_str()].clone(),
 				}));
 			}
