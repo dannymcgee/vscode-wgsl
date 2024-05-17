@@ -206,6 +206,11 @@ impl<'a> IntoDiagnostics<'a> for &[SpannedError] {
 			ErrorKind::Prune => DiagnosticSeverity::WARNING,
 			ErrorKind::Inactive => DiagnosticSeverity::HINT,
 		};
+		let prefix = match kind {
+			ErrorKind::Parse | ErrorKind::NagaParse => "Parse Error",
+			ErrorKind::NagaValidation => "Validation Error",
+			ErrorKind::Prune | ErrorKind::Inactive => "Preprocessor",
+		};
 
 		self.iter()
 			.map(|err| {
@@ -217,7 +222,7 @@ impl<'a> IntoDiagnostics<'a> for &[SpannedError] {
 				DiagnosticBuilder::new(kind)
 					.range(span.to_range())
 					.severity(severity)
-					.message(format!("{kind:?}Error: {}", &err.message))
+					.message(format!("{prefix}: {}", &err.message))
 					.build()
 			})
 			.collect()

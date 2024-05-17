@@ -156,7 +156,9 @@ impl Pruner {
 				Expr::Ident(IdentExpr::Leaf(token)) => token.lexeme(),
 				other => {
 					self.errors.push(SpannedError {
-						message: "Expected identifier".into(),
+						message: "Expected identifier. \
+							This expression will always evaluate to `false`."
+							.into(),
 						source: self.source.clone(),
 						span: Some(other.span()),
 					});
@@ -166,7 +168,9 @@ impl Pruner {
 			},
 			other => {
 				self.errors.push(SpannedError {
-					message: "Expected identifier".into(),
+					message: "Expected identifier. \
+						This expression will always evaluate to `false`."
+						.into(),
 					source: self.source.clone(),
 					span: Some(other.span()),
 				});
