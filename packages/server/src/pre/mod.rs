@@ -25,12 +25,12 @@ pub struct PruneResult {
 	pub replacement_errors: Vec<SpannedError>,
 }
 
-pub fn prune(uri: &Url, source: Substr, defs: &HashMap<String, String>) -> PruneResult {
+pub fn prune(uri: &Url, source: Substr, defs: HashMap<String, String>) -> PruneResult {
 	eprintln!("  Preprocessing {uri}");
 
 	let (parsed, source, _pre_parse_errors) = pre::parse(source);
 
-	let mut pruner = Pruner::new(source, defs.clone());
+	let mut pruner = Pruner::new(source, defs);
 	parsed.walk(&mut pruner);
 
 	let (pruned, source_map, replacements, replacement_errors) = pruner.write_output();

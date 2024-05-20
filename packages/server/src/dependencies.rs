@@ -14,7 +14,7 @@ use lsp_types::Url;
 
 use crate::{
 	declarations::{SymbolResolutionSystem, TokenDeclarations},
-	documents::{DocumentUri, DocumentsMap, PendingPreprocessing, PendingReads},
+	documents::{DocumentUri, DocumentsMap, PendingReads},
 };
 
 pub struct DependenciesPlugin;
@@ -113,11 +113,10 @@ fn collect_recursive(
 fn map_dependencies(
 	mut cmd: Commands,
 	r_pending_reads: Res<PendingReads>,
-	r_pending_prepro: Res<PendingPreprocessing>,
 	r_documents: Res<DocumentsMap>,
 	q_docs: Query<(Entity, &DocumentUri, &TokenDeclarations), Changed<TokenDeclarations>>,
 ) {
-	if !r_pending_reads.is_empty() || !r_pending_prepro.is_empty() {
+	if !r_pending_reads.is_empty() {
 		return;
 	}
 
@@ -149,11 +148,10 @@ fn map_dependencies(
 
 fn map_dependents(
 	r_pending_reads: Res<PendingReads>,
-	r_pending_prepro: Res<PendingPreprocessing>,
 	q_dependencies: Query<(Entity, &Dependencies)>,
 	mut q_dependents: Query<&mut Dependents>,
 ) {
-	if !r_pending_reads.is_empty() || !r_pending_prepro.is_empty() {
+	if !r_pending_reads.is_empty() {
 		return;
 	}
 

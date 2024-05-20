@@ -13,10 +13,7 @@ use lsp_types::Location;
 use parser::{utils::ToRange, Span, Spanned, Token};
 
 use crate::{
-	documents::{
-		DocumentIntakeSystem, DocumentsMap, PendingPreprocessing, PendingReads, WgslSourceMap,
-		WgslTokens,
-	},
+	documents::{DocumentIntakeSystem, DocumentsMap, PendingReads, WgslSourceMap, WgslTokens},
 	ipc::{request, HasRequestId, Ipc},
 	utils::{self, FindBySpan, SrcLocation},
 };
@@ -44,11 +41,10 @@ struct PendingEvents(HashMap<RequestId, request::References>);
 
 fn queue_events(
 	r_pending_reads: Res<PendingReads>,
-	r_pending_prepro: Res<PendingPreprocessing>,
 	mut er_requests: EventReader<request::References>,
 	mut r_pending_events: ResMut<PendingEvents>,
 ) {
-	if !r_pending_reads.is_empty() || !r_pending_prepro.is_empty() {
+	if !r_pending_reads.is_empty() {
 		for request in er_requests.read() {
 			r_pending_events.insert(request.id(), request.clone());
 		}
@@ -58,11 +54,10 @@ fn queue_events(
 
 fn dequeue_events(
 	r_pending_reads: Res<PendingReads>,
-	r_pending_prepro: Res<PendingPreprocessing>,
 	mut ew_requests: EventWriter<request::References>,
 	mut r_pending_events: ResMut<PendingEvents>,
 ) {
-	if r_pending_reads.is_empty() && r_pending_prepro.is_empty() && !r_pending_events.is_empty() {
+	if r_pending_reads.is_empty() && !r_pending_events.is_empty() {
 		let pending_ids = r_pending_events.keys().cloned().collect_vec();
 		for id in pending_ids {
 			let request = r_pending_events.remove(&id).unwrap();

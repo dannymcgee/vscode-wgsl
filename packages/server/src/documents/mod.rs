@@ -2,23 +2,18 @@ use std::{path::Path, sync::Arc};
 
 use anyhow::{anyhow, bail};
 use bevy_app::{App, Plugin, Startup, Update};
-use bevy_derive::{Deref, DerefMut};
 use bevy_ecs::{
-	component::Component,
-	entity::Entity,
-	event::EventReader,
-	schedule::{common_conditions::resource_exists, IntoSystemConfigs, SystemSet},
-	system::{Commands, IntoSystem, Query, Res, ResMut, Resource},
+	event::Events,
+	schedule::{common_conditions::resource_exists, IntoSystemConfigs},
+	system::{Commands, IntoSystem, Query, Res, ResMut},
 };
-use bevy_utils::{HashMap, HashSet};
-use gramatika::{ParseStreamer, SpannedError, Substr, Token as _};
+use bevy_utils::HashMap;
+use gramatika::{ParseStreamer, Substr, Token as _};
 use lsp_server::{Message, Notification};
 use lsp_types::{notification::Notification as _, Url};
 use parser::{
-	comment::Comment,
 	decl::{Decl, ImportPathDecl},
-	scopes::Scope,
-	ParseResult, ParseStream, Span, SyntaxTree, Token,
+	ParseResult, ParseStream, SyntaxTree, TokenKind,
 };
 use ropey::Rope;
 
@@ -26,12 +21,15 @@ use crate::{
 	config::Config,
 	ipc::{notify, Ipc},
 	lsp_extensions::{UnreadDependency, UnreadDependencyParams},
-	pre::{self, PruneResult, SourceMap, SourceReplacement},
-	utils,
+	pre::{self, PruneResult},
+	references::TokenReferences,
+	utils::{self, Canonicalize},
 	workspace::Workspace,
 };
 
-mod intake;
+pub use ecs_types::*;
+
+mod ecs_types;
 
 // --- Plugin ------------------------------------------------------------------
 
@@ -42,90 +40,23 @@ impl Plugin for DocumentsPlugin {
 		app.insert_resource(DocumentsMap::default())
 			.insert_resource(ModulePathsMap::default())
 			.insert_resource(PendingReads::default())
-			.insert_resource(PendingPreprocessing::default());
+			.insert_resource(PendingDocs::default());
 
 		app.add_systems(Startup, request_all_docs_in_workspace.map(utils::log_error));
 		app.add_systems(
 			Update,
 			(
-				intake::read_documents,
-				intake::preprocess_pending.run_if(resource_exists::<Config>),
-				update_documents
-					.map(utils::log_error)
-					.run_if(resource_exists::<Config>),
+				(
+					read_new_documents,
+					update_existing_documents.map(utils::log_error),
+				),
+				process_pending_documents.run_if(resource_exists::<Config>),
 			)
+				.chain()
 				.in_set(DocumentIntakeSystem),
 		);
 	}
 }
-
-// --- Resources ---------------------------------------------------------------
-
-#[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
-pub struct DocumentsMap(pub HashMap<Url, Entity>);
-
-#[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
-pub struct ModulePathsMap(pub HashMap<Arc<[Substr]>, Url>);
-
-/// Document URIs that have not yet been read.
-#[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
-pub struct PendingReads(pub HashSet<Url>);
-
-/// Documents that require pre-processing before they can be fully parsed.
-#[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
-pub struct PendingPreprocessing(pub HashMap<Url, Substr>);
-
-// --- Components --------------------------------------------------------------
-
-#[derive(Component, Clone, Debug, Deref, DerefMut, Hash)]
-pub struct DocumentUri(pub Url);
-
-#[derive(Component, Clone, Debug, Deref, DerefMut)]
-pub struct WgslSource(pub Substr);
-
-#[derive(Component, Clone, Debug, Deref, DerefMut)]
-pub struct WgslPrunedSource(pub Substr);
-
-#[derive(Component, Clone, Debug, Deref, DerefMut)]
-pub struct WgslSourceMap(pub SourceMap);
-
-#[derive(Component, Clone, Debug, Deref, DerefMut)]
-pub struct WgslTokens(pub Vec<Token>);
-
-#[derive(Component, Debug, Deref, DerefMut)]
-pub struct WgslAst(pub SyntaxTree);
-
-#[derive(Component, Debug, Deref, DerefMut)]
-pub struct WgslComments(pub Vec<Comment>);
-
-#[derive(Component, Debug, Deref, DerefMut)]
-pub struct ParseErrors(pub Vec<SpannedError>);
-
-#[derive(Component, Debug, Deref, DerefMut)]
-pub struct PruneErrors(pub Vec<SpannedError>);
-
-#[derive(Component, Debug, Deref, DerefMut)]
-pub struct SourceReplacements(pub Vec<SourceReplacement>);
-
-#[derive(Component, Debug, Deref, DerefMut)]
-pub struct ReplacementErrors(pub Vec<SpannedError>);
-
-#[derive(Component, Clone, Debug, Deref, DerefMut)]
-pub struct WgslRope(pub Rope);
-
-#[derive(Component, Clone, Debug, Deref, DerefMut)]
-pub struct WgslScopes(pub Arc<Scope>);
-
-#[derive(Component, Clone, Debug, Deref, DerefMut)]
-pub struct ImportedSymbols(pub HashMap<Substr, Arc<[Substr]>>);
-
-#[derive(Component, Clone, Debug, Default, Deref, DerefMut)]
-pub struct InactiveRanges(pub Vec<Span>);
-
-// --- Systems -----------------------------------------------------------------
-
-#[derive(SystemSet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct DocumentIntakeSystem;
 
 fn request_all_docs_in_workspace(
 	r_workspace: Res<Workspace>,
@@ -161,44 +92,45 @@ fn request_all_docs_in_workspace(
 	Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
-fn update_documents(
-	mut cmd: Commands,
-	mut r_module_paths: ResMut<ModulePathsMap>,
-	r_documents: Res<DocumentsMap>,
-	r_config: Res<Config>,
-	mut er_doc_change: EventReader<notify::DocumentChange>,
-	mut q_ropes: Query<&mut WgslRope>,
-	mut q_parse_results: Query<(
-		&mut WgslAst,
-		&mut WgslSource,
-		&mut WgslTokens,
-		&mut WgslComments,
-		&mut ParseErrors,
-		&mut WgslScopes,
-	)>,
-	// mut q_prune_results: Query<(&mut WgslPrunedSource, &mut InactiveRanges)>,
-) -> anyhow::Result<()> {
-	for event in er_doc_change.read() {
-		eprintln!("  Updating document: {}", &event.text_document.uri);
+fn read_new_documents(
+	mut e_doc_reads: ResMut<Events<notify::DocumentOpen>>,
+	mut r_pending_reads: ResMut<PendingReads>,
+	mut r_pending_docs: ResMut<PendingDocs>,
+) {
+	for event in e_doc_reads.drain() {
+		let source = event.0.text_document.text;
+		let uri = event.0.text_document.uri;
 
-		let uri = &event.text_document.uri;
-		let Some(&entity) = r_documents.get(uri) else {
-			bail!(
-				"  Failed to find document entity for URI: {}",
-				event.text_document.uri,
-			);
+		let canon_uri = uri.clone().into_canonical();
+		if r_pending_reads.contains(&canon_uri) {
+			r_pending_reads.remove(&canon_uri);
+		}
+
+		r_pending_docs.insert(uri, source.into());
+	}
+}
+
+fn update_existing_documents(
+	mut e_doc_changes: ResMut<Events<notify::DocumentChange>>,
+	r_documents: Res<DocumentsMap>,
+	mut r_pending_docs: ResMut<PendingDocs>,
+	mut q_ropes: Query<&mut WgslRope>,
+) -> anyhow::Result<()> {
+	for event in e_doc_changes.drain() {
+		let uri = event.0.text_document.uri;
+		let Some(&entity) = r_documents.get(&uri) else {
+			bail!("  Failed to find document entity for URI: {uri}");
 		};
 
 		let mut rope = q_ropes.get_mut(entity)?;
 
-		for update in event.content_changes.iter() {
+		for update in event.0.content_changes {
 			let range = update.range.unwrap();
 
-			let line_start = rope.line_to_char(range.start.line as usize);
+			let line_start = rope.line_to_char(range.start.line as _);
 			let edit_start = line_start + range.start.character as usize;
 
-			let line_end = rope.line_to_char(range.end.line as usize);
+			let line_end = rope.line_to_char(range.end.line as _);
 			let edit_end = line_end + range.end.character as usize;
 
 			if edit_end - edit_start > 0 {
@@ -207,77 +139,113 @@ fn update_documents(
 			rope.insert(edit_start, &update.text);
 		}
 
-		let source = Substr::from(rope.to_string());
-		let defs = &r_config.preprocessor.global_shader_defs;
-
-		let PruneResult {
-			original,
-			pruned,
-			source_map,
-			inactive_spans,
-			prune_errors,
-			replacements,
-			replacement_errors,
-		} = pre::prune(uri, source, defs);
-
-		let was_pruned = pruned != original;
-
-		let mut parser = if was_pruned {
-			ParseStream::from(&pruned)
-		} else {
-			ParseStream::from(original.clone())
-		};
-
-		let tree = parser.parse::<SyntaxTree>().unwrap();
-
-		let ParseResult {
-			comments,
-			tokens,
-			source: parser_source,
-			errors: parse_errors,
-		} = parser.into_inner();
-
-		let scopes = parser::scopes::build(&tree);
-
-		if let Some(import_path_decl) = find_import_path_decl(&tree) {
-			register_module_path(&mut r_module_paths, import_path_decl, uri);
-		}
-
-		if let Some(imported_symbols) = collect_imported_symbols(&tree) {
-			cmd.entity(entity).insert(ImportedSymbols(imported_symbols));
-		}
-
-		let (
-			mut doc_ast,
-			mut doc_source,
-			mut doc_tokens,
-			mut doc_comments,
-			mut doc_errors,
-			mut doc_scopes,
-		) = q_parse_results.get_mut(entity)?;
-
-		// TODO: Is there any point to assigning these by DerefMut instead of just
-		//       re-`insert`ing them?
-		*doc_ast = tree.into();
-		*doc_tokens = tokens.into();
-		*doc_comments = comments.into();
-		*doc_errors = parse_errors.into();
-		*doc_scopes = scopes.into();
-		*doc_source = original.into();
-
-		if was_pruned {
-			cmd.entity(entity).insert((
-				WgslPrunedSource(parser_source),
-				WgslSourceMap(source_map),
-				InactiveRanges(inactive_spans),
-				PruneErrors(prune_errors),
-				SourceReplacements(replacements),
-				ReplacementErrors(replacement_errors),
-			));
-		}
+		r_pending_docs.insert(uri, rope.to_string().into());
 	}
 
 	Ok(())
+}
+
+fn process_pending_documents(
+	mut cmd: Commands,
+	mut r_pending_docs: ResMut<PendingDocs>,
+	mut r_documents: ResMut<DocumentsMap>,
+	mut r_module_paths: ResMut<ModulePathsMap>,
+	r_config: Res<Config>,
+) {
+	for (uri, source) in r_pending_docs.drain() {
+		let entity = if let Some(&entity) = r_documents.get(&uri) {
+			entity
+		} else {
+			let entity = cmd
+				.spawn((
+					DocumentUri(uri.clone()),
+					WgslRope(Rope::from_str(&source)),
+					TokenReferences::default(),
+				))
+				.id();
+
+			r_documents.insert(uri.clone(), entity);
+
+			entity
+		};
+
+		let mut parser = ParseStream::from(source);
+		let tree = parser.parse::<SyntaxTree>().unwrap();
+
+		let import_path_decl = find_import_path_decl(&tree);
+		if let Some(import_path_decl) = import_path_decl {
+			register_module_path(&mut r_module_paths, import_path_decl, &uri);
+		}
+
+		let ParseResult {
+			source,
+			tokens,
+			comments,
+			errors,
+		} = parser.into_inner();
+
+		let needs_preprocessing = !errors.is_empty()
+			&& tokens
+				.iter()
+				.any(|token| matches!(token.kind(), TokenKind::Pragma));
+
+		if !needs_preprocessing {
+			if let Some(imported_symbols) = collect_imported_symbols(&tree) {
+				cmd.entity(entity).insert(ImportedSymbols(imported_symbols));
+			}
+
+			cmd.entity(entity).insert((
+				WgslSource(source),
+				WgslTokens(tokens),
+				WgslComments(comments),
+				ParseErrors(errors),
+				WgslScopes(parser::scopes::build(&tree)),
+				WgslAst(tree),
+			));
+		} else {
+			let defs = build_module_defs(import_path_decl, &r_config);
+
+			let PruneResult {
+				original,
+				pruned,
+				source_map,
+				inactive_spans,
+				prune_errors,
+				replacements,
+				replacement_errors,
+			} = pre::prune(&uri, source, defs);
+
+			let mut parser = ParseStream::from(&pruned);
+			let tree = parser.parse::<SyntaxTree>().unwrap();
+			let scopes = parser::scopes::build(&tree);
+
+			let ParseResult {
+				comments,
+				tokens,
+				errors: parse_errors,
+				source: pruned_source,
+			} = parser.into_inner();
+
+			if let Some(imported_symbols) = collect_imported_symbols(&tree) {
+				cmd.entity(entity).insert(ImportedSymbols(imported_symbols));
+			}
+
+			cmd.entity(entity).insert((
+				WgslSource(original),
+				WgslPrunedSource(pruned_source),
+				WgslSourceMap(source_map),
+				WgslTokens(tokens),
+				WgslComments(comments),
+				ParseErrors(parse_errors),
+				PruneErrors(prune_errors),
+				SourceReplacements(replacements),
+				ReplacementErrors(replacement_errors),
+				WgslAst(tree),
+				WgslScopes(scopes),
+				InactiveRanges(inactive_spans),
+			));
+		}
+	}
 }
 
 // --- Helpers -----------------------------------------------------------------
@@ -317,22 +285,6 @@ fn request_docs_in_folder<P: AsRef<Path>>(
 	}
 
 	Ok(())
-}
-
-fn parse<S: Into<Substr>>(source: S) -> (SyntaxTree, ParseResult) {
-	let mut parser = ParseStream::from(source);
-	let result = parser.parse::<SyntaxTree>();
-	let mut parse_result = parser.into_inner();
-
-	let tree = match result {
-		Ok(tree) => tree,
-		Err(err) => {
-			parse_result.errors.insert(0, err);
-			SyntaxTree { inner: vec![] }
-		}
-	};
-
-	(tree, parse_result)
 }
 
 pub fn find_import_path_decl(tree: &SyntaxTree) -> Option<&ImportPathDecl> {
@@ -390,62 +342,22 @@ fn collect_imported_symbols(tree: &SyntaxTree) -> Option<HashMap<Substr, Arc<[Su
 	}
 }
 
-impl From<Url> for DocumentUri {
-	fn from(value: Url) -> Self {
-		Self(value)
-	}
-}
+fn build_module_defs(
+	import_path_decl: Option<&ImportPathDecl>,
+	config: &Config,
+) -> HashMap<String, String> {
+	let mut defs = config.preprocessor.global_shader_defs.clone();
 
-impl From<Substr> for WgslSource {
-	fn from(value: Substr) -> Self {
-		Self(value)
-	}
-}
+	if let Some(import_path_decl) = import_path_decl {
+		let module_name = import_path_decl.qualified_name().lexeme();
+		let module_defs = config.preprocessor.shader_defs.get(module_name.as_str());
 
-impl From<Vec<Token>> for WgslTokens {
-	fn from(value: Vec<Token>) -> Self {
-		Self(value)
+		if let Some(module_defs) = module_defs {
+			for (key, value) in module_defs {
+				defs.insert(key.clone(), value.clone());
+			}
+		}
 	}
-}
 
-impl From<Vec<Comment>> for WgslComments {
-	fn from(value: Vec<Comment>) -> Self {
-		Self(value)
-	}
-}
-
-impl From<Vec<SpannedError>> for ParseErrors {
-	fn from(value: Vec<SpannedError>) -> Self {
-		Self(value)
-	}
-}
-
-impl From<Vec<Span>> for InactiveRanges {
-	fn from(value: Vec<Span>) -> Self {
-		Self(value)
-	}
-}
-
-impl From<SyntaxTree> for WgslAst {
-	fn from(value: SyntaxTree) -> Self {
-		Self(value)
-	}
-}
-
-impl From<Rope> for WgslRope {
-	fn from(value: Rope) -> Self {
-		Self(value)
-	}
-}
-
-impl From<Arc<Scope>> for WgslScopes {
-	fn from(value: Arc<Scope>) -> Self {
-		Self(value)
-	}
-}
-
-impl From<HashMap<Substr, Arc<[Substr]>>> for ImportedSymbols {
-	fn from(value: HashMap<Substr, Arc<[Substr]>>) -> Self {
-		Self(value)
-	}
+	defs
 }

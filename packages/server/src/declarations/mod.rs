@@ -23,7 +23,7 @@ use crate::{
 	dependencies::{CollectRecursive, Dependencies, DependencyMappingSystem, Dependents},
 	documents::{
 		DocumentIntakeSystem, DocumentUri, DocumentsMap, ImportedSymbols, ModulePathsMap,
-		PendingPreprocessing, PendingReads, WgslAst, WgslScopes, WgslSource, WgslTokens,
+		PendingReads, WgslAst, WgslScopes, WgslSource, WgslTokens,
 	},
 	references::TokenReferences,
 	utils::SrcLocation,
@@ -63,7 +63,6 @@ pub struct SymbolResolutionSystem;
 fn initialize_token_maps(
 	mut cmd: Commands,
 	r_pending_reads: Res<PendingReads>,
-	r_pending_prepro: Res<PendingPreprocessing>,
 	r_documents: Res<DocumentsMap>,
 	r_module_paths: Res<ModulePathsMap>,
 	q_docs: Query<(Entity, &DocumentUri, &WgslTokens), Without<Dependencies>>,
@@ -71,7 +70,7 @@ fn initialize_token_maps(
 	q_imports: Query<&ImportedSymbols>,
 	mut q_token_refs: Query<&mut TokenReferences>,
 ) {
-	if !r_pending_reads.is_empty() || !r_pending_prepro.is_empty() {
+	if !r_pending_reads.is_empty() {
 		return;
 	}
 
@@ -103,7 +102,6 @@ fn initialize_token_maps(
 fn update_token_maps(
 	mut cmd: Commands,
 	r_pending_reads: Res<PendingReads>,
-	r_pending_prepro: Res<PendingPreprocessing>,
 	r_documents: Res<DocumentsMap>,
 	r_module_paths: Res<ModulePathsMap>,
 	q_src: Query<Ref<WgslSource>>,
@@ -114,7 +112,7 @@ fn update_token_maps(
 	mut q_token_refs: Query<&mut TokenReferences>,
 	mut l_changed_entities: Local<EntityHashSet>,
 ) {
-	if !r_pending_reads.is_empty() || !r_pending_prepro.is_empty() {
+	if !r_pending_reads.is_empty() {
 		return;
 	}
 
