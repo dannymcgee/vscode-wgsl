@@ -20,8 +20,9 @@ use crate::{
 	SyntaxTree, Token,
 };
 
-#[derive(Clone, Copy, PartialEq, PartialOrd, Eq, Ord)]
+#[derive(Clone, Copy, Default, PartialEq, PartialOrd, Eq, Ord)]
 pub enum FlowControl {
+	#[default]
 	Continue,
 	Break,
 }

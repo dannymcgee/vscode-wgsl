@@ -2,12 +2,16 @@ mod comment;
 mod common;
 mod decl;
 mod e2e;
+mod error_recovery;
 mod expr;
 mod lexer;
 mod scopes;
 mod stmt;
 mod traversal;
 mod utils;
+
+#[cfg(feature = "preprocessing")]
+mod preprocessing;
 
 use similar::{ChangeTag, TextDiff};
 use std::fmt::Write;

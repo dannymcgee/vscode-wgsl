@@ -7,7 +7,7 @@ use lsp_types::{
 	SemanticTokensDeltaParams, SemanticTokensParams, SemanticTokensRangeParams,
 };
 
-use super::GetUri;
+// use super::GetUri;
 use crate::lsp_extensions::{DebugAstRequest, DebugDocumentParams, DebugTokensRequest};
 
 pub fn register_events(app: &mut App) {
@@ -68,11 +68,12 @@ pub(super) fn dispatch(world: &mut World, r: lsp_server::Request) -> anyhow::Res
 	};
 	use SemanticTokens::*;
 
-	if let Some(uri) = r.params.uri() {
-		eprintln!("[Request] {} : {uri}", r.method);
-	} else {
-		eprintln!("[Request] {}", r.method);
-	}
+	// TODO: Figure out how to do proper logging with filters and such
+	// if let Some(uri) = r.params.uri() {
+	// 	eprintln!("[Request] {} : {uri}", r.method);
+	// } else {
+	// 	eprintln!("[Request] {}", r.method);
+	// }
 
 	match &r.method[..] {
 		LspHoverRequest::METHOD => {
@@ -121,60 +122,4 @@ pub(super) fn dispatch(world: &mut World, r: lsp_server::Request) -> anyhow::Res
 	}
 
 	Ok(())
-}
-
-pub trait Request {
-	fn id(&self) -> RequestId;
-}
-
-impl Request for Hover {
-	fn id(&self) -> RequestId {
-		self.0.clone()
-	}
-}
-
-impl Request for SemanticTokens {
-	fn id(&self) -> RequestId {
-		match self {
-			SemanticTokens::Full(inner) => inner.0.clone(),
-			SemanticTokens::Delta(inner) => inner.0.clone(),
-			SemanticTokens::Range(inner) => inner.0.clone(),
-		}
-	}
-}
-
-impl Request for DocumentSymbols {
-	fn id(&self) -> RequestId {
-		self.0.clone()
-	}
-}
-
-impl Request for GotoDefinition {
-	fn id(&self) -> RequestId {
-		self.0.clone()
-	}
-}
-
-impl Request for DebugAst {
-	fn id(&self) -> RequestId {
-		self.0.clone()
-	}
-}
-
-impl Request for DebugTokens {
-	fn id(&self) -> RequestId {
-		self.0.clone()
-	}
-}
-
-impl Request for References {
-	fn id(&self) -> RequestId {
-		self.0.clone()
-	}
-}
-
-impl Request for CodeLens {
-	fn id(&self) -> RequestId {
-		self.0.clone()
-	}
 }

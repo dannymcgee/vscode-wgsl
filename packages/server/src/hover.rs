@@ -6,18 +6,15 @@ use bevy_ecs::{
 	event::EventReader,
 	system::{IntoSystem, Query, Res},
 };
-use lsp_server::{Message, Response};
+use lsp_server::{ErrorCode, Message, Response, ResponseError};
 use lsp_types::{Hover, HoverContents, MarkedString};
-use parser::{decl::Decl, utils::ToRange, Spanned};
+use parser::{decl::Decl, utils::ToRange, Span, Spanned};
 
 use crate::{
 	declarations::TokenDeclarations,
-	documents::{DocumentsMap, WgslAst, WgslTokens},
-	ipc::{
-		request::{self, Request},
-		Ipc,
-	},
-	utils::{self, SrcLocation},
+	documents::{DocumentsMap, SourceReplacements, WgslAst, WgslSourceMap, WgslTokens},
+	ipc::{request, HasRequestId, Ipc},
+	utils::{self, FindBySpan, SrcLocation},
 };
 
 pub struct HoverPlugin;
@@ -35,26 +32,63 @@ fn handle_requests(
 	mut er_requests: EventReader<request::Hover>,
 	q_trees: Query<&WgslAst>,
 	q_tokens_decls: Query<(&WgslTokens, &TokenDeclarations)>,
+	q_source_maps: Query<&WgslSourceMap>,
+	q_src_replacements: Query<&SourceReplacements>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let uri = &request.text_document_position_params.text_document.uri;
-		let position = request.text_document_position_params.position;
+		let pos = request.text_document_position_params.position;
 
 		let Some(&entity) = r_docs.get(uri) else {
-			bail!("Failed to find document entity for URI: {uri}");
+			r_ipc.send(Message::Response(Response {
+				id: request.id(),
+				result: None,
+				error: Some(ResponseError {
+					code: ErrorCode::InternalError as _,
+					message: format!("Failed to parse document: {uri}"),
+					data: None,
+				}),
+			}))?;
+
+			return Ok(());
 		};
+
+		let needle_span = Span::new(
+			(pos.line as _, pos.character as _),
+			(pos.line as _, pos.character as _),
+		);
+
+		if let Ok(replacements) = q_src_replacements.get(entity) {
+			if let Some(replacement) = replacements.find_by_span(needle_span) {
+				r_ipc.send(Message::Response(Response {
+					id: request.id(),
+					result: Some(serde_json::to_value(Hover {
+						contents: HoverContents::Array(vec![MarkedString::from_language_code(
+							"wgsl".into(),
+							format!(
+								"#define {} {}",
+								replacement.def_symbol, replacement.replacement
+							),
+						)]),
+						range: Some(replacement.span().to_range()),
+					})?),
+					error: None,
+				}))?;
+
+				return Ok(());
+			}
+		}
+
 		let (tokens, token_decls) = q_tokens_decls.get(entity)?;
+		let needle_span = q_source_maps
+			.get(entity)
+			.ok()
+			.and_then(|source_map| source_map.to_dest(needle_span))
+			.unwrap_or(needle_span);
+
 		let result = tokens
-			.iter()
-			.find(|token| {
-				let range = token.span().to_range();
-				position >= range.start && position <= range.end
-			})
-			.cloned()
-			.and_then(|needle| {
-				eprintln!("hover {needle:?}");
-				token_decls.get(&needle).map(|found| (needle, found))
-			});
+			.find_by_span(needle_span)
+			.and_then(|needle| token_decls.get(needle).map(|found| (needle.clone(), found)));
 
 		let message = match result {
 			Some((needle, SrcLocation(decl_uri, span))) => {

@@ -6,22 +6,19 @@ use bevy_ecs::{
 };
 use gramatika::Token as _;
 use itertools::Itertools;
-use parser::{traversal::Walk, Spanned};
+use parser::{traversal::Walk, Spanned, Token};
 
 mod builder;
 mod deltas;
 mod legend;
 
 pub use legend::{legend, TokenMod, TokenType};
-use lsp_server::{Message, Response};
+use lsp_server::{ErrorCode, Message, Response, ResponseError};
 use lsp_types::{SemanticToken, SemanticTokens};
 
 use crate::{
-	documents::{DocumentsMap, WgslAst, WgslScopes},
-	ipc::{
-		request::{self, Request},
-		Ipc,
-	},
+	documents::{DocumentsMap, WgslAst, WgslScopes, WgslSourceMap},
+	ipc::{request, HasRequestId, Ipc},
 	utils,
 };
 
@@ -43,28 +40,39 @@ fn handle_requests(
 	r_docs: Res<DocumentsMap>,
 	mut er_requests: EventReader<request::SemanticTokens>,
 	q_docs: Query<(&WgslAst, &WgslScopes)>,
+	q_source_maps: Query<&WgslSourceMap>,
 ) -> anyhow::Result<()> {
 	for request in er_requests.read() {
 		let tokens = match request {
-			request::SemanticTokens::Full(request) => {
-				let Some(&entity) = r_docs.get(&request.text_document.uri) else {
-					bail!(
-						"Failed to get document entity for URI: {}",
-						&request.text_document.uri
-					);
+			request::SemanticTokens::Full(params) => {
+				let uri = &params.text_document.uri;
+				let Some(&entity) = r_docs.get(uri) else {
+					r_ipc.send(Message::Response(Response {
+						id: request.id(),
+						result: None,
+						error: Some(ResponseError {
+							code: ErrorCode::InternalError as _,
+							message: format!("Failed to parse document: {uri}"),
+							data: None,
+						}),
+					}))?;
+
+					return Ok(());
 				};
 				let (ast, scopes) = q_docs.get(entity)?;
-				get_semantic_tokens(ast, scopes)
+				let source_map = q_source_maps.get(entity).ok();
+
+				get_semantic_tokens(ast, scopes, source_map)
 			}
 			request::SemanticTokens::Delta(request) => {
-				let Some(&entity) = r_docs.get(&request.text_document.uri) else {
-					bail!(
-						"Failed to get document entity for URI: {}",
-						&request.text_document.uri
-					);
+				let uri = &request.text_document.uri;
+				let Some(&entity) = r_docs.get(uri) else {
+					bail!("Failed to get document entity for URI: {uri}");
 				};
 				let (ast, scopes) = q_docs.get(entity)?;
-				get_semantic_tokens(ast, scopes)
+				let source_map = q_source_maps.get(entity).ok();
+
+				get_semantic_tokens(ast, scopes, source_map)
 			}
 			request::SemanticTokens::Range(_) => unreachable!(),
 		};
@@ -81,15 +89,31 @@ fn handle_requests(
 	Ok(())
 }
 
-fn get_semantic_tokens(ast: &WgslAst, scopes: &WgslScopes) -> SemanticTokens {
+fn get_semantic_tokens(
+	ast: &WgslAst,
+	scopes: &WgslScopes,
+	source_map: Option<&WgslSourceMap>,
+) -> SemanticTokens {
 	let mut builder = SemanticTokensBuilder::new((**scopes).clone());
 	ast.walk(&mut builder);
 
 	let tokens = builder.build();
-	let tokens = tokens
-		.iter()
-		.sorted_by_key(|(token, _)| token.span())
-		.collect_vec();
+	let tokens = tokens.iter().sorted_by_key(|(token, _)| token.span());
+
+	let tokens = match source_map {
+		Some(source_map) => tokens
+			.filter_map(|(token, sem_token)| {
+				let (substr, span) = token.as_inner();
+				let src_span = source_map.to_src(span)?;
+				let out_token = Token::from_parts(token.kind(), substr, src_span);
+
+				Some((out_token, sem_token))
+			})
+			.collect_vec(),
+		None => tokens
+			.map(|(token, sem_token)| (token.to_owned(), sem_token))
+			.collect_vec(),
+	};
 
 	let data = tokens
 		.iter()
@@ -101,7 +125,7 @@ fn get_semantic_tokens(ast: &WgslAst, scopes: &WgslScopes) -> SemanticTokens {
 					delta_start_char: token.span().start.character as u32,
 				}
 			} else {
-				let (prev, _) = tokens[idx - 1];
+				let (prev, _) = &tokens[idx - 1];
 				token.delta(prev)
 			};
 

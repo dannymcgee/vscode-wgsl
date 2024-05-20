@@ -1,4 +1,4 @@
-use gramatika::{ArcStr, ParseStreamer, Spanned, SpannedError, Token as _, TokenCtor};
+use gramatika::{ParseStreamer, Spanned, SpannedError, Substr, Token as _, TokenCtor};
 
 use crate::{
 	comment::Comment,
@@ -6,52 +6,22 @@ use crate::{
 	TokenKind,
 };
 
-pub struct ParseStream {
-	inner: gramatika::ParseStream<Token, Lexer>,
-	comments: Vec<Comment>,
-	parsing_comment: bool,
-	pub(crate) errors: Vec<SpannedError>,
-}
+#[cfg(test)]
+use crate::utils::{WithComments, WithErrors, WithTokens};
 
-pub struct ParseResult {
-	pub source: ArcStr,
-	pub tokens: Vec<Token>,
-	pub comments: Vec<Comment>,
-	pub errors: Vec<SpannedError>,
-}
+// TODO: Upstream to Gramatika
+pub(crate) trait ErrorRecoveringParseStream: ParseStreamer {
+	fn push_error(&mut self, error: SpannedError);
 
-impl ParseStream {
-	pub fn source(&self) -> ArcStr {
-		self.inner.source()
-	}
-
-	pub fn into_inner(self) -> ParseResult {
-		let (source, tokens) = self.inner.into_inner();
-		ParseResult {
-			source,
-			tokens,
-			comments: self.comments,
-			errors: self.errors,
-		}
-	}
-
-	pub fn split_next(
+	fn parse_seq_separated<P>(
 		&mut self,
-		split_at: usize,
-		ctors: (TokenCtor<Token>, TokenCtor<Token>),
-	) -> gramatika::Result<Token> {
-		self.inner.split_next(split_at, ctors)
-	}
-
-	pub fn parse_seq_separated<P>(
-		&mut self,
-		separator: Token,
+		separator: Self::Token,
 		loop_condition: impl Fn(&mut Self) -> bool,
 	) -> gramatika::Result<Vec<P>>
 	where
 		P: gramatika::Parse<Stream = Self>,
 	{
-		self.parse_seq_impl(&loop_condition, |input, parsed| {
+		self.__parse_seq_impl(&loop_condition, |input, parsed| {
 			if loop_condition(input) {
 				input.consume(separator.clone())?;
 			}
@@ -59,7 +29,7 @@ impl ParseStream {
 		})
 	}
 
-	pub fn parse_seq_with_finisher<P, R>(
+	fn parse_seq_with_finisher<P, R>(
 		&mut self,
 		loop_condition: impl Fn(&mut Self) -> bool,
 		finish: impl Fn(&mut Self, P) -> gramatika::Result<R>,
@@ -67,22 +37,18 @@ impl ParseStream {
 	where
 		P: gramatika::Parse<Stream = Self>,
 	{
-		self.parse_seq_impl(&loop_condition, finish)
+		self.__parse_seq_impl(&loop_condition, finish)
 	}
 
-	pub fn parse_seq<P>(
-		&mut self,
-		loop_condition: impl Fn(&mut Self) -> bool,
-	) -> gramatika::Result<Vec<P>>
-	where
-		P: gramatika::Parse<Stream = Self>,
-	{
-		self.parse_seq_impl(&loop_condition, |_, parsed| Ok(parsed))
+	fn parse_seq<P>(&mut self, loop_condition: impl Fn(&mut Self) -> bool) -> Vec<P>
+	where P: gramatika::Parse<Stream = Self> {
+		self.__parse_seq_impl(&loop_condition, |_, parsed| Ok(parsed))
+			.unwrap()
 	}
 
 	#[inline]
-	#[allow(clippy::type_complexity)]
-	fn parse_seq_impl<P, R>(
+	#[doc(hidden)]
+	fn __parse_seq_impl<P, R>(
 		&mut self,
 		loop_condition: &impl Fn(&mut Self) -> bool,
 		finish: impl Fn(&mut Self, P) -> gramatika::Result<R>,
@@ -106,16 +72,13 @@ impl ParseStream {
 					if recovering {
 						let needs_discard = self
 							.peek()
-							.and_then(|next_token| {
-								err.span.map(|err_span| (err_span, next_token.span()))
-							})
-							.map(|(err_span, next_token_span)| err_span.contains(next_token_span));
+							.and_then(|next_token| Some(err.span?.contains(next_token.span())));
 
 						if matches!(needs_discard, Some(true)) {
 							self.discard();
 						}
 					} else {
-						self.errors.push(err);
+						self.push_error(err);
 						recovering = true;
 					}
 				}
@@ -123,6 +86,53 @@ impl ParseStream {
 		}
 
 		Ok(results)
+	}
+}
+
+pub struct ParseStream {
+	inner: gramatika::ParseStream<Token, Lexer>,
+	comments: Vec<Comment>,
+	parsing_comment: bool,
+	pub(crate) errors: Vec<SpannedError>,
+}
+
+pub struct ParseResult {
+	pub source: Substr,
+	pub tokens: Vec<Token>,
+	pub comments: Vec<Comment>,
+	pub errors: Vec<SpannedError>,
+}
+
+impl ParseStream {
+	pub fn new(lexer: Lexer) -> Self {
+		Self {
+			inner: gramatika::ParseStream::new(lexer),
+			comments: vec![],
+			parsing_comment: false,
+			errors: vec![],
+		}
+	}
+
+	pub fn source(&self) -> Substr {
+		self.inner.source()
+	}
+
+	pub fn into_inner(self) -> ParseResult {
+		let (source, tokens) = self.inner.into_inner();
+		ParseResult {
+			source,
+			tokens,
+			comments: self.comments,
+			errors: self.errors,
+		}
+	}
+
+	pub fn split_next(
+		&mut self,
+		split_at: usize,
+		ctors: (TokenCtor<Token>, TokenCtor<Token>),
+	) -> gramatika::Result<Token> {
+		self.inner.split_next(split_at, ctors)
 	}
 
 	fn did_parse_comment(&mut self) -> bool {
@@ -152,8 +162,14 @@ impl ParseStream {
 	}
 }
 
+impl ErrorRecoveringParseStream for ParseStream {
+	fn push_error(&mut self, error: SpannedError) {
+		self.errors.push(error);
+	}
+}
+
 impl<S> From<S> for ParseStream
-where S: Into<ArcStr>
+where S: Into<Substr>
 {
 	fn from(value: S) -> Self {
 		Self {
@@ -254,5 +270,33 @@ impl Iterator for ParseStream {
 
 	fn next(&mut self) -> Option<Token> {
 		self.inner.next()
+	}
+}
+
+#[cfg(test)]
+impl WithErrors for ParseStream {
+	type Output = SpannedError;
+
+	fn get(&self) -> &[Self::Output] {
+		&self.errors
+	}
+}
+
+#[cfg(test)]
+impl WithComments for ParseStream {
+	type Output = Comment;
+
+	fn get(&self) -> &[Self::Output] {
+		&self.comments
+	}
+}
+
+#[cfg(test)]
+impl WithTokens for ParseStream {
+	type Output = Token;
+
+	fn into(self) -> Vec<Self::Output> {
+		let ParseResult { tokens, .. } = self.into_inner();
+		tokens
 	}
 }

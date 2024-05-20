@@ -7,6 +7,7 @@ use gramatika::{Parse, ParseStreamer, Span, Spanned, SpannedError, Token as _};
 
 use crate::{
 	expr::{Expr, IdentExpr, IdentExprBuilder, NamespacedIdentBuilder},
+	parser::ErrorRecoveringParseStream,
 	token::{brace, operator, punct},
 	ParseStream, Token, TokenKind,
 };
@@ -60,7 +61,7 @@ impl Parse for AttributeList {
 	type Stream = ParseStream;
 
 	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
-		let attributes = input.parse_seq(|input| input.check(punct!["@"]))?;
+		let attributes = input.parse_seq(|input| input.check(punct!["@"]));
 
 		Ok(Self {
 			attributes: attributes.into(),

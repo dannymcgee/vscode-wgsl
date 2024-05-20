@@ -7,9 +7,9 @@
 use core::fmt;
 use std::hash::Hash;
 
-use gramatika::{Span, Spanned, Substr, Token as _};
+use gramatika::{Span, Spanned, Substr, Token as _, TokenStream};
 
-#[derive(DebugLispToken, Token, Lexer)]
+#[derive(DebugLispToken, Token)]
 pub enum Token {
 	#[pattern = r"[\[\](){}]"]
 	Brace(Substr, Span),
@@ -37,12 +37,14 @@ pub enum Token {
 	// #[pattern = r"#(if(n?def)?|else|endif)"] // TODO
 	Directive(Substr, Span),
 
-	#[pattern = r"#\{.+?\}"]
-	PreprocessorInsertion(Substr, Span),
-
-	#[discard] // TODO
-	#[pattern = r"#.*"]
+	#[pattern = r"#if.*"]
+	#[pattern = r"#else.*"]
+	#[pattern = r"#endif.*"]
 	Pragma(Substr, Span),
+
+	#[pattern = r"#\{.+?\}"]
+	#[pattern = r"#[a-zA-Z_][a-zA-Z0-9_]*"]
+	PreprocessorInsertion(Substr, Span),
 
 	#[subset_of(Ident)]
 	#[pattern = r"(const|fn|let|struct|type|var|export)"]
@@ -57,21 +59,21 @@ pub enum Token {
 
 	// Decimal
 	#[pattern = r"0[fh]"]
-	#[pattern = r"-?[1-9][0-9]*[fh]"]
-	#[pattern = r"-?[0-9]*\.[0-9]+([eE][-+]?[0-9]+)?[fh]?"]
-	#[pattern = r"-?[0-9]+\.[0-9]*([eE][-+]?[0-9]+)?[fh]?"]
-	#[pattern = r"-?[0-9]+[eE][+-]?[0-9]+[fh]?"]
+	#[pattern = r"[1-9][0-9]*[fh]"]
+	#[pattern = r"[0-9]*\.[0-9]+([eE][-+]?[0-9]+)?[fh]?"]
+	#[pattern = r"[0-9]+\.[0-9]*([eE][-+]?[0-9]+)?[fh]?"]
+	#[pattern = r"[0-9]+[eE][+-]?[0-9]+[fh]?"]
 	// Hex
-	#[pattern = r"-?0[xX][0-9a-fA-F]*\.[0-9a-fA-F]+([pP][-+]?[0-9]+[fh]?)?"]
-	#[pattern = r"-?0[xX][0-9a-fA-F]+\.[0-9a-fA-F]*([pP][-+]?[0-9]+[fh]?)?"]
-	#[pattern = r"-?0[xX][0-9a-fA-F]+[pP][-+]?[0-9]+[fh]?"]
+	#[pattern = r"0[xX][0-9a-fA-F]*\.[0-9a-fA-F]+([pP][-+]?[0-9]+[fh]?)?"]
+	#[pattern = r"0[xX][0-9a-fA-F]+\.[0-9a-fA-F]*([pP][-+]?[0-9]+[fh]?)?"]
+	#[pattern = r"0[xX][0-9a-fA-F]+[pP][-+]?[0-9]+[fh]?"]
 	FloatLiteral(Substr, Span),
 
 	// Hex
-	#[pattern = "-?0[xX][0-9a-fA-F]+[iu]?"]
+	#[pattern = "0[xX][0-9a-fA-F]+[iu]?"]
 	// Decimal
 	#[pattern = "0[iu]?"]
-	#[pattern = "-?[1-9][0-9]*[iu]?"]
+	#[pattern = "[1-9][0-9]*[iu]?"]
 	IntLiteral(Substr, Span),
 
 	#[pattern = r#""[-_ ./a-zA-Z0-9]+""#]
@@ -101,6 +103,8 @@ pub enum Token {
 	Module(Substr, Span),
 	Plain(Substr, Span),
 }
+
+pub type Lexer = TokenStream<Token>;
 
 impl fmt::Debug for Token {
 	fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {

@@ -591,9 +591,9 @@ dependencies = [
 
 [[package]]
 name = "gramatika"
-version = "0.5.1"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bae071c99a1e91e0d32fbd0bb830716cde6c8548ee0b6b0fe205f0ef6ef45ce6"
+checksum = "8f454a8abd0b476cb3eb9b298472cc95de9e48f92f9376826de33578a70eca61"
 dependencies = [
  "arcstr",
  "gramatika-macro",
@@ -603,9 +603,9 @@ dependencies = [
 
 [[package]]
 name = "gramatika-macro"
-version = "0.5.1"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67432e3ceba27487106ecb143c729720d07ec799a60fc7f46fa189e228ab3301"
+checksum = "5951cd5a2b387238c66603f5ae9c5d23db1615db39bacc12f35cced704fdc4c4"
 dependencies = [
  "anyhow",
  "arcstr",
@@ -1084,9 +1084,12 @@ dependencies = [
  "lsp-server",
  "lsp-types",
  "naga",
+ "parking_lot",
+ "regex",
  "ropey",
  "serde",
  "serde_json",
+ "snapshot",
  "wgsl-parser",
 ]
 

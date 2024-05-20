@@ -10,10 +10,7 @@ use parser::Token;
 
 use crate::{
 	documents::{DocumentsMap, WgslAst, WgslTokens},
-	ipc::{
-		request::{self, Request},
-		Ipc,
-	},
+	ipc::{request, HasRequestId, Ipc},
 	utils,
 };
 

@@ -1,5 +1,6 @@
 use bevy_app::App;
 use bevy_core::{TaskPoolPlugin, TypeRegistrationPlugin};
+use config::ConfigPlugin;
 use declarations::DeclarationsPlugin;
 use dependencies::DependenciesPlugin;
 use lsp_server::Connection;
@@ -13,6 +14,7 @@ use crate::{
 
 mod capabilities;
 mod code_lens;
+mod config;
 mod debug;
 mod declarations;
 mod definition;
@@ -22,6 +24,7 @@ mod documents;
 mod hover;
 mod ipc;
 mod lsp_extensions;
+mod pre;
 mod references;
 mod semantic_tokens;
 mod utils;
@@ -46,6 +49,7 @@ fn start() -> App {
 	app.add_plugins((
 		TaskPoolPlugin::default(),
 		TypeRegistrationPlugin,
+		ConfigPlugin,
 		DocumentsPlugin,
 		DeclarationsPlugin,
 		DependenciesPlugin,

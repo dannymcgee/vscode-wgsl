@@ -11,7 +11,7 @@ use lsp_types::{
 	DidCloseTextDocumentParams, DidOpenTextDocumentParams, NumberOrString,
 };
 
-use super::GetUri;
+// use super::GetUri;
 
 pub fn register_events(app: &mut App) {
 	app.add_event::<DocumentOpen>()
@@ -38,11 +38,12 @@ pub struct CancelRequest(pub RequestId);
 pub(super) fn dispatch(world: &mut World, n: Notification) -> anyhow::Result<()> {
 	use lsp_types::notification::Notification as _;
 
-	if let Some(uri) = n.params.uri() {
-		eprintln!("[Notification] {} : {uri}", n.method);
-	} else {
-		eprintln!("[Notification] {}", n.method);
-	}
+	// TODO: Figure out how to do proper logging with filters and such
+	// if let Some(uri) = n.params.uri() {
+	// 	eprintln!("[Notification] {} : {uri}", n.method);
+	// } else {
+	// 	eprintln!("[Notification] {}", n.method);
+	// }
 
 	match &n.method[..] {
 		DidOpenTextDocument::METHOD => {

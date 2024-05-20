@@ -1,8 +1,9 @@
 use proc_macro::TokenStream;
 use quote::{format_ident, quote};
 use syn::{
+	parenthesized,
 	parse::{Parse, ParseStream},
-	parse_macro_input, Expr, Ident, ItemFn,
+	parse_macro_input, token, Expr, Ident, ItemFn, Token,
 };
 
 #[proc_macro]
@@ -38,7 +39,13 @@ pub fn snapshot(input: TokenStream) -> TokenStream {
 }
 
 fn snapshot_parse(input: SnapshotParse) -> TokenStream {
-	let SnapshotParse { node_type, code } = input;
+	let SnapshotParse {
+		node_type,
+		with_comments,
+		with_errors,
+		with_tokens,
+		code,
+	} = input;
 
 	let snapshot_index_ident = format_ident!("index");
 	let snapshot_index = make_snapshot_index_expr();
@@ -51,6 +58,27 @@ fn snapshot_parse(input: SnapshotParse) -> TokenStream {
 
 	let snapshot_ident = format_ident!("snapshot");
 	let snapshot_header_expr = make_snapshot_header_expr(&title_ident);
+
+	let parser_ident = format_ident!("parser");
+
+	#[rustfmt::skip]
+	let write_comments = make_write_comments_stmts(
+		&parser_ident,
+		with_comments.as_ref(),
+		&snapshot_ident,
+	);
+	#[rustfmt::skip]
+	let write_errors = make_write_errors_stmts(
+		&parser_ident,
+		with_errors.as_ref(),
+		&snapshot_ident,
+	);
+	#[rustfmt::skip]
+	let write_tokens = make_write_tokens_stmts(
+		&parser_ident,
+		with_tokens.as_ref(),
+		&snapshot_ident,
+	);
 
 	let check_and_update_snapshot = make_snapshot_check_and_update_stmts(
 		&title_ident,
@@ -69,76 +97,24 @@ fn snapshot_parse(input: SnapshotParse) -> TokenStream {
 		let #module_path_ident = #module_path_expr;
 
 		let input = #code;
-		let mut parser = crate::ParseStream::from(input);
+		// lol this is fine
+		let mut #parser_ident = <<#node_type as gramatika::Parse>::Stream as From<&str>>::from(input);
 
-		let result = match parser.parse::<#node_type>() {
+		let result = match #parser_ident.parse::<#node_type>() {
 			Ok(tree) => ::std::format!("{tree:#?}"),
 			Err(err) => ::std::format!("{err}"),
 		};
-
-		let crate::ParseResult { tokens, comments, errors, .. } = parser.into_inner();
-
-		let last = if comments.is_empty() { 0 } else { comments.len() - 1 };
-		let comments = comments
-			.into_iter()
-			.enumerate()
-			.fold(::std::string::String::new(), |mut accum, (idx, comment)| {
-				if idx == last {
-					::std::write!(&mut accum, "{comment:#?}").unwrap();
-				} else {
-					::std::writeln!(&mut accum, "{comment:#?}").unwrap();
-				}
-				accum
-			});
-
-		let errors = errors
-			.into_iter()
-			.fold(::std::string::String::new(), |mut accum, error| {
-				::std::write!(&mut accum, "{error}").unwrap();
-				accum
-			});
-
-		let last = if tokens.is_empty() { 0 } else { tokens.len() - 1 };
-		let tokens = tokens
-			.into_iter()
-			.enumerate()
-			.fold(::std::string::String::new(), |mut accum, (idx, token)| {
-				if idx == last {
-					::std::write!(&mut accum, "{token:?}").unwrap();
-				} else {
-					::std::writeln!(&mut accum, "{token:?}").unwrap();
-				}
-				accum
-			});
 
 		let #title_ident = #title_expr;
 		let mut #snapshot_ident = #snapshot_header_expr;
 
 		::std::write!(&mut #snapshot_ident, "\n{result}").unwrap();
 
-		if !comments.is_empty() {
-			::std::write!(
-				&mut #snapshot_ident,
-				"\n--- Comments -------------------------------------------------------------------\n\
-				{comments}"
-			).unwrap();
-		}
+		#write_comments
 
-		if !errors.is_empty() {
-			::std::write!(
-				&mut #snapshot_ident,
-				"\n--- Errors ---------------------------------------------------------------------\n\
-				{errors}"
-			).unwrap();
-		}
+		#write_errors
 
-		if !tokens.is_empty() {
-			::std::write!(
-				&mut #snapshot_ident,
-				"\n--- Tokens ---------------------------------------------------------------------\n\
-				{tokens}"
-			).unwrap();
-		}
+		#write_tokens
 
 		::std::writeln!(&mut #snapshot_ident, "\n{}", "=".repeat(80)).unwrap();
 
@@ -265,9 +241,8 @@ fn make_snapshot_check_and_update_stmts(
 				} else {
 					::core::panic!(
 						"Snapshot for {filename:?} does not match!\n\
-						Review the diff below and run `nx test parser --update` to update the snapshot:\n\
-						{}",
-						crate::tests::diff(&existing, &#snapshot),
+						run `nx test <project> --update` to update the snapshot",
+						// crate::tests::diff(&existing, &#snapshot), // TODO
 					);
 				}
 			}
@@ -288,6 +263,109 @@ fn make_snapshot_check_and_update_stmts(
 			}
 		}
 	}
+}
+
+fn make_write_comments_stmts(
+	parser: &pm2::Ident,
+	with_comments: Option<&pm2::Ident>,
+	snapshot: &pm2::Ident,
+) -> pm2::TokenStream {
+	let Some(with_comments) = with_comments else {
+		return quote! {};
+	};
+
+	let output = quote! {{
+		let comments = #with_comments::get(&#parser);
+		let last = if comments.is_empty() { 0 } else { comments.len() - 1 };
+
+		let comments = comments
+			.iter()
+			.enumerate()
+			.fold(::std::string::String::new(), |mut accum, (idx, comment)| {
+				if idx == last {
+					::std::write!(&mut accum, "{comment:#?}").unwrap();
+				} else {
+					::std::writeln!(&mut accum, "{comment:#?}").unwrap();
+				}
+				accum
+			});
+
+		if !comments.is_empty() {
+			::std::write!(
+				&mut #snapshot,
+				"\n--- Comments -------------------------------------------------------------------\n\
+				{comments}"
+			).unwrap();
+		}
+	}};
+
+	::quote::quote_spanned!(with_comments.span()=> #output)
+}
+
+fn make_write_errors_stmts(
+	parser: &pm2::Ident,
+	with_errors: Option<&pm2::Ident>,
+	snapshot: &pm2::Ident,
+) -> pm2::TokenStream {
+	let Some(with_errors) = with_errors else {
+		return quote! {};
+	};
+
+	let output = quote! {{
+		let errors = #with_errors::get(&#parser)
+			.iter()
+			.fold(::std::string::String::new(), |mut accum, error| {
+				::std::write!(&mut accum, "{error}").unwrap();
+				accum
+			});
+
+		if !errors.is_empty() {
+			::std::write!(
+				&mut #snapshot,
+				"\n--- Errors ---------------------------------------------------------------------\n\
+				{errors}"
+			).unwrap();
+		}
+	}};
+
+	::quote::quote_spanned!(with_errors.span()=> #output)
+}
+
+fn make_write_tokens_stmts(
+	parser: &pm2::Ident,
+	with_tokens: Option<&pm2::Ident>,
+	snapshot: &pm2::Ident,
+) -> pm2::TokenStream {
+	let Some(with_tokens) = with_tokens else {
+		return quote! {};
+	};
+
+	let output = quote! {{
+		let tokens = #with_tokens::into(#parser);
+
+		let last = if tokens.is_empty() { 0 } else { tokens.len() - 1 };
+		let tokens = tokens
+			.into_iter()
+			.enumerate()
+			.fold(::std::string::String::new(), |mut accum, (idx, token)| {
+				if idx == last {
+					::std::write!(&mut accum, "{token:?}").unwrap();
+				} else {
+					::std::writeln!(&mut accum, "{token:?}").unwrap();
+				}
+				accum
+			});
+
+		if !tokens.is_empty() {
+			::std::write!(
+				&mut #snapshot,
+				"\n--- Tokens ---------------------------------------------------------------------\n\
+				{tokens}"
+			).unwrap();
+		}
+	}};
+
+	::quote::quote_spanned!(with_tokens.span()=> #output)
 }
 
 #[proc_macro_attribute]
@@ -316,6 +394,9 @@ enum SnapshotTest {
 
 struct SnapshotParse {
 	node_type: Ident,
+	with_comments: Option<Ident>,
+	with_errors: Option<Ident>,
+	with_tokens: Option<Ident>,
 	code: Expr,
 }
 
@@ -332,8 +413,39 @@ impl Parse for SnapshotTest {
 impl Parse for SnapshotParse {
 	fn parse(input: ParseStream) -> syn::Result<Self> {
 		let node_type = input.parse()?;
+
+		let mut with_comments = None;
+		let mut with_errors = None;
+		let mut with_tokens = None;
+
+		if input.peek(token::Paren) {
+			let content;
+			parenthesized!(content in input);
+			let idents = content.parse_terminated(Ident::parse, Token![,])?;
+			for ident in idents {
+				if ident == "WithComments" {
+					with_comments = Some(ident);
+				} else if ident == "WithErrors" {
+					with_errors = Some(ident);
+				} else if ident == "WithTokens" {
+					with_tokens = Some(ident);
+				} else {
+					return Err(syn::Error::new(
+						ident.span(),
+						"Expected `WithComments`, `WithErrors`, or `WithTokens`",
+					));
+				}
+			}
+		}
+
 		let code = input.parse()?;
 
-		Ok(Self { node_type, code })
+		Ok(Self {
+			node_type,
+			with_comments,
+			with_errors,
+			with_tokens,
+			code,
+		})
 	}
 }

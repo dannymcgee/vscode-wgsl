@@ -1,22 +1,22 @@
 use snapshot::{begin_snapshots, snapshot, snapshot_test};
 
-use crate::{stmt::Stmt, SyntaxTree};
+use crate::{stmt::Stmt, utils::WithTokens, SyntaxTree};
 
 begin_snapshots!();
 
 #[snapshot_test]
 fn if_stmt() {
-	snapshot!(Stmt r#"
+	snapshot!(Stmt(WithTokens) r#"
 		if true {
 			discard;
 		} else {}
 	"#);
 
-	snapshot!(Stmt r#"
+	snapshot!(Stmt(WithTokens) r#"
 		if 0 != 1 {}
 	"#);
 
-	snapshot!(Stmt r#"
+	snapshot!(Stmt(WithTokens) r#"
 		if false {
 			return;
 		} else if true {
@@ -29,7 +29,7 @@ fn if_stmt() {
 
 #[snapshot_test]
 fn switch_stmt() {
-	snapshot!(Stmt r#"
+	snapshot!(Stmt(WithTokens) r#"
 		switch 3 {
 			case 0, 1: {
 				pos = 0.0;
@@ -45,7 +45,7 @@ fn switch_stmt() {
 		}
 	"#);
 
-	snapshot!(SyntaxTree r#"
+	snapshot!(SyntaxTree(WithTokens) r#"
 		fn main() {
 			var a: i32;
 			let x: i32 = generateValue();
@@ -69,7 +69,7 @@ fn switch_stmt() {
 		}
 	"#);
 
-	snapshot!(SyntaxTree r#"
+	snapshot!(SyntaxTree(WithTokens) r#"
 		fn main() {
 			const c = 2;
 			var a: i32;
@@ -91,7 +91,7 @@ fn switch_stmt() {
 
 #[snapshot_test]
 fn loop_stmt() {
-	snapshot!(SyntaxTree r#"
+	snapshot!(SyntaxTree(WithTokens) r#"
 		fn main() {
 			var a: i32 = 2;
 			var i: i32 = 0;
@@ -105,7 +105,7 @@ fn loop_stmt() {
 	"#);
 
 	// With `continue`
-	snapshot!(SyntaxTree r#"
+	snapshot!(SyntaxTree(WithTokens) r#"
 		fn main() {
 			var a: i32 = 2;
 			var i: i32 = 0;
@@ -122,7 +122,7 @@ fn loop_stmt() {
 	"#);
 
 	// With `continue` and `continuing`
-	snapshot!(SyntaxTree r#"
+	snapshot!(SyntaxTree(WithTokens) r#"
 		fn main() {
 			var a: i32 = 2;
 			var i: i32 = 0;
@@ -145,31 +145,31 @@ fn loop_stmt() {
 
 #[snapshot_test]
 fn for_stmt() {
-	snapshot!(Stmt r#"
+	snapshot!(Stmt(WithTokens) r#"
 		for (var i: i32 = 0; i < 4; i++) {
 			a += 2;
 		}
 	"#);
 
-	snapshot!(Stmt r#"
+	snapshot!(Stmt(WithTokens) r#"
 		for (var i: i32 = 0; i < 4; i += 1) {
 			a = a + 2;
 		}
 	"#);
 
-	snapshot!(Stmt r#"
+	snapshot!(Stmt(WithTokens) r#"
 		for (var i: i32 = 0; i < 4; i = i + 1) {
 			a = a + 2;
 		}
 	"#);
 
-	snapshot!(Stmt r#"
+	snapshot!(Stmt(WithTokens) r#"
 		for (; foo.iter < 4; foo.iter++) {
 			foo.value += 2;
 		}
 	"#);
 
-	snapshot!(Stmt r#"
+	snapshot!(Stmt(WithTokens) r#"
 		for(;;) {
 			break;
 		}
@@ -178,5 +178,5 @@ fn for_stmt() {
 
 #[snapshot_test]
 fn var_stmt() {
-	snapshot!(Stmt "var i: i32 = 0;");
+	snapshot!(Stmt(WithTokens) "var i: i32 = 0;");
 }

@@ -4,6 +4,7 @@ use gramatika::{Parse, ParseStreamer, Span, Spanned};
 
 use crate::{
 	common::{AttributeList, TypeDecl},
+	parser::ErrorRecoveringParseStream,
 	token::{brace, keyword, operator, punct, Token, TokenKind},
 	ParseStream,
 };

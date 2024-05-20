@@ -2,17 +2,20 @@ use std::sync::Mutex;
 
 use bevy_app::{App, Plugin};
 use bevy_derive::{Deref, DerefMut};
-use bevy_ecs::system::Resource;
+use bevy_ecs::{event::Event, system::Resource};
 
 use crossbeam::channel::{Receiver, Sender};
-use lsp_server::{Connection, IoThreads, Message};
+use lsp_server::{Connection, IoThreads, Message, RequestId};
 use lsp_types::InitializeParams;
 use serde_json as json;
 
 use crate::{capabilities, workspace::Workspace};
 
+mod has_request_id;
 pub mod notify;
 pub mod request;
+
+pub use has_request_id::HasRequestId;
 
 #[derive(Resource, Clone, Deref, DerefMut)]
 pub struct Ipc(pub Sender<lsp_server::Message>);
@@ -26,6 +29,12 @@ pub struct ClientCapabilities(pub lsp_types::ClientCapabilities);
 #[derive(Resource, Clone, Debug, Deref)]
 pub struct ClientInfo(pub lsp_types::ClientInfo);
 
+#[derive(Event, Clone, Debug, Deref, DerefMut)]
+pub struct Response(
+	pub RequestId,
+	#[deref] pub Result<serde_json::Value, lsp_server::ResponseError>,
+);
+
 pub struct IpcPlugin {
 	connection: Mutex<Option<Connection>>,
 	io_threads: Mutex<Option<IoThreads>>,
@@ -35,11 +44,11 @@ pub struct IpcPlugin {
 impl IpcPlugin {
 	pub fn initialize(connection: Connection, io_threads: IoThreads) -> anyhow::Result<Self> {
 		let server_caps = capabilities::define();
-		eprintln!("{server_caps:#?}");
+		// eprintln!("{server_caps:#?}");
 
 		let init_params = connection.initialize(serde_json::to_value(server_caps)?)?;
 		let init_params = serde_json::from_value::<InitializeParams>(init_params)?;
-		eprintln!("{init_params:#?}");
+		// eprintln!("{init_params:#?}");
 
 		Ok(Self {
 			connection: Mutex::new(Some(connection)),
@@ -53,6 +62,7 @@ impl Plugin for IpcPlugin {
 	fn build(&self, app: &mut App) {
 		request::register_events(app);
 		notify::register_events(app);
+		app.add_event::<Response>();
 
 		let mut init_params = self.init_params.lock().unwrap().take().unwrap();
 		app.insert_resource(Workspace::from(&mut init_params));
@@ -88,7 +98,26 @@ fn start_event_loop(
 					}
 				}
 				Message::Response(response) => {
-					eprintln!("Response: {response:#?}");
+					let id = response.id;
+					let result = match (response.result, response.error) {
+						(Some(result), None) => Ok(result),
+						(None, Some(err)) => Err(err),
+						(Some(result), Some(err)) => {
+							eprintln!("WARNING: Response from client has a result and an error.");
+							eprintln!("         Ignoring the error: {err:?}");
+
+							Ok(result)
+						}
+						(None, None) => {
+							eprintln!("WARNING: Response from client has no result and no error.");
+							eprintln!("         Ignoring response for request ID: {id}");
+
+							app.update();
+							continue;
+						}
+					};
+
+					app.world.send_event(Response(id, result));
 				}
 				Message::Notification(notification) => {
 					if let Err(err) = notify::dispatch(&mut app.world, notification) {
@@ -104,6 +133,7 @@ fn start_event_loop(
 	}
 }
 
+#[allow(unused)]
 trait GetUri<'a> {
 	fn uri(&'a self) -> Option<&'a str>;
 }

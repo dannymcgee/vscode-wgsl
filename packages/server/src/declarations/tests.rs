@@ -1,11 +1,14 @@
 use anyhow::bail;
 use bevy_app::PostUpdate;
 use bevy_ecs::system::{IntoSystem, Local, Query, Res};
-use gramatika::Token as _;
-use parser::token::TokenKind;
+use gramatika::{Spanned, Token as _};
+use lsp_types::Url;
+use parser::{token::TokenKind, Token};
 
 use crate::{
-	documents::{DocumentsMap, ImportedSymbols, ModulePathsMap, WgslAst, WgslScopes},
+	documents::{
+		DocumentsMap, ImportedSymbols, ModulePathsMap, WgslAst, WgslScopes, WgslSourceMap,
+	},
 	testing::{self, RunCount, TestUtils},
 	workspace::Workspace,
 };
@@ -171,6 +174,7 @@ fn find_imports(
 	r_module_paths: Res<ModulePathsMap>,
 	q_docs: Query<(&WgslAst, &WgslScopes)>,
 	q_imports: Query<&ImportedSymbols>,
+	q_source_maps: Query<&WgslSourceMap>,
 	mut l_iteration: Local<RunCount>,
 ) -> anyhow::Result<()> {
 	if **l_iteration == 0 {
@@ -181,7 +185,12 @@ fn find_imports(
 	let uri = r_workspace.uri("modules/mesh.wgsl")?;
 
 	// Directly imported type `Vertex`
-	let needle = testing::token!(Ident "Vertex" (10:28..10:34));
+	let needle = map_test_token(
+		testing::token!(Ident "Vertex" (10:28..10:34)),
+		&uri,
+		&r_documents,
+		&q_source_maps,
+	);
 	let found = find_decl(
 		&needle,
 		&uri,
@@ -191,10 +200,16 @@ fn find_imports(
 		&q_imports,
 		false,
 	);
+	let found = map_found(found, &r_documents, &q_source_maps);
 	expect_decl!((found, needle, uri) == Struct "Vertex" @ "modules/forward_io.wgsl":3 );
 
 	// Directly imported function `morph`
-	let needle = testing::token!(Function "morph" (18:37..18:42));
+	let needle = map_test_token(
+		testing::token!(Function "morph" (18:37..18:42)),
+		&uri,
+		&r_documents,
+		&q_source_maps,
+	);
 	let found = find_decl(
 		&needle,
 		&uri,
@@ -204,10 +219,16 @@ fn find_imports(
 		&q_imports,
 		false,
 	);
+	let found = map_found(found, &r_documents, &q_source_maps);
 	expect_decl!((found, needle, uri) == Function "morph" @ "modules/morph.wgsl":39 );
 
 	// Namespaced function `skinning::skin_model`
-	let needle = testing::token!(Function "skin_model" (41:27..41:37));
+	let needle = map_test_token(
+		testing::token!(Function "skin_model" (41:27..41:37)),
+		&uri,
+		&r_documents,
+		&q_source_maps,
+	);
 	let found = find_decl(
 		&needle,
 		&uri,
@@ -217,10 +238,16 @@ fn find_imports(
 		&q_imports,
 		false,
 	);
+	let found = map_found(found, &r_documents, &q_source_maps);
 	expect_decl!((found, needle, uri) == Function "skin_model" @ "modules/skinning.wgsl":9 );
 
 	// Imported namespace `mesh_functions`
-	let needle = testing::token!(Module "mesh_functions" (52:24..52:38));
+	let needle = map_test_token(
+		testing::token!(Module "mesh_functions" (62:26..62:40)),
+		&uri,
+		&r_documents,
+		&q_source_maps,
+	);
 	let found = find_decl(
 		&needle,
 		&uri,
@@ -230,12 +257,18 @@ fn find_imports(
 		&q_imports,
 		false,
 	);
+	let found = map_found(found, &r_documents, &q_source_maps);
 	expect_decl!((found, needle, uri)
 		== Path "bevy_pbr::mesh_functions" @ "modules/mesh_functions.wgsl":1
 	);
 
 	// Fully-qualified function `bevy_pbr::morph::layer_count`
-	let needle = testing::token!(Function "layer_count" (12:41..12:52));
+	let needle = map_test_token(
+		testing::token!(Function "layer_count" (12:41..12:52)),
+		&uri,
+		&r_documents,
+		&q_source_maps,
+	);
 	let found = find_decl(
 		&needle,
 		&uri,
@@ -245,10 +278,16 @@ fn find_imports(
 		&q_imports,
 		false,
 	);
+	let found = map_found(found, &r_documents, &q_source_maps);
 	expect_decl!((found, needle, uri) == Function "layer_count" @ "modules/morph.wgsl":19 );
 
 	// Fully-qualified constant `bevy_pbr::morph::position_offset`
-	let needle = testing::token!(Ident "position_offset" (18:74..18:89));
+	let needle = map_test_token(
+		testing::token!(Ident "position_offset" (18:74..18:89)),
+		&uri,
+		&r_documents,
+		&q_source_maps,
+	);
 	let found = find_decl(
 		&needle,
 		&uri,
@@ -258,11 +297,17 @@ fn find_imports(
 		&q_imports,
 		false,
 	);
+	let found = map_found(found, &r_documents, &q_source_maps);
 	expect_decl!((found, needle, uri) == Ident "position_offset" @ "modules/morph.wgsl":14 );
 
 	// directly-imported identifier in a binary expression
 	let uri = r_workspace.uri("modules/pbr.wgsl")?;
-	let needle = testing::token!(Ident "STANDARD_MATERIAL_FLAGS_UNLIT_BIT" (37:36..37:69));
+	let needle = map_test_token(
+		testing::token!(Ident "STANDARD_MATERIAL_FLAGS_UNLIT_BIT" (37:36..37:69)),
+		&uri,
+		&r_documents,
+		&q_source_maps,
+	);
 	let found = find_decl(
 		&needle,
 		&uri,
@@ -272,13 +317,19 @@ fn find_imports(
 		&q_imports,
 		false,
 	);
+	let found = map_found(found, &r_documents, &q_source_maps);
 	expect_decl!((found, needle, uri)
 		== Ident "STANDARD_MATERIAL_FLAGS_UNLIT_BIT" @ "modules/pbr_types.wgsl":35
 	);
 
 	// namespaced type in parameter declaration
 	let uri = r_workspace.uri("modules/pbr_functions.wgsl")?;
-	let needle = testing::token!(Struct "StandardMaterial" (24:39..24:55));
+	let needle = map_test_token(
+		testing::token!(Struct "StandardMaterial" (24:39..24:55)),
+		&uri,
+		&r_documents,
+		&q_source_maps,
+	);
 	let found = find_decl(
 		&needle,
 		&uri,
@@ -288,11 +339,17 @@ fn find_imports(
 		&q_imports,
 		false,
 	);
+	let found = map_found(found, &r_documents, &q_source_maps);
 	expect_decl!((found, needle, uri) == Struct "StandardMaterial" @ "modules/pbr_types.wgsl":3 );
 
 	// directly-imported type in var declaration
 	let uri = r_workspace.uri("modules/morph.wgsl")?;
-	let needle = testing::token!(Struct "MorphWeights" (7:51..7:63));
+	let needle = map_test_token(
+		testing::token!(Struct "MorphWeights" (7:51..7:63)),
+		&uri,
+		&r_documents,
+		&q_source_maps,
+	);
 	let found = find_decl(
 		&needle,
 		&uri,
@@ -302,7 +359,49 @@ fn find_imports(
 		&q_imports,
 		false,
 	);
+	let found = map_found(found, &r_documents, &q_source_maps);
 	expect_decl!((found, needle, uri) == Struct "MorphWeights" @ "modules/mesh_types.wgsl":27 );
 
 	Ok(())
+}
+
+fn map_test_token(
+	token: Token,
+	uri: &Url,
+	documents: &DocumentsMap,
+	q_source_maps: &Query<&WgslSourceMap>,
+) -> Token {
+	let Some(&entity) = documents.get(uri) else {
+		return token;
+	};
+	let Ok(source_map) = q_source_maps.get(entity) else {
+		return token;
+	};
+	let Some(mapped_span) = source_map.to_dest(token.span()) else {
+		return token;
+	};
+
+	Token::from_parts(token.kind(), token.lexeme(), mapped_span)
+}
+
+fn map_found(
+	found: Option<(Token, Url)>,
+	documents: &DocumentsMap,
+	q_source_maps: &Query<&WgslSourceMap>,
+) -> Option<(Token, Url)> {
+	found.map(|(token, uri)| {
+		let Some(&entity) = documents.get(&uri) else {
+			return (token, uri);
+		};
+		let Ok(source_map) = q_source_maps.get(entity) else {
+			return (token, uri);
+		};
+		let Some(mapped_span) = source_map.to_src(token.span()) else {
+			return (token, uri);
+		};
+		(
+			Token::from_parts(token.kind(), token.lexeme(), mapped_span),
+			uri,
+		)
+	})
 }

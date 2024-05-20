@@ -1,0 +1,296 @@
+================================================================================
+tests::error_recovery::ill_formed_fn_expr_argument / #1
+================================================================================
+(SyntaxTree
+  inner: [
+    (Decl::Function (FunctionDecl
+      storage: `fn` (Keyword (2:3..2:5)),
+      name: `cascade_debug_visualization` (Function (2:6..2:33)),
+      params: [
+        (Decl::Param (ParamDecl
+          name: `output_color` (Ident (3:4..3:16)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (3:16..3:17)),
+            name: (IdentExpr::Leaf `vec3` (Type (3:18..3:22))),
+            child_ty: (TypeDecl
+              name: (IdentExpr::Leaf `f32` (Type (3:23..3:26))),
+            ),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `light_id` (Ident (4:4..4:12)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (4:12..4:13)),
+            name: (IdentExpr::Leaf `u32` (Type (4:14..4:17))),
+          ),
+        )),
+        (Decl::Param (ParamDecl
+          name: `view_z` (Ident (5:4..5:10)),
+          ty: (TypeDecl
+            annotator: `:` (Punct (5:10..5:11)),
+            name: (IdentExpr::Leaf `f32` (Type (5:12..5:15))),
+          ),
+        )),
+      ],
+      return_ty: (TypeDecl
+        annotator: `->` (Operator (6:5..6:7)),
+        name: (IdentExpr::Leaf `vec3` (Type (6:8..6:12))),
+        child_ty: (TypeDecl
+          name: (IdentExpr::Leaf `f32` (Type (6:13..6:16))),
+        ),
+      ),
+      body: (BlockStmt
+        brace_open: `{` (Brace (6:18..6:19)),
+        stmts: [
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (7:4..7:7)),
+            name: `overlay_alpha` (Ident (7:8..7:21)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::Literal `0.95` (FloatLiteral (7:24..7:28))),
+            )),
+            semicolon: `;` (Punct (7:28..7:29)),
+          )),
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (8:4..8:7)),
+            name: `cascade_index` (Ident (8:8..8:21)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `get_cascade_index` (Function (8:24..8:41))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (8:41..8:42)),
+                  arguments: [
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `light_id` (Ident (8:42..8:50)))),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Ident (IdentExpr::Leaf `view_z` (Ident (8:52..8:58)))),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (8:58..8:59)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (8:59..8:60)),
+          )),
+          (Stmt::Var (VarDecl
+            storage: `let` (Keyword (9:4..9:7)),
+            name: `cascade_color` (Ident (9:8..9:21)),
+            assignment: (Expr::Primary (PrimaryExpr
+              expr: (Expr::FnCall (FnCallExpr
+                ident: (IdentExpr::Leaf `hsv2rgb` (Function (9:24..9:31))),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (9:31..9:32)),
+                  arguments: [
+                    (Expr::Binary (BinaryExpr
+                      lhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::TypeCtor (TypeCtorExpr
+                          ty: (TypeDecl
+                            name: (IdentExpr::Leaf `f32` (Type (9:32..9:35))),
+                          ),
+                          arguments: (ArgumentList
+                            brace_open: `(` (Brace (9:35..9:36)),
+                            arguments: [
+                              (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Ident (IdentExpr::Leaf `cascade_index` (Ident (9:36..9:49)))),
+                              )),
+                            ],
+                            brace_close: `)` (Brace (9:49..9:50)),
+                          ),
+                        )),
+                      )),
+                      op: `/` (Operator (9:51..9:52)),
+                      rhs: (Expr::Primary (PrimaryExpr
+                        expr: (Expr::TypeCtor (TypeCtorExpr
+                          ty: (TypeDecl
+                            name: (IdentExpr::Leaf `f32` (Type (9:53..9:56))),
+                          ),
+                          arguments: (ArgumentList
+                            brace_open: `(` (Brace (9:56..9:57)),
+                            arguments: [
+                              (Expr::Binary (BinaryExpr
+                                lhs: (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Ident (IdentExpr::Leaf `u` (Ident (9:82..9:83)))),
+                                )),
+                                op: `+` (Operator (9:84..9:85)),
+                                rhs: (Expr::Primary (PrimaryExpr
+                                  expr: (Expr::Literal `1u` (IntLiteral (9:86..9:88))),
+                                )),
+                              )),
+                            ],
+                            brace_close: `)` (Brace (9:88..9:89)),
+                          ),
+                        )),
+                      )),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Literal `1.0` (FloatLiteral (9:91..9:94))),
+                    )),
+                    (Expr::Primary (PrimaryExpr
+                      expr: (Expr::Literal `0.5` (FloatLiteral (9:96..9:99))),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (9:99..9:100)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (9:100..9:101)),
+          )),
+          (Stmt::Return (ReturnStmt
+            keyword: `return` (Keyword (10:4..10:10)),
+            value: (Expr::Primary (PrimaryExpr
+              expr: (Expr::TypeCtor (TypeCtorExpr
+                ty: (TypeDecl
+                  name: (IdentExpr::Leaf `vec3` (Type (10:11..10:15))),
+                  child_ty: (TypeDecl
+                    name: (IdentExpr::Leaf `f32` (Type (10:16..10:19))),
+                  ),
+                ),
+                arguments: (ArgumentList
+                  brace_open: `(` (Brace (10:20..10:21)),
+                  arguments: [
+                    (Expr::Binary (BinaryExpr
+                      lhs: (Expr::Binary (BinaryExpr
+                        lhs: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Group (GroupExpr
+                            brace_open: `(` (Brace (11:5..11:6)),
+                            expr: (Expr::Binary (BinaryExpr
+                              lhs: (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Literal `1.0` (FloatLiteral (11:6..11:9))),
+                              )),
+                              op: `-` (Operator (11:10..11:11)),
+                              rhs: (Expr::Primary (PrimaryExpr
+                                expr: (Expr::Ident (IdentExpr::Leaf `overlay_alpha` (Ident (11:12..11:25)))),
+                              )),
+                            )),
+                            brace_close: `)` (Brace (11:25..11:26)),
+                          )),
+                        )),
+                        op: `*` (Operator (11:27..11:28)),
+                        rhs: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `output_color` (Ident (11:29..11:41)))),
+                          postfix: (PostfixExpr
+                            accessor: (Accessor::Dot `.` (Punct (11:41..11:42))),
+                            expr: (Expr::Primary (PrimaryExpr
+                              expr: (Expr::Ident (IdentExpr::Leaf `rgb` (Field (11:42..11:45)))),
+                            )),
+                          ),
+                        )),
+                      )),
+                      op: `+` (Operator (11:46..11:47)),
+                      rhs: (Expr::Binary (BinaryExpr
+                        lhs: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `overlay_alpha` (Ident (11:48..11:61)))),
+                        )),
+                        op: `*` (Operator (11:62..11:63)),
+                        rhs: (Expr::Primary (PrimaryExpr
+                          expr: (Expr::Ident (IdentExpr::Leaf `cascade_color` (Ident (11:64..11:77)))),
+                        )),
+                      )),
+                    )),
+                  ],
+                  brace_close: `)` (Brace (12:4..12:5)),
+                ),
+              )),
+            )),
+            semicolon: `;` (Punct (12:5..12:6)),
+          )),
+        ],
+        brace_close: `}` (Brace (13:3..13:4)),
+      ),
+    )),
+  ],
+)
+--- Errors ---------------------------------------------------------------------
+
+ERROR: Expected expression
+  |
+9 |             let cascade_color = hsv2rgb(f32(cascade_index) / f32(#{MAX_CASCADES_PER_LIGHT}u + 1u), 1.0, 0.5);
+  |                                                                  ^------------------------
+
+--- Tokens ---------------------------------------------------------------------
+`fn` (Keyword (2:3..2:5))
+`cascade_debug_visualization` (Function (2:6..2:33))
+`(` (Brace (2:33..2:34))
+`output_color` (Ident (3:4..3:16))
+`:` (Punct (3:16..3:17))
+`vec3` (Type (3:18..3:22))
+`<` (Operator (3:22..3:23))
+`f32` (Type (3:23..3:26))
+`>` (Operator (3:26..3:27))
+`,` (Punct (3:27..3:28))
+`light_id` (Ident (4:4..4:12))
+`:` (Punct (4:12..4:13))
+`u32` (Type (4:14..4:17))
+`,` (Punct (4:17..4:18))
+`view_z` (Ident (5:4..5:10))
+`:` (Punct (5:10..5:11))
+`f32` (Type (5:12..5:15))
+`,` (Punct (5:15..5:16))
+`)` (Brace (6:3..6:4))
+`->` (Operator (6:5..6:7))
+`vec3` (Type (6:8..6:12))
+`<` (Operator (6:12..6:13))
+`f32` (Type (6:13..6:16))
+`>` (Operator (6:16..6:17))
+`{` (Brace (6:18..6:19))
+`let` (Keyword (7:4..7:7))
+`overlay_alpha` (Ident (7:8..7:21))
+`=` (Operator (7:22..7:23))
+`0.95` (FloatLiteral (7:24..7:28))
+`;` (Punct (7:28..7:29))
+`let` (Keyword (8:4..8:7))
+`cascade_index` (Ident (8:8..8:21))
+`=` (Operator (8:22..8:23))
+`get_cascade_index` (Function (8:24..8:41))
+`(` (Brace (8:41..8:42))
+`light_id` (Ident (8:42..8:50))
+`,` (Punct (8:50..8:51))
+`view_z` (Ident (8:52..8:58))
+`)` (Brace (8:58..8:59))
+`;` (Punct (8:59..8:60))
+`let` (Keyword (9:4..9:7))
+`cascade_color` (Ident (9:8..9:21))
+`=` (Operator (9:22..9:23))
+`hsv2rgb` (Function (9:24..9:31))
+`(` (Brace (9:31..9:32))
+`f32` (Type (9:32..9:35))
+`(` (Brace (9:35..9:36))
+`cascade_index` (Ident (9:36..9:49))
+`)` (Brace (9:49..9:50))
+`/` (Operator (9:51..9:52))
+`f32` (Type (9:53..9:56))
+`(` (Brace (9:56..9:57))
+`#{MAX_CASCADES_PER_LIGHT}` (PreprocessorInsertion (9:57..9:82))
+`u` (Ident (9:82..9:83))
+`+` (Operator (9:84..9:85))
+`1u` (IntLiteral (9:86..9:88))
+`)` (Brace (9:88..9:89))
+`,` (Punct (9:89..9:90))
+`1.0` (FloatLiteral (9:91..9:94))
+`,` (Punct (9:94..9:95))
+`0.5` (FloatLiteral (9:96..9:99))
+`)` (Brace (9:99..9:100))
+`;` (Punct (9:100..9:101))
+`return` (Keyword (10:4..10:10))
+`vec3` (Type (10:11..10:15))
+`<` (Operator (10:15..10:16))
+`f32` (Type (10:16..10:19))
+`>` (Operator (10:19..10:20))
+`(` (Brace (10:20..10:21))
+`(` (Brace (11:5..11:6))
+`1.0` (FloatLiteral (11:6..11:9))
+`-` (Operator (11:10..11:11))
+`overlay_alpha` (Ident (11:12..11:25))
+`)` (Brace (11:25..11:26))
+`*` (Operator (11:27..11:28))
+`output_color` (Ident (11:29..11:41))
+`.` (Punct (11:41..11:42))
+`rgb` (Field (11:42..11:45))
+`+` (Operator (11:46..11:47))
+`overlay_alpha` (Ident (11:48..11:61))
+`*` (Operator (11:62..11:63))
+`cascade_color` (Ident (11:64..11:77))
+`)` (Brace (12:4..12:5))
+`;` (Punct (12:5..12:6))
+`}` (Brace (13:3..13:4))
+================================================================================

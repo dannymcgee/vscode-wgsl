@@ -3,12 +3,6 @@ export interface Configuration {
 }
 
 export interface Preprocessor {
-	includeKeyword: string;
-	includePaths: string[];
-	includeModuleAliases: ModuleAlias[];
-}
-
-export interface ModuleAlias {
-	name: string;
-	path: string;
+	globalShaderDefs: Record<string, string>;
+	shaderDefs: Record<string, Record<string, string>>;
 }

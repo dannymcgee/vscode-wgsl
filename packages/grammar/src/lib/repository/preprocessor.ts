@@ -5,17 +5,43 @@ export const preprocessor: TMGrammarScope = {
 	patterns: [
 		{
 			name: "meta.preprocessor.conditional.wgsl",
-			match: regex`/(#(ifn?def))\s+(${IDENT})/`,
-			captures: {
-				1: { name: "keyword.control.directive.$2.wgsl" },
-				3: { name: "entity.name.function.preprocessor.wgsl" },
+			begin: /#(ifn?def)\b/,
+			beginCaptures: {
+				0: { name: "keyword.control.directive.$1.wgsl" },
 			},
+			end: /(?=$)/,
+			patterns: [
+				{
+					match: IDENT,
+					name: "entity.name.function.preprocessor.wgsl",
+				},
+				{
+					include: "source.wgsl",
+				},
+			],
 		},
 		{
 			name: "meta.preprocessor.conditional.wgsl",
 			begin: /#if\b/,
 			beginCaptures: {
 				0: { name: "keyword.control.directive.if.wgsl" },
+			},
+			end: /(?=$)/,
+			patterns: [
+				{
+					match: IDENT,
+					name: "entity.name.function.preprocessor.wgsl",
+				},
+				{
+					include: "source.wgsl",
+				},
+			],
+		},
+		{
+			name: "meta.preprocessor.define.wgsl",
+			begin: /#define\b/,
+			beginCaptures: {
+				0: { name: "keyword.control.directive.define.wgsl" },
 			},
 			end: /(?=$)/,
 			patterns: [
@@ -89,6 +115,14 @@ export const preprocessor: TMGrammarScope = {
 					include: "source.wgsl",
 				},
 			],
+		},
+		{
+			name: "meta.preprocessor.interpolation.wgsl",
+			match: regex`/(#)(${IDENT})/`,
+			captures: {
+				1: { name: "punctuation.definition.template-expression.wgsl" },
+				2: { name: "entity.name.function.preprocessor.wgsl" },
+			},
 		},
 	],
 };

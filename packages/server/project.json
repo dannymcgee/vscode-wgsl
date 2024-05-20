@@ -20,7 +20,7 @@
 			"defaultConfiguration": "local"
 		},
 		"test": {
-			"executor": "@nxrs/cargo:test",
+			"executor": "@wgsl/tools:cargo-snapshot-test",
 			"options": {}
 		},
 		"lint": {

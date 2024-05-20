@@ -1,4 +1,4 @@
-use gramatika::{ArcStr, Token as _};
+use gramatika::{Substr, Token as _};
 use lsp_types::{Diagnostic, DiagnosticSeverity, Range};
 use naga::{
 	front::wgsl::ParseError as NagaParseError,
@@ -21,8 +21,10 @@ use crate::{
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
 pub enum ErrorKind {
 	Parse,
+	Prune,
 	NagaParse,
 	NagaValidation,
+	Inactive,
 }
 
 pub trait IntoDiagnostics<'a> {
@@ -34,7 +36,7 @@ pub trait IntoDiagnostics<'a> {
 impl<'a> IntoDiagnostics<'a> for WithSpan<NagaValidationError> {
 	type Data = (
 		&'a naga::Module,
-		ArcStr,
+		Substr,
 		&'a WgslTokens,
 		&'a WgslAst,
 		&'a WgslScopes,
