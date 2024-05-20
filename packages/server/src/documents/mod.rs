@@ -4,7 +4,10 @@ use anyhow::{anyhow, bail};
 use bevy_app::{App, Plugin, Startup, Update};
 use bevy_ecs::{
 	event::Events,
-	schedule::{common_conditions::resource_exists, IntoSystemConfigs},
+	schedule::{
+		common_conditions::{resource_exists, resource_exists_and_changed},
+		IntoSystemConfigs,
+	},
 	system::{Commands, IntoSystem, Query, Res, ResMut},
 };
 use bevy_utils::HashMap;
@@ -49,6 +52,7 @@ impl Plugin for DocumentsPlugin {
 				(
 					read_new_documents,
 					update_existing_documents.map(utils::log_error),
+					handle_config_changes.run_if(resource_exists_and_changed::<Config>),
 				),
 				process_pending_documents.run_if(resource_exists::<Config>),
 			)
@@ -143,6 +147,17 @@ fn update_existing_documents(
 	}
 
 	Ok(())
+}
+
+fn handle_config_changes(
+	mut r_pending_docs: ResMut<PendingDocs>,
+	q_docs: Query<(&DocumentUri, &WgslSource)>,
+) {
+	for (uri, source) in q_docs.iter() {
+		if !r_pending_docs.contains_key(&**uri) {
+			r_pending_docs.insert(uri.0.clone(), source.0.clone());
+		}
+	}
 }
 
 fn process_pending_documents(
