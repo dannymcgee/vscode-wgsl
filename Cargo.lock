@@ -591,8 +591,9 @@ dependencies = [
 
 [[package]]
 name = "gramatika"
-version = "0.5.2"
-source = "git+https://github.com/dannymcgee/gramatika.git?branch=from-substr#b82e39def18101cd3a0832add245df0618c97003"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8f454a8abd0b476cb3eb9b298472cc95de9e48f92f9376826de33578a70eca61"
 dependencies = [
  "arcstr",
  "gramatika-macro",
@@ -602,8 +603,9 @@ dependencies = [
 
 [[package]]
 name = "gramatika-macro"
-version = "0.5.1"
-source = "git+https://github.com/dannymcgee/gramatika.git?branch=from-substr#b82e39def18101cd3a0832add245df0618c97003"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5951cd5a2b387238c66603f5ae9c5d23db1615db39bacc12f35cced704fdc4c4"
 dependencies = [
  "anyhow",
  "arcstr",
