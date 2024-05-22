@@ -1,4 +1,4 @@
-import { ExtensionContext, OutputChannel, window } from "vscode";
+import { ExtensionContext, LogOutputChannel, window } from "vscode";
 import { LanguageClient } from "vscode-languageclient/node";
 
 // prettier-ignore
@@ -8,12 +8,12 @@ class Context implements ExtensionContext {
 	inner: ExtensionContext;
 	client: LanguageClient;
 
-	private _channel: OutputChannel;
+	private _channel: LogOutputChannel;
 
 	constructor(ctx: ExtensionContext, client: LanguageClient) {
 		this.inner = ctx;
 		this.client = client;
-		this._channel = window.createOutputChannel("WGSL Language Client");
+		this._channel = window.createOutputChannel("WGSL Language Client", { log: true });
 
 		Context.instance = this;
 	}
@@ -39,8 +39,32 @@ class Context implements ExtensionContext {
 
 	get asAbsolutePath() { return this.inner.asAbsolutePath }
 
-	log(message: string): void {
-		this._channel.appendLine(message);
+	append(value: string): void {
+		this._channel.append(value);
+	}
+
+	appendLine(value: string): void {
+		this._channel.appendLine(value);
+	}
+
+	trace(message: string, ...args: any[]): void {
+		this._channel.trace(message, ...args);
+	}
+
+	debug(message: string, ...args: any[]): void {
+		this._channel.debug(message, ...args);
+	}
+
+	info(message: string, ...args: any[]): void {
+		this._channel.info(message, ...args);
+	}
+
+	warn(message: string, ...args: any[]): void {
+		this._channel.warn(message, ...args);
+	}
+
+	error(error: string | Error, ...args: any[]): void {
+		this._channel.error(error, ...args);
 	}
 }
 
@@ -51,6 +75,26 @@ namespace ctx {
 
 	export function get() {
 		return Context.instance;
+	}
+
+	export function trace(message: string, ...args: any[]): void {
+		get()?.trace(message, ...args);
+	}
+
+	export function debug(message: string, ...args: any[]): void {
+		get()?.debug(message, ...args);
+	}
+
+	export function info(message: string, ...args: any[]): void {
+		get()?.info(message, ...args);
+	}
+
+	export function warn(message: string, ...args: any[]): void {
+		get()?.warn(message, ...args);
+	}
+
+	export function error(error: string | Error, ...args: any[]): void {
+		get()?.error(error, ...args);
 	}
 }
 

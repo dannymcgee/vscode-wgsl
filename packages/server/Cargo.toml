@@ -6,11 +6,12 @@ license = "MIT OR Apache-2.0"
 
 [dependencies]
 anyhow = { workspace = true }
-bevy_app = "0.13.2"
-bevy_core = "0.13.2"
-bevy_derive = "0.13.2"
-bevy_ecs = "0.13.2"
-bevy_utils = "0.13.2"
+bevy_app = { workspace = true }
+bevy_core = { workspace = true }
+bevy_derive = { workspace = true }
+bevy_ecs = { workspace = true }
+# bevy_log = { workspace = true }
+bevy_utils = { workspace = true }
 bitflags = { workspace = true }
 crossbeam = "0.8"
 gramatika = { workspace = true }
@@ -22,6 +23,10 @@ regex = "1.10.4"
 ropey = "1.5"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[dependencies.log]
+package = "wgsl-lsp-log"
+path = "../log"
 
 [dependencies.parser]
 package = "wgsl-parser"

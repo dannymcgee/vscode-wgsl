@@ -6,7 +6,7 @@ use parser::{utils::ToRange, Span, Spanned};
 
 pub fn log_error<E: fmt::Display>(result: Result<(), E>) {
 	if let Err(err) = result {
-		eprintln!("{err}");
+		log::error!("{err}");
 	}
 }
 

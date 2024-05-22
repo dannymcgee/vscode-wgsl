@@ -1,0 +1,20 @@
+[package]
+name = "wgsl-lsp-log"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+bevy_app = { workspace = true }
+bevy_ecs = { workspace = true }
+bevy_utils = { workspace = true }
+time = { version = "0.3.36", features = ["formatting", "local-offset"]}
+tracing-error = "0.2.0"
+tracing-log = "0.2.0"
+tracing-subscriber = { version = "0.3.1", features = [
+  "env-filter",
+  "fmt",
+  "registry",
+  "std",
+  "time",
+]}

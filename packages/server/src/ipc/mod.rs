@@ -94,7 +94,7 @@ fn start_event_loop(
 			match msg {
 				Message::Request(request) => {
 					if let Err(err) = request::dispatch(&mut app.world, request) {
-						eprintln!("{err}");
+						log::error!("{err}");
 					}
 				}
 				Message::Response(response) => {
@@ -103,14 +103,14 @@ fn start_event_loop(
 						(Some(result), None) => Ok(result),
 						(None, Some(err)) => Err(err),
 						(Some(result), Some(err)) => {
-							eprintln!("WARNING: Response from client has a result and an error.");
-							eprintln!("         Ignoring the error: {err:?}");
+							log::warn!("Response from client has a result and an error.");
+							log::warn!("  Ignoring the error: {err:?}");
 
 							Ok(result)
 						}
 						(None, None) => {
-							eprintln!("WARNING: Response from client has no result and no error.");
-							eprintln!("         Ignoring response for request ID: {id}");
+							log::warn!("Response from client has no result and no error.");
+							log::warn!("  Ignoring response for request ID: {id}");
 
 							app.update();
 							continue;
@@ -121,7 +121,7 @@ fn start_event_loop(
 				}
 				Message::Notification(notification) => {
 					if let Err(err) = notify::dispatch(&mut app.world, notification) {
-						eprintln!("{err}");
+						log::error!("{err}");
 					}
 				}
 			}

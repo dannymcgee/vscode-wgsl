@@ -44,7 +44,7 @@
 		"@swc/helpers": "~0.5.2",
 		"@types/jest": "29.4.4",
 		"@types/node": "18.16.9",
-		"@types/vscode": "^1.61.0",
+		"@types/vscode": "^1.75.0",
 		"@typescript-eslint/eslint-plugin": "7.3.0",
 		"@typescript-eslint/parser": "7.3.0",
 		"@vscode-devkit/grammar": "0.0.1",

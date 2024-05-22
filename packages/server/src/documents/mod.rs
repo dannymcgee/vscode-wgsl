@@ -104,6 +104,7 @@ fn read_new_documents(
 	for event in e_doc_reads.drain() {
 		let source = event.0.text_document.text;
 		let uri = event.0.text_document.uri;
+		log::info!("  reading document \"{uri}\"");
 
 		let canon_uri = uri.clone().into_canonical();
 		if r_pending_reads.contains(&canon_uri) {
@@ -122,6 +123,8 @@ fn update_existing_documents(
 ) -> anyhow::Result<()> {
 	for event in e_doc_changes.drain() {
 		let uri = event.0.text_document.uri;
+		log::info!("  updating document \"{uri}\"");
+
 		let Some(&entity) = r_documents.get(&uri) else {
 			bail!("  Failed to find document entity for URI: {uri}");
 		};
@@ -153,6 +156,8 @@ fn handle_config_changes(
 	mut r_pending_docs: ResMut<PendingDocs>,
 	q_docs: Query<(&DocumentUri, &WgslSource)>,
 ) {
+	log::info!("  Handling configuration change");
+
 	for (uri, source) in q_docs.iter() {
 		if !r_pending_docs.contains_key(&**uri) {
 			r_pending_docs.insert(uri.0.clone(), source.0.clone());
@@ -168,6 +173,8 @@ fn process_pending_documents(
 	r_config: Res<Config>,
 ) {
 	for (uri, source) in r_pending_docs.drain() {
+		log::info!("  Processing document \"{uri}\"");
+
 		let entity = if let Some(&entity) = r_documents.get(&uri) {
 			entity
 		} else {
@@ -321,7 +328,7 @@ fn register_module_path(map: &mut ModulePathsMap, import_path_decl: &ImportPathD
 
 	map.insert(module_path, uri.clone());
 
-	eprintln!(
+	log::info!(
 		"  Module paths updated: `{}` -> {}",
 		import_path_decl.qualified_name(),
 		uri
