@@ -11,7 +11,7 @@ use lsp_types::{
 	DidCloseTextDocumentParams, DidOpenTextDocumentParams, NumberOrString,
 };
 
-use crate::ipc::GetUri;
+use super::GetUri;
 
 pub fn register_events(app: &mut App) {
 	app.add_event::<DocumentOpen>()
@@ -47,11 +47,11 @@ pub(super) fn dispatch(world: &mut World, n: Notification) -> anyhow::Result<()>
 
 	match &n.method[..] {
 		DidOpenTextDocument::METHOD => {
-			let params: DidOpenTextDocumentParams = n.extract(DidOpenTextDocument::METHOD)?;
+			let params = n.extract(DidOpenTextDocument::METHOD)?;
 			world.send_event(DocumentOpen(params));
 		}
 		DidChangeTextDocument::METHOD => {
-			let params: DidChangeTextDocumentParams = n.extract(DidChangeTextDocument::METHOD)?;
+			let params = n.extract(DidChangeTextDocument::METHOD)?;
 			world.send_event(DocumentChange(params));
 		}
 		DidCloseTextDocument::METHOD => {
@@ -59,7 +59,7 @@ pub(super) fn dispatch(world: &mut World, n: Notification) -> anyhow::Result<()>
 			world.send_event(DocumentClose(params));
 		}
 		DidChangeConfiguration::METHOD => {
-			let params: DidChangeConfigurationParams = n.extract(DidChangeConfiguration::METHOD)?;
+			let params = n.extract(DidChangeConfiguration::METHOD)?;
 			world.send_event(ConfigChange(params));
 		}
 		Cancel::METHOD => {
