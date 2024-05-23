@@ -1,5 +1,5 @@
 use bevy_app::{App, Plugin};
-use bevy_utils::tracing::{subscriber as bevy_subscriber, Event, Level, Subscriber};
+use bevy_utils::tracing::{subscriber as bevy_subscriber, Level};
 pub use bevy_utils::{
 	debug_once, error_once, info_once, once, trace_once,
 	tracing::{
@@ -7,19 +7,9 @@ pub use bevy_utils::{
 	},
 	warn_once,
 };
-use time::format_description::{BorrowedFormatItem, FormatItem};
 use tracing_error::ErrorLayer;
-use tracing_log::{LogTracer, NormalizeEvent};
-use tracing_subscriber::{
-	fmt::{
-		format::{Format, Full, Writer},
-		time::{FormatTime, OffsetTime, SystemTime},
-		FmtContext, FormatEvent, FormatFields,
-	},
-	prelude::*,
-	registry::{LookupSpan, Registry},
-	EnvFilter, FmtSubscriber,
-};
+use tracing_log::LogTracer;
+use tracing_subscriber::{fmt::time::FormatTime, prelude::*, registry::Registry, EnvFilter};
 
 pub struct LogPlugin {
 	/// Filters logs using the [`EnvFilter`] format
@@ -61,6 +51,34 @@ impl Plugin for LogPlugin {
 					.with_timer(fmt_time())
 					.with_writer(std::io::stderr),
 			);
+
+		#[cfg(r#false)]
+		let subscriber = {
+			let log_file_timestamp = time::OffsetDateTime::now_local()
+				.unwrap()
+				.format(time::macros::format_description!(
+					"[year]-[month padding:zero]-[day padding:zero]_\
+					[hour repr:24]-[minute padding:zero]-[second padding:zero]"
+				))
+				.unwrap();
+
+			let log_path = format!("D:/.vscode-wgsl/{log_file_timestamp}.log");
+			let log_file = std::fs::OpenOptions::new()
+				.append(false)
+				.write(true)
+				.truncate(true)
+				.create(true)
+				.open(log_path)
+				.unwrap();
+
+			subscriber.with(
+				tracing_subscriber::fmt::layer()
+					.with_ansi(false)
+					.with_timer(fmt_time())
+					.with_writer(log_file),
+			)
+		};
+
 		let subscriber = Box::new(subscriber);
 
 		let logger_already_set = LogTracer::init().is_err();
@@ -84,86 +102,12 @@ impl Plugin for LogPlugin {
 	}
 }
 
-// struct CustomFormat(Format<Full, OffsetTime<Vec<BorrowedFormatItem<'static>>>>);
-// struct CustomFormat {
-// 	timer: OffsetTime<Vec<BorrowedFormatItem<'static>>>,
-// }
-
 fn fmt_time() -> impl FormatTime {
-	let timer = time::format_description::parse(
+	let timer = time::macros::format_description!(
 		"[year]-[month padding:zero]-[day padding:zero] \
-		[hour repr:24]:[minute padding:zero]:[second padding:zero].[subsecond digits:3]",
-	)
-	.expect("Failed to parse date-time format");
-
+		 [hour repr:24]:[minute padding:zero]:[second padding:zero].[subsecond digits:3]"
+	);
 	let time_offset = time::UtcOffset::current_local_offset().unwrap_or(time::UtcOffset::UTC);
+
 	tracing_subscriber::fmt::time::OffsetTime::new(time_offset, timer)
 }
-
-// impl Default for CustomFormat {
-// 	fn default() -> Self {
-// 		let timer = time::format_description::parse(
-// 			"[year]-[month padding:zero]-[day padding:zero] \
-// 			[hour repr:24]:[minute padding:zero]:[second padding:zero].[subsecond digits:3]",
-// 		)
-// 		.expect("Failed to parse date-time format");
-
-// 		let time_offset = time::UtcOffset::current_local_offset().unwrap_or(time::UtcOffset::UTC);
-// 		let timer = tracing_subscriber::fmt::time::OffsetTime::new(time_offset, timer);
-
-// 		Self { timer }
-// 	}
-// }
-
-// impl<S, N> FormatEvent<S, N> for CustomFormat
-// where
-// 	S: Subscriber + for<'a> LookupSpan<'a>,
-// 	N: for<'a> FormatFields<'a> + 'static,
-// {
-// 	fn format_event(
-// 		&self,
-// 		ctx: &FmtContext<'_, S, N>,
-// 		mut writer: Writer<'_>,
-// 		event: &Event<'_>,
-// 	) -> std::fmt::Result {
-// 		let meta = event.normalized_metadata();
-// 		let meta = meta.as_ref().unwrap_or_else(|| event.metadata());
-
-// 		self.timer.format_time(&mut writer)?;
-// 		writer.write_char(' ')?;
-
-// 		write!(writer, "{} ", FmtLevel(*meta.level()))?;
-
-// 		ctx.format_fields(writer.by_ref(), event)?;
-
-// 		writeln!(writer)
-// 	}
-// }
-
-// struct FmtLevel(Level);
-
-// impl std::fmt::Display for FmtLevel {
-// 	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-// 		match self.0 {
-// 			Level::TRACE => f.pad("[trace]"),
-// 			Level::DEBUG => f.pad("[debug]"),
-// 			Level::INFO => f.pad("[info]"),
-// 			Level::WARN => f.pad("[warn]"),
-// 			Level::ERROR => f.pad("[error]"),
-// 		}
-// 	}
-// }
-
-// fn format() -> Format<Full, OffsetTime<Vec<BorrowedFormatItem<'static>>>> {
-// 	let timer = time::format_description::parse(
-// 		"[year]-[month padding:zero]-[day padding:zero] \
-// 		[hour repr:24]:[minute padding:zero]:[second padding:zero].[subsecond digits:3]",
-// 	)
-// 	.expect("Failed to parse date-time format");
-
-// 	let time_offset = time::UtcOffset::current_local_offset().unwrap_or(time::UtcOffset::UTC);
-// 	let timer = tracing_subscriber::fmt::time::OffsetTime::new(time_offset, timer);
-
-// 	let result = Format::default().with_ansi(false).with_timer(timer);
-// 	result
-// }

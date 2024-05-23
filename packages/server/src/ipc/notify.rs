@@ -11,7 +11,7 @@ use lsp_types::{
 	DidCloseTextDocumentParams, DidOpenTextDocumentParams, NumberOrString,
 };
 
-// use super::GetUri;
+use crate::ipc::GetUri;
 
 pub fn register_events(app: &mut App) {
 	app.add_event::<DocumentOpen>()
@@ -39,30 +39,19 @@ pub struct CancelRequest(pub RequestId);
 pub(super) fn dispatch(world: &mut World, n: Notification) -> anyhow::Result<()> {
 	use lsp_types::notification::Notification as _;
 
-	// TODO: Figure out how to do proper logging with filters and such
-	// if let Some(uri) = n.params.uri() {
-	// 	eprintln!("[Notification] {} : \"{uri}\"", n.method);
-	// } else {
-	// 	eprintln!("[Notification] {}", n.method);
-	// }
+	if let Some(uri) = n.params.uri() {
+		log::trace!("[Notification] {} : \"{uri}\"", n.method);
+	} else {
+		log::trace!("[Notification] {}", n.method);
+	}
 
 	match &n.method[..] {
 		DidOpenTextDocument::METHOD => {
 			let params: DidOpenTextDocumentParams = n.extract(DidOpenTextDocument::METHOD)?;
-			log::info!(
-				"[Notification] {} : \"{}\"",
-				DidOpenTextDocument::METHOD,
-				&params.text_document.uri
-			);
 			world.send_event(DocumentOpen(params));
 		}
 		DidChangeTextDocument::METHOD => {
 			let params: DidChangeTextDocumentParams = n.extract(DidChangeTextDocument::METHOD)?;
-			log::info!(
-				"[Notification] {} : \"{}\"",
-				DidChangeTextDocument::METHOD,
-				&params.text_document.uri
-			);
 			world.send_event(DocumentChange(params));
 		}
 		DidCloseTextDocument::METHOD => {
@@ -71,7 +60,6 @@ pub(super) fn dispatch(world: &mut World, n: Notification) -> anyhow::Result<()>
 		}
 		DidChangeConfiguration::METHOD => {
 			let params: DidChangeConfigurationParams = n.extract(DidChangeConfiguration::METHOD)?;
-			log::info!("[Notification] {}", DidChangeConfiguration::METHOD);
 			world.send_event(ConfigChange(params));
 		}
 		Cancel::METHOD => {
@@ -80,7 +68,6 @@ pub(super) fn dispatch(world: &mut World, n: Notification) -> anyhow::Result<()>
 				NumberOrString::Number(n) => n.into(),
 				NumberOrString::String(s) => s.into(),
 			};
-			log::info!("[Notification] {} : [{id}]", Cancel::METHOD);
 			// TODO: Consider instead using the `&mut World` to try and find the
 			//       event with matching ID and remove it from the `Events`
 			//       resource if found. Tbh, it's probably not worth the CPU cycles

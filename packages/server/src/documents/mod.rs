@@ -176,8 +176,10 @@ fn process_pending_documents(
 		log::info!("  Processing document \"{uri}\"");
 
 		let entity = if let Some(&entity) = r_documents.get(&uri) {
+			log::trace!("    Found entity in DocumentsMap");
 			entity
 		} else {
+			log::trace!("    Spawning new entity");
 			let entity = cmd
 				.spawn((
 					DocumentUri(uri.clone()),
@@ -190,12 +192,18 @@ fn process_pending_documents(
 
 			entity
 		};
+		log::trace!("    Document entity: {entity:?}");
 
 		let mut parser = ParseStream::from(source);
 		let tree = parser.parse::<SyntaxTree>().unwrap();
+		log::trace!("    Parsed syntax tree");
 
 		let import_path_decl = find_import_path_decl(&tree);
 		if let Some(import_path_decl) = import_path_decl {
+			log::trace!(
+				"    Found import path declaration: {}",
+				import_path_decl.qualified_name()
+			);
 			register_module_path(&mut r_module_paths, import_path_decl, &uri);
 		}
 
@@ -205,11 +213,16 @@ fn process_pending_documents(
 			comments,
 			errors,
 		} = parser.into_inner();
+		log::trace!("    Extracted ParseResult with:");
+		log::trace!("      {} tokens", tokens.len());
+		log::trace!("      {} comments", comments.len());
+		log::trace!("      {} errors", errors.len());
 
 		let needs_preprocessing = !errors.is_empty()
 			&& tokens
 				.iter()
 				.any(|token| matches!(token.kind(), TokenKind::Pragma));
+		log::trace!("    Document needs preprocessing: {needs_preprocessing}");
 
 		if !needs_preprocessing {
 			if let Some(imported_symbols) = collect_imported_symbols(&tree) {

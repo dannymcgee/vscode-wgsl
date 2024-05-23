@@ -70,9 +70,9 @@ pub(super) fn dispatch(world: &mut World, r: lsp_server::Request) -> anyhow::Res
 
 	// TODO: Figure out how to do proper logging with filters and such
 	if let Some(uri) = r.params.uri() {
-		log::info!("[Request] {} [{}] : \"{uri}\"", r.method, r.id);
+		log::trace!("[Request] {} [{}] : \"{uri}\"", r.method, r.id);
 	} else {
-		log::info!("[Request] {} [{}]", r.method, r.id);
+		log::trace!("[Request] {} [{}]", r.method, r.id);
 	}
 
 	match &r.method[..] {

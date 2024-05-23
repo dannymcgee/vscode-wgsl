@@ -40,8 +40,11 @@ pub fn prune(uri: &Url, source: Substr, defs: HashMap<String, String>) -> PruneR
 		log::debug!("  {:>4} | {line}", idx + 1);
 	}
 
-	log::debug!("Source map for {uri}:");
-	log::debug!("{source_map:#?}");
+	log::debug!("Source map for \"{uri}\":");
+	let source_map_dbg = format!("{source_map:#?}");
+	for line in source_map_dbg.lines() {
+		log::debug!("{line}");
+	}
 
 	PruneResult {
 		original: pruner.source,

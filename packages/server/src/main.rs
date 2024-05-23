@@ -52,8 +52,8 @@ fn start() -> App {
 		TaskPoolPlugin::default(),
 		TypeRegistrationPlugin,
 		LogPlugin {
-			filter: "trace,lsp_server::msg=warn,lsp_server::stdio=warn".into(),
-			..Default::default()
+			level: Level::WARN,
+			filter: "warn,server=trace".into(),
 		},
 		ConfigPlugin,
 		DocumentsPlugin,

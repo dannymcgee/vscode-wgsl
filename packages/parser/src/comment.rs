@@ -46,7 +46,7 @@ impl Parse for Comment {
 			None => Err(SpannedError {
 				message: "Unexpected end of input".into(),
 				source: input.source(),
-				span: None,
+				span: input.prev().map(|token| token.span()),
 			}),
 		}
 	}
@@ -120,7 +120,7 @@ impl Parse for BlockComment {
 					return Err(SpannedError {
 						message: "Unexpected end of input".into(),
 						source: input.source(),
-						span: None,
+						span: input.prev().map(|token| token.span()),
 					});
 				}
 			}
