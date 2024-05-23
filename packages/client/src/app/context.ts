@@ -76,26 +76,6 @@ namespace ctx {
 	export function get() {
 		return Context.instance;
 	}
-
-	export function trace(message: string, ...args: any[]): void {
-		get()?.trace(message, ...args);
-	}
-
-	export function debug(message: string, ...args: any[]): void {
-		get()?.debug(message, ...args);
-	}
-
-	export function info(message: string, ...args: any[]): void {
-		get()?.info(message, ...args);
-	}
-
-	export function warn(message: string, ...args: any[]): void {
-		get()?.warn(message, ...args);
-	}
-
-	export function error(error: string | Error, ...args: any[]): void {
-		get()?.error(error, ...args);
-	}
 }
 
 export default ctx;
