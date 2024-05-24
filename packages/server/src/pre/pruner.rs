@@ -255,14 +255,14 @@ impl Visitor for Pruner {
 					rem
 				};
 
-				eprintln!("Defining `{def}` = `{value}`");
+				// eprintln!("Defining `{def}` = `{value}`");
 				self.defs.insert(def.into(), value.into());
 			} else {
-				eprintln!("Defining `{def}`");
+				// eprintln!("Defining `{def}`");
 				self.defs.insert(def.into(), String::new());
 			}
 		} else {
-			eprintln!("Defining `{rem}`");
+			// eprintln!("Defining `{rem}`");
 			self.defs.insert(rem.into(), String::new());
 		}
 	}

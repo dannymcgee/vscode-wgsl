@@ -94,7 +94,7 @@ fn update_config(
 	mut er_config_change: EventReader<ConfigChange>,
 ) -> anyhow::Result<()> {
 	if er_config_change.len() > 1 {
-		eprintln!("WARNING: Multiple configuration changes are not yet handled correctly!");
+		log::warn!("Multiple configuration changes are not yet handled correctly!");
 	}
 
 	if let Some(event) = er_config_change.read().last() {
@@ -121,8 +121,8 @@ impl TryFrom<&serde_json::Value> for Config {
 					bail!("Cannot deserialize configuration from an empty array");
 				}
 				if configs.len() > 1 {
-					eprintln!("WARNING: Multiple configurations not yet handled correctly!");
-					eprintln!("         Configurations: {configs:?}");
+					log::warn!("WARNING: Multiple configurations not yet handled correctly!");
+					log::warn!("         Configurations: {configs:?}");
 
 					serde_json::from_value(configs.iter().last().unwrap().clone())?
 				}

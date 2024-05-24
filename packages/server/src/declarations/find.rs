@@ -34,12 +34,12 @@ pub(super) fn find_decl(
 	let parent_expr = parser::utils::find_parent::<Expr>(tree, needle.span());
 	if parent_expr.is_none() && needle.kind() != TokenKind::Struct {
 		if debug {
-			eprintln!("Failed to find parent expression for needle");
+			log::debug!("Failed to find parent expression for needle");
 		}
 
 		if let Some(qualified_path) = imports?.get(&needle.lexeme()) {
 			if debug {
-				eprintln!("Found import: {qualified_path:?}");
+				log::debug!("Found import: {qualified_path:?}");
 			}
 			return find_directly_imported(
 				needle,
@@ -61,12 +61,12 @@ pub(super) fn find_decl(
 
 	let ident = if let Some(parent_expr) = parent_expr.as_ref() {
 		if debug {
-			eprintln!("Parent expression: {parent_expr:#?}");
+			log::debug!("Parent expression: {parent_expr:#?}");
 		}
 		find_ident_expr_in_parent_expr(needle, parent_expr, debug)?
 	} else if let Some(parent_decl) = parent_decl.as_ref() {
 		if debug {
-			eprintln!("Parent declaration: {parent_decl:#?}");
+			log::debug!("Parent declaration: {parent_decl:#?}");
 		}
 		find_ident_expr_in_parent_decl(needle, parent_decl, debug)?
 	} else {
@@ -87,9 +87,9 @@ pub(super) fn find_decl(
 
 	let (namespace_tokens, leaf) = decompose_ident_expr(ident);
 	if debug {
-		eprintln!("Decomposed...");
-		eprintln!("  namespace: {namespace_tokens:?}");
-		eprintln!("  leaf: {leaf:?}");
+		log::debug!("Decomposed...");
+		log::debug!("  namespace: {namespace_tokens:?}");
+		log::debug!("  leaf: {leaf:?}");
 	}
 
 	if let Some(result) = find_for_imported_namespace(
@@ -124,7 +124,7 @@ fn find_directly_imported(
 	debug: bool,
 ) -> Option<(Token, Url)> {
 	if debug {
-		eprintln!("find_directly_imported {needle:?}");
+		log::debug!("find_directly_imported {needle:?}");
 	}
 
 	let mut end = qualified_path.len();
@@ -324,7 +324,7 @@ fn find_for_imported_namespace(
 	debug: bool,
 ) -> Option<(Token, Url)> {
 	if debug {
-		eprintln!("find_symbol_for_imported_namespace {needle:?}");
+		log::debug!("find_symbol_for_imported_namespace {needle:?}");
 	}
 
 	let [namespace] = &namespace_tokens else {
@@ -332,12 +332,12 @@ fn find_for_imported_namespace(
 	};
 	let qualified_path = imports.get(&namespace.lexeme())?;
 	if debug {
-		eprintln!("import: {qualified_path:?}");
+		log::debug!("import: {qualified_path:?}");
 	}
 
 	let module_uri = module_paths.get(qualified_path)?;
 	if debug {
-		eprintln!("Module URI: {module_uri}");
+		log::debug!("Module URI: {module_uri}");
 	}
 
 	let &entity = documents.get(module_uri)?;
@@ -420,7 +420,7 @@ fn find_ident_expr_in_parent_expr<'a>(
 	debug: bool,
 ) -> Option<&'a IdentExpr> {
 	if debug {
-		eprintln!("find_ident_expr {expr:#?}");
+		log::debug!("find_ident_expr {expr:#?}");
 	}
 
 	match expr {
@@ -444,7 +444,7 @@ fn find_ident_expr_in_parent_decl<'a>(
 	debug: bool,
 ) -> Option<&'a IdentExpr> {
 	if debug {
-		eprintln!("find_ident_expr_in_parent_decl: {decl:#?}");
+		log::debug!("find_ident_expr_in_parent_decl: {decl:#?}");
 	}
 	match decl {
 		Decl::Param(ParamDecl { ty, .. })
@@ -468,7 +468,7 @@ fn find_ident_expr_in_type_decl<'a>(
 	debug: bool,
 ) -> Option<&'a IdentExpr> {
 	if debug {
-		eprintln!("find_ident_expr_in_type_decl: {ty:#?}");
+		log::debug!("find_ident_expr_in_type_decl: {ty:#?}");
 	}
 	if ty.name.span().contains(needle.span()) {
 		Some(&ty.name)

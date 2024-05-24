@@ -153,7 +153,7 @@ fn handle_server_requests(
 					ew_responses.send(ipc::Response(id, Ok(response)));
 				}
 				other => {
-					eprintln!("WARNING: Unhandled server request: {other}");
+					log::warn!("Unhandled server request: {other}");
 				}
 			}
 		}

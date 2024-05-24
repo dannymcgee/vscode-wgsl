@@ -10,8 +10,6 @@ import contentProviders, {
 
 // prettier-ignore
 export function activate(context: ExtensionContext) {
-	console.log("WGSL Language Support activated");
-
 	ctx.bootstrap(context, client.create());
 
 	contentProviders.register("wgsl-ast", DebugAstProvider);

@@ -45,7 +45,11 @@ impl<'a> IntoDiagnostics<'a> for WithSpan<NagaValidationError> {
 	fn into_diagnostics(self, kind: ErrorKind, data: &'a Self::Data) -> Vec<Diagnostic> {
 		use NagaValidationError::*;
 
-		eprintln!("Converting naga validation error: {self:#?}");
+		log::debug!("Converting naga validation error:");
+		let self_dbg = format!("{self:#?}");
+		for line in self_dbg.lines() {
+			log::debug!("{}", line.replace("    ", "  "));
+		}
 
 		let (module, src, tokens, ast, scopes) = data;
 

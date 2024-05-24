@@ -80,7 +80,7 @@ fn handle_requests(
 		let include_decl = request.context.include_declaration;
 
 		let Some(&entity) = r_docs.get(uri) else {
-			eprintln!("Failed to find document entity for URI: {uri}");
+			log::error!("Failed to find document entity for URI: {uri}");
 
 			// TODO: Try again next update
 			r_ipc.send(Message::Response(Response {

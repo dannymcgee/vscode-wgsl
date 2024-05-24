@@ -104,6 +104,7 @@ fn read_new_documents(
 	for event in e_doc_reads.drain() {
 		let source = event.0.text_document.text;
 		let uri = event.0.text_document.uri;
+		log::info!("  reading document \"{uri}\"");
 
 		let canon_uri = uri.clone().into_canonical();
 		if r_pending_reads.contains(&canon_uri) {
@@ -122,6 +123,8 @@ fn update_existing_documents(
 ) -> anyhow::Result<()> {
 	for event in e_doc_changes.drain() {
 		let uri = event.0.text_document.uri;
+		log::info!("  updating document \"{uri}\"");
+
 		let Some(&entity) = r_documents.get(&uri) else {
 			bail!("  Failed to find document entity for URI: {uri}");
 		};
@@ -153,6 +156,8 @@ fn handle_config_changes(
 	mut r_pending_docs: ResMut<PendingDocs>,
 	q_docs: Query<(&DocumentUri, &WgslSource)>,
 ) {
+	log::info!("  Handling configuration change");
+
 	for (uri, source) in q_docs.iter() {
 		if !r_pending_docs.contains_key(&**uri) {
 			r_pending_docs.insert(uri.0.clone(), source.0.clone());
@@ -168,9 +173,13 @@ fn process_pending_documents(
 	r_config: Res<Config>,
 ) {
 	for (uri, source) in r_pending_docs.drain() {
+		log::info!("  Processing document \"{uri}\"");
+
 		let entity = if let Some(&entity) = r_documents.get(&uri) {
+			log::trace!("    Found entity in DocumentsMap");
 			entity
 		} else {
+			log::trace!("    Spawning new entity");
 			let entity = cmd
 				.spawn((
 					DocumentUri(uri.clone()),
@@ -183,12 +192,18 @@ fn process_pending_documents(
 
 			entity
 		};
+		log::trace!("    Document entity: {entity:?}");
 
 		let mut parser = ParseStream::from(source);
 		let tree = parser.parse::<SyntaxTree>().unwrap();
+		log::trace!("    Parsed syntax tree");
 
 		let import_path_decl = find_import_path_decl(&tree);
 		if let Some(import_path_decl) = import_path_decl {
+			log::trace!(
+				"    Found import path declaration: {}",
+				import_path_decl.qualified_name()
+			);
 			register_module_path(&mut r_module_paths, import_path_decl, &uri);
 		}
 
@@ -198,11 +213,16 @@ fn process_pending_documents(
 			comments,
 			errors,
 		} = parser.into_inner();
+		log::trace!("    Extracted ParseResult with:");
+		log::trace!("      {} tokens", tokens.len());
+		log::trace!("      {} comments", comments.len());
+		log::trace!("      {} errors", errors.len());
 
 		let needs_preprocessing = !errors.is_empty()
 			&& tokens
 				.iter()
 				.any(|token| matches!(token.kind(), TokenKind::Pragma));
+		log::trace!("    Document needs preprocessing: {needs_preprocessing}");
 
 		if !needs_preprocessing {
 			if let Some(imported_symbols) = collect_imported_symbols(&tree) {
@@ -321,7 +341,7 @@ fn register_module_path(map: &mut ModulePathsMap, import_path_decl: &ImportPathD
 
 	map.insert(module_path, uri.clone());
 
-	eprintln!(
+	log::info!(
 		"  Module paths updated: `{}` -> {}",
 		import_path_decl.qualified_name(),
 		uri

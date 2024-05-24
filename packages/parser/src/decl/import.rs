@@ -212,7 +212,7 @@ impl Parse for ImportPath {
 			None => Err(SpannedError {
 				message: "Unexpected end of input".into(),
 				source: input.source(),
-				span: None,
+				span: input.prev().map(|token| token.span()),
 			}),
 		}
 	}

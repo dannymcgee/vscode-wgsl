@@ -26,7 +26,7 @@ pub struct PruneResult {
 }
 
 pub fn prune(uri: &Url, source: Substr, defs: HashMap<String, String>) -> PruneResult {
-	eprintln!("  Preprocessing {uri}");
+	log::info!("    Preprocessing \"{uri}\"");
 
 	let (parsed, source, _pre_parse_errors) = pre::parse(source);
 
@@ -35,13 +35,16 @@ pub fn prune(uri: &Url, source: Substr, defs: HashMap<String, String>) -> PruneR
 
 	let (pruned, source_map, replacements, replacement_errors) = pruner.write_output();
 
-	eprintln!("Pruned source for {uri}:");
+	log::debug!("Pruned source for {uri}:");
 	for (idx, line) in pruned.lines().enumerate() {
-		eprintln!("  {:>4} | {line}", idx + 1);
+		log::debug!("  {:>4} | {line}", idx + 1);
 	}
 
-	eprintln!("Source map for {uri}:");
-	eprintln!("{source_map:#?}");
+	log::debug!("Source map for \"{uri}\":");
+	let source_map_dbg = format!("{source_map:#?}");
+	for line in source_map_dbg.lines() {
+		log::debug!("{line}");
+	}
 
 	PruneResult {
 		original: pruner.source,

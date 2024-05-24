@@ -59,7 +59,7 @@ pub(crate) trait ErrorRecoveringParseStream: ParseStreamer {
 		let mut results = vec![];
 		let mut recovering = false;
 
-		while loop_condition(self) {
+		while !self.is_empty() && loop_condition(self) {
 			match self.parse::<P>() {
 				Ok(parsed) => {
 					if recovering {

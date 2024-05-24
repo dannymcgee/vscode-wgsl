@@ -1,8 +1,10 @@
 use bevy_app::App;
 use bevy_core::{TaskPoolPlugin, TypeRegistrationPlugin};
+use bevy_utils::tracing::Level;
 use config::ConfigPlugin;
 use declarations::DeclarationsPlugin;
 use dependencies::DependenciesPlugin;
+use log::LogPlugin;
 use lsp_server::Connection;
 
 use crate::{
@@ -49,6 +51,10 @@ fn start() -> App {
 	app.add_plugins((
 		TaskPoolPlugin::default(),
 		TypeRegistrationPlugin,
+		LogPlugin {
+			level: Level::WARN,
+			filter: "warn,server=trace".into(),
+		},
 		ConfigPlugin,
 		DocumentsPlugin,
 		DeclarationsPlugin,

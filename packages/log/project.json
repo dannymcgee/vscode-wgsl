@@ -1,0 +1,36 @@
+{
+	"name": "log",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"projectType": "library",
+	"sourceRoot": "packages/log/src",
+	"targets": {
+		"build": {
+			"executor": "@nxrs/cargo:build",
+			"options": {
+				"package": "wgsl-lsp-log",
+				"profile": "dev"
+			},
+			"configurations": {
+				"production": {
+					"profile": "release"
+				}
+			}
+		},
+		"test": {
+			"executor": "@nxrs/cargo:test",
+			"options": {
+				"package": "wgsl-lsp-log"
+			}
+		},
+		"lint": {
+			"executor": "@nxrs/cargo:clippy",
+			"options": {
+				"package": "wgsl-lsp-log",
+				"fix": false,
+				"failOnWarnings": true,
+				"noDeps": true
+			}
+		}
+	},
+	"tags": []
+}

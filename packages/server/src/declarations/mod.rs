@@ -227,7 +227,9 @@ fn map_token_references(
 						)]);
 					}
 				} else {
-					eprintln!("Failed to find TokenReferences for document: {entity:?} {decl_uri}");
+					log::error!(
+						"Failed to find TokenReferences for document: {entity:?} {decl_uri}"
+					);
 				}
 			}
 

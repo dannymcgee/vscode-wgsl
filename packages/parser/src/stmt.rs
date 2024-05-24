@@ -328,7 +328,7 @@ impl Parse for SwitchBody {
 					return Err(SpannedError {
 						message: "Unexpected end of input".into(),
 						source: input.source(),
-						span: None,
+						span: input.prev().map(|token| token.span()),
 					})
 				}
 			};
@@ -371,7 +371,7 @@ impl Parse for CaseStmt {
 				return Err(SpannedError {
 					message: "Unexpected end of input".into(),
 					source: input.source(),
-					span: None,
+					span: input.prev().map(|token| token.span()),
 				});
 			}
 		};
@@ -480,7 +480,7 @@ impl Parse for ForStmt {
 					return Err(SpannedError {
 						message: "Unexpected end of input".into(),
 						source: input.source(),
-						span: None,
+						span: input.prev().map(|token| token.span()),
 					})
 				}
 			};
