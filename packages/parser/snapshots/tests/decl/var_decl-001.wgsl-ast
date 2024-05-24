@@ -1,14 +1,14 @@
 ================================================================================
 tests::decl::var_decl / #1
 ================================================================================
-(VarDecl
+(Decl::Const (VarDecl
   storage: `let` (Keyword (1:1..1:4)),
   name: `foo` (Ident (1:5..1:8)),
   assignment: (Expr::Primary (PrimaryExpr
     expr: (Expr::Literal `1.0` (FloatLiteral (1:11..1:14))),
   )),
   semicolon: `;` (Punct (1:14..1:15)),
-)
+))
 --- Tokens ---------------------------------------------------------------------
 `let` (Keyword (1:1..1:4))
 `foo` (Ident (1:5..1:8))

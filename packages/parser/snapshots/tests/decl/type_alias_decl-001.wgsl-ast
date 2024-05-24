@@ -1,7 +1,7 @@
 ================================================================================
 tests::decl::type_alias_decl / #1
 ================================================================================
-(TypeAliasDecl
+(Decl::TypeAlias (TypeAliasDecl
   storage: `alias` (Keyword (1:1..1:6)),
   name: `ViewProjectionMatrix` (Ident (1:7..1:27)),
   eq: `=` (Operator (1:28..1:29)),
@@ -12,7 +12,7 @@ tests::decl::type_alias_decl / #1
     ),
   ),
   semicolon: `;` (Punct (1:41..1:42)),
-)
+))
 --- Tokens ---------------------------------------------------------------------
 `alias` (Keyword (1:1..1:6))
 `ViewProjectionMatrix` (Ident (1:7..1:27))
