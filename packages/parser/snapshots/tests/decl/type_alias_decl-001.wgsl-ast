@@ -2,24 +2,24 @@
 tests::decl::type_alias_decl / #1
 ================================================================================
 (TypeAliasDecl
-  storage: `type` (Keyword (1:1..1:5)),
-  name: `ViewProjectionMatrix` (Ident (1:6..1:26)),
-  eq: `=` (Operator (1:27..1:28)),
+  storage: `alias` (Keyword (1:1..1:6)),
+  name: `ViewProjectionMatrix` (Ident (1:7..1:27)),
+  eq: `=` (Operator (1:28..1:29)),
   value: (TypeDecl
-    name: (IdentExpr::Leaf `mat4x4` (Type (1:29..1:35))),
+    name: (IdentExpr::Leaf `mat4x4` (Type (1:30..1:36))),
     child_ty: (TypeDecl
-      name: (IdentExpr::Leaf `f32` (Type (1:36..1:39))),
+      name: (IdentExpr::Leaf `f32` (Type (1:37..1:40))),
     ),
   ),
-  semicolon: `;` (Punct (1:40..1:41)),
+  semicolon: `;` (Punct (1:41..1:42)),
 )
 --- Tokens ---------------------------------------------------------------------
-`type` (Keyword (1:1..1:5))
-`ViewProjectionMatrix` (Ident (1:6..1:26))
-`=` (Operator (1:27..1:28))
-`mat4x4` (Type (1:29..1:35))
-`<` (Operator (1:35..1:36))
-`f32` (Type (1:36..1:39))
-`>` (Operator (1:39..1:40))
-`;` (Punct (1:40..1:41))
+`alias` (Keyword (1:1..1:6))
+`ViewProjectionMatrix` (Ident (1:7..1:27))
+`=` (Operator (1:28..1:29))
+`mat4x4` (Type (1:30..1:36))
+`<` (Operator (1:36..1:37))
+`f32` (Type (1:37..1:40))
+`>` (Operator (1:40..1:41))
+`;` (Punct (1:41..1:42))
 ================================================================================
