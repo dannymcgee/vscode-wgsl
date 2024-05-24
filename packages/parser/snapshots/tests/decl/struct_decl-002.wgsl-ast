@@ -1,7 +1,7 @@
 ================================================================================
 tests::decl::struct_decl / #2
 ================================================================================
-(StructDecl
+(Decl::Struct (StructDecl
   storage: `struct` (Keyword (2:3..2:9)),
   name: `VertexOutput` (Struct (2:10..2:22)),
   body: (StructBody
@@ -122,7 +122,7 @@ tests::decl::struct_decl / #2
     ],
     close_brace: `}` (Brace (7:3..7:4)),
   ),
-)
+))
 --- Tokens ---------------------------------------------------------------------
 `struct` (Keyword (2:3..2:9))
 `VertexOutput` (Struct (2:10..2:22))

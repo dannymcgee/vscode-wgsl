@@ -115,7 +115,7 @@ impl Parse for Decl {
 				}
 				(Keyword, "var", _) => Ok(Decl::Var(input.parse()?)),
 				(Keyword, "let" | "const", _) => Ok(Decl::Const(input.parse()?)),
-				(Keyword, "type", _) => Ok(Decl::TypeAlias(input.parse()?)),
+				(Keyword, "alias", _) => Ok(Decl::TypeAlias(input.parse()?)),
 				(Keyword, "struct", _) => Ok(Decl::Struct(input.parse()?)),
 				(Keyword, "fn", _) => Ok(Decl::Function(input.parse()?)),
 				(Keyword, "enable", _) => Ok(Decl::Extension(input.parse()?)),
@@ -123,7 +123,7 @@ impl Parse for Decl {
 				(Directive, "#import", _) => Ok(Decl::Import(input.parse()?)),
 				(Keyword, "import", _) => Ok(Decl::Module(input.parse()?)),
 				(_, _, span) => Err(SpannedError {
-					message: "Expected `var`, `let`, `const`, `type`, `struct`, `fn`, `enable`, or `import`"
+					message: "Expected `var`, `let`, `const`, `alias`, `struct`, `fn`, `enable`, or `import`"
 						.into(),
 					span: Some(span),
 					source: input.source(),

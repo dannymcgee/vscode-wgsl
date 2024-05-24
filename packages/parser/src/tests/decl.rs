@@ -8,7 +8,7 @@ use super::token;
 begin_snapshots!();
 
 use crate::{
-	decl::{Decl, FunctionDecl, StructDecl, TypeAliasDecl, VarDecl},
+	decl::Decl,
 	modules::ImportedSymbol,
 	utils::{WithComments, WithTokens},
 	ParseStream,
@@ -16,18 +16,18 @@ use crate::{
 
 #[snapshot_test]
 fn var_decl() {
-	snapshot!(VarDecl(WithTokens) "let foo = 1.0;");
-	snapshot!(VarDecl(WithTokens) "var foo: f32 = 1.0;");
-	snapshot!(VarDecl(WithTokens) "var foo: f32;");
-	snapshot!(VarDecl(WithTokens) "var<uniform> uniforms: Uniforms;");
-	snapshot!(VarDecl(WithTokens) "var<uniform> uniforms: common::Uniforms;");
-	snapshot!(VarDecl(WithTokens) "const PI: f32 = 3.14159;");
+	snapshot!(Decl(WithTokens) "let foo = 1.0;");
+	snapshot!(Decl(WithTokens) "var foo: f32 = 1.0;");
+	snapshot!(Decl(WithTokens) "var foo: f32;");
+	snapshot!(Decl(WithTokens) "var<uniform> uniforms: Uniforms;");
+	snapshot!(Decl(WithTokens) "var<uniform> uniforms: common::Uniforms;");
+	snapshot!(Decl(WithTokens) "const PI: f32 = 3.14159;");
 }
 
 #[snapshot_test]
 fn type_alias_decl() {
 	snapshot! {
-		TypeAliasDecl(WithTokens)
+		Decl(WithTokens)
 		"alias ViewProjectionMatrix = mat4x4<f32>;"
 	};
 }
@@ -35,7 +35,7 @@ fn type_alias_decl() {
 #[snapshot_test]
 fn struct_decl() {
 	// With semicolon
-	snapshot!(StructDecl(WithTokens) r#"
+	snapshot!(Decl(WithTokens) r#"
 		struct Data {
 			a: i32,
 			b: vec2<f32>,
@@ -43,7 +43,7 @@ fn struct_decl() {
 	"#);
 
 	// Without semicolon
-	snapshot!(StructDecl(WithTokens) r#"
+	snapshot!(Decl(WithTokens) r#"
 		struct VertexOutput {
 			@builtin(position) clip_position: vec4<f32>,
 			@location(0) tex_coords: vec2<f32>,
@@ -52,7 +52,7 @@ fn struct_decl() {
 		}
 	"#);
 
-	snapshot!(StructDecl(WithTokens) r#"
+	snapshot!(Decl(WithTokens) r#"
 		struct View {
 			view_proj: mat4x4<f32>,
 			inverse_view_proj: mat4x4<f32>,
@@ -69,13 +69,13 @@ fn struct_decl() {
 
 #[snapshot_test]
 fn function_decl() {
-	snapshot!(FunctionDecl(WithTokens) r#"
+	snapshot!(Decl(WithTokens) r#"
 		fn main() -> @location(0) vec4<f32> {
 			return vec4<f32>(0.4, 0.4, 0.8, 1.0);
 		}
 	"#);
 
-	snapshot!(FunctionDecl(WithTokens) r#"
+	snapshot!(Decl(WithTokens) r#"
 		fn main(
 			@builtin(position) coord_in: vec4<f32>,
 		) -> @location(0) vec4<f32> {
@@ -83,7 +83,7 @@ fn function_decl() {
 		}
 	"#);
 
-	snapshot!(FunctionDecl(WithTokens) r#"
+	snapshot!(Decl(WithTokens) r#"
 		fn mul(a: f32, b: f32) -> f32 {
 			return a * b;
 		}

@@ -1,7 +1,7 @@
 ================================================================================
 tests::decl::var_decl / #4
 ================================================================================
-(VarDecl
+(Decl::Var (VarDecl
   storage: `var` (Keyword (1:1..1:4)),
   storage_qualifiers: [
     `uniform` (Keyword (1:5..1:12)),
@@ -12,7 +12,7 @@ tests::decl::var_decl / #4
     name: (IdentExpr::Leaf `Uniforms` (Struct (1:24..1:32))),
   ),
   semicolon: `;` (Punct (1:32..1:33)),
-)
+))
 --- Tokens ---------------------------------------------------------------------
 `var` (Keyword (1:1..1:4))
 `<` (Operator (1:4..1:5))
