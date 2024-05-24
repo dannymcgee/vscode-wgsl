@@ -1,0 +1,41 @@
+================================================================================
+tests::decl::override_decl / #3
+================================================================================
+(Decl::Const (VarDecl
+  attributes: (AttributeList
+    attributes: [
+      (Attribute
+        at_sign: `@` (Punct (1:1..1:2)),
+        name: `id` (Attribute (1:2..1:4)),
+        params: (ArgumentList
+          brace_open: `(` (Brace (1:4..1:5)),
+          arguments: [
+            (Expr::Primary (PrimaryExpr
+              expr: (Expr::Literal `1300` (IntLiteral (1:5..1:9))),
+            )),
+          ],
+          brace_close: `)` (Brace (1:9..1:10)),
+        ),
+      ),
+    ],
+  ),
+  storage: `override` (Keyword (1:11..1:19)),
+  name: `gain` (Ident (1:20..1:24)),
+  ty: (TypeDecl
+    annotator: `:` (Punct (1:24..1:25)),
+    name: (IdentExpr::Leaf `f32` (Type (1:26..1:29))),
+  ),
+  semicolon: `;` (Punct (1:29..1:30)),
+))
+--- Tokens ---------------------------------------------------------------------
+`@` (Punct (1:1..1:2))
+`id` (Attribute (1:2..1:4))
+`(` (Brace (1:4..1:5))
+`1300` (IntLiteral (1:5..1:9))
+`)` (Brace (1:9..1:10))
+`override` (Keyword (1:11..1:19))
+`gain` (Ident (1:20..1:24))
+`:` (Punct (1:24..1:25))
+`f32` (Type (1:26..1:29))
+`;` (Punct (1:29..1:30))
+================================================================================

@@ -25,6 +25,16 @@ fn var_decl() {
 }
 
 #[snapshot_test]
+fn override_decl() {
+	snapshot!(Decl(WithTokens) "@id(0) override has_point_light: bool = true;");
+	snapshot!(Decl(WithTokens) "@id(1200) override specular_param: f32 = 2.3;");
+	snapshot!(Decl(WithTokens) "@id(1300) override gain: f32;");
+	snapshot!(Decl(WithTokens) "override width: f32 = 0.0;");
+	snapshot!(Decl(WithTokens) "override depth: f32;");
+	snapshot!(Decl(WithTokens) "override height = 2 * depth;");
+}
+
+#[snapshot_test]
 fn type_alias_decl() {
 	snapshot! {
 		Decl(WithTokens)

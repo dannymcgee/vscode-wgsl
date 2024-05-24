@@ -1,0 +1,26 @@
+================================================================================
+tests::decl::override_decl / #6
+================================================================================
+(Decl::Const (VarDecl
+  storage: `override` (Keyword (1:1..1:9)),
+  name: `height` (Ident (1:10..1:16)),
+  assignment: (Expr::Binary (BinaryExpr
+    lhs: (Expr::Primary (PrimaryExpr
+      expr: (Expr::Literal `2` (IntLiteral (1:19..1:20))),
+    )),
+    op: `*` (Operator (1:21..1:22)),
+    rhs: (Expr::Primary (PrimaryExpr
+      expr: (Expr::Ident (IdentExpr::Leaf `depth` (Ident (1:23..1:28)))),
+    )),
+  )),
+  semicolon: `;` (Punct (1:28..1:29)),
+))
+--- Tokens ---------------------------------------------------------------------
+`override` (Keyword (1:1..1:9))
+`height` (Ident (1:10..1:16))
+`=` (Operator (1:17..1:18))
+`2` (IntLiteral (1:19..1:20))
+`*` (Operator (1:21..1:22))
+`depth` (Ident (1:23..1:28))
+`;` (Punct (1:28..1:29))
+================================================================================
