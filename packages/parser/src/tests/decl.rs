@@ -28,7 +28,7 @@ fn var_decl() {
 fn type_alias_decl() {
 	snapshot! {
 		TypeAliasDecl(WithTokens)
-		"type ViewProjectionMatrix = mat4x4<f32>;"
+		"alias ViewProjectionMatrix = mat4x4<f32>;"
 	};
 }
 

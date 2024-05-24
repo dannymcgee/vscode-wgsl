@@ -172,7 +172,7 @@ fn keywords() {
 		"fn",
 		"let",
 		"struct",
-		"type",
+		"alias",
 		"var",
 		"const",
 		"export",

@@ -19,7 +19,7 @@ impl Parse for TypeAliasDecl {
 	type Stream = ParseStream;
 
 	fn parse(input: &mut Self::Stream) -> gramatika::Result<Self> {
-		let storage = input.consume(keyword![type])?;
+		let storage = input.consume(keyword![alias])?;
 		let name = input.consume_kind(TokenKind::Ident)?;
 		let eq = input.consume(operator![=])?;
 		let value = input.parse()?;
