@@ -27,7 +27,7 @@ impl Parse for VarDecl {
 		let storage = input.consume_kind(TokenKind::Keyword)?;
 		assert!(matches!(
 			storage.as_matchable(),
-			(TokenKind::Keyword, "let" | "const" | "var", _)
+			(TokenKind::Keyword, "let" | "const" | "override" | "var", _)
 		));
 
 		let storage_qualifiers = if input.check(operator![<]) {

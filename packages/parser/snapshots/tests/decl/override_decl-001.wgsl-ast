@@ -1,0 +1,46 @@
+================================================================================
+tests::decl::override_decl / #1
+================================================================================
+(Decl::Const (VarDecl
+  attributes: (AttributeList
+    attributes: [
+      (Attribute
+        at_sign: `@` (Punct (1:1..1:2)),
+        name: `id` (Attribute (1:2..1:4)),
+        params: (ArgumentList
+          brace_open: `(` (Brace (1:4..1:5)),
+          arguments: [
+            (Expr::Primary (PrimaryExpr
+              expr: (Expr::Literal `0` (IntLiteral (1:5..1:6))),
+            )),
+          ],
+          brace_close: `)` (Brace (1:6..1:7)),
+        ),
+      ),
+    ],
+  ),
+  storage: `override` (Keyword (1:8..1:16)),
+  name: `has_point_light` (Ident (1:17..1:32)),
+  ty: (TypeDecl
+    annotator: `:` (Punct (1:32..1:33)),
+    name: (IdentExpr::Leaf `bool` (Type (1:34..1:38))),
+  ),
+  assignment: (Expr::Primary (PrimaryExpr
+    expr: (Expr::Literal `true` (Keyword (1:41..1:45))),
+  )),
+  semicolon: `;` (Punct (1:45..1:46)),
+))
+--- Tokens ---------------------------------------------------------------------
+`@` (Punct (1:1..1:2))
+`id` (Attribute (1:2..1:4))
+`(` (Brace (1:4..1:5))
+`0` (IntLiteral (1:5..1:6))
+`)` (Brace (1:6..1:7))
+`override` (Keyword (1:8..1:16))
+`has_point_light` (Ident (1:17..1:32))
+`:` (Punct (1:32..1:33))
+`bool` (Type (1:34..1:38))
+`=` (Operator (1:39..1:40))
+`true` (Keyword (1:41..1:45))
+`;` (Punct (1:45..1:46))
+================================================================================

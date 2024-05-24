@@ -8,7 +8,7 @@ export const keyword: TMGrammarScope = {
 			name: "keyword.control.$1.wgsl",
 		},
 		{
-			match: /\b(struct|fn|const|var|let|alias)\b/,
+			match: /\b(struct|fn|const|var|let|override|alias)\b/,
 			name: "storage.type.$1.wgsl",
 		},
 		{

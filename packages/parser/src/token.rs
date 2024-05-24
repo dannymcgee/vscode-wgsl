@@ -47,7 +47,7 @@ pub enum Token {
 	PreprocessorInsertion(Substr, Span),
 
 	#[subset_of(Ident)]
-	#[pattern = r"(const|fn|let|struct|alias|var|export)"]
+	#[pattern = r"(const|fn|let|struct|alias|var|override|export)"]
 	#[pattern = r"(function|private|read(_write)?|storage|uniform|workgroup|write)"]
 	#[pattern = r"(break|case|continu(e|ing)|default|else|fallthrough|for|if|loop|return|switch|from)"]
 	#[pattern = r"(true|false)"]
