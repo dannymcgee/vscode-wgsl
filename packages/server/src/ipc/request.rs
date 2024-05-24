@@ -68,7 +68,6 @@ pub(super) fn dispatch(world: &mut World, r: lsp_server::Request) -> anyhow::Res
 	};
 	use SemanticTokens::*;
 
-	// TODO: Figure out how to do proper logging with filters and such
 	if let Some(uri) = r.params.uri() {
 		log::trace!("[Request] {} [{}] : \"{uri}\"", r.method, r.id);
 	} else {
