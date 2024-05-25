@@ -13,7 +13,10 @@ use bevy_ecs::{
 use bevy_utils::HashMap;
 use gramatika::{ParseStreamer, Substr, Token as _};
 use lsp_server::{Message, Notification};
-use lsp_types::{notification::Notification as _, Url};
+use lsp_types::{
+	notification::{Notification as _, ShowMessage},
+	MessageType, ShowMessageParams, Url,
+};
 use parser::{
 	decl::{Decl, ImportPathDecl},
 	ParseResult, ParseStream, SyntaxTree, TokenKind,
@@ -52,7 +55,9 @@ impl Plugin for DocumentsPlugin {
 				(
 					read_new_documents,
 					update_existing_documents.map(utils::log_error),
-					handle_config_changes.run_if(resource_exists_and_changed::<Config>),
+					handle_config_changes
+						.map(utils::log_error)
+						.run_if(resource_exists_and_changed::<Config>),
 				),
 				process_pending_documents.run_if(resource_exists::<Config>),
 			)
@@ -153,9 +158,12 @@ fn update_existing_documents(
 }
 
 fn handle_config_changes(
+	r_config: Res<Config>,
+	r_ipc: Res<Ipc>,
+	mut r_pending_reads: ResMut<PendingReads>,
 	mut r_pending_docs: ResMut<PendingDocs>,
 	q_docs: Query<(&DocumentUri, &WgslSource)>,
-) {
+) -> anyhow::Result<()> {
 	log::info!("  Handling configuration change");
 
 	for (uri, source) in q_docs.iter() {
@@ -163,6 +171,29 @@ fn handle_config_changes(
 			r_pending_docs.insert(uri.0.clone(), source.0.clone());
 		}
 	}
+
+	if !r_config.preprocessor.module_search_paths.is_empty() {
+		for path_str in r_config.preprocessor.module_search_paths.iter() {
+			let path = Path::new(path_str);
+			if !path.is_absolute() {
+				r_ipc.send(Message::Notification(Notification {
+					method: ShowMessage::METHOD.into(),
+					params: serde_json::to_value(ShowMessageParams {
+						message: format!(
+							"Module search paths must be absolute. Failed to process path: \"{path_str}\"",
+						),
+						typ: MessageType::ERROR,
+					})?,
+				}))?;
+
+				continue;
+			}
+
+			request_docs_in_folder(&r_ipc, &mut r_pending_reads, path)?;
+		}
+	}
+
+	Ok(())
 }
 
 fn process_pending_documents(

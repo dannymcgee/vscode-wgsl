@@ -99,6 +99,15 @@
 						}
 					},
 					"default": {}
+				},
+				"wgsl.preprocessor.moduleSearchPaths": {
+					"title": "Module Search Paths",
+					"description": "A list of additional directories to search for WGSL modules.",
+					"type": "array",
+					"items": {
+						"type": "string"
+					},
+					"default": []
 				}
 			}
 		}

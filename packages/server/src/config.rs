@@ -31,6 +31,7 @@ pub struct Config {
 pub struct PreprocessorConfig {
 	pub global_shader_defs: HashMap<String, String>,
 	pub shader_defs: HashMap<String, HashMap<String, String>>,
+	pub module_search_paths: Vec<String>,
 }
 
 pub struct ConfigPlugin;
