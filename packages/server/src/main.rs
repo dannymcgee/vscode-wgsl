@@ -53,7 +53,7 @@ fn start() -> App {
 		TypeRegistrationPlugin,
 		LogPlugin {
 			level: Level::WARN,
-			filter: "warn,server=trace".into(),
+			filter: "warn,server=debug,server::ipc=trace,server::pre=warn".into(),
 		},
 		ConfigPlugin,
 		DocumentsPlugin,

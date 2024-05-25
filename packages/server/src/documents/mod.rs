@@ -46,13 +46,15 @@ impl Plugin for DocumentsPlugin {
 		app.insert_resource(DocumentsMap::default())
 			.insert_resource(ModulePathsMap::default())
 			.insert_resource(PendingReads::default())
-			.insert_resource(PendingDocs::default());
+			.insert_resource(PendingDocs::default())
+			.insert_resource(OpenDocuments::default());
 
 		app.add_systems(Startup, request_all_docs_in_workspace.map(utils::log_error));
 		app.add_systems(
 			Update,
 			(
 				(
+					handle_document_closes,
 					read_new_documents,
 					update_existing_documents.map(utils::log_error),
 					handle_config_changes
@@ -103,6 +105,7 @@ fn request_all_docs_in_workspace(
 
 fn read_new_documents(
 	mut e_doc_reads: ResMut<Events<notify::DocumentOpen>>,
+	mut r_open_documents: ResMut<OpenDocuments>,
 	mut r_pending_reads: ResMut<PendingReads>,
 	mut r_pending_docs: ResMut<PendingDocs>,
 ) {
@@ -110,6 +113,8 @@ fn read_new_documents(
 		let source = event.0.text_document.text;
 		let uri = event.0.text_document.uri;
 		log::info!("  reading document \"{uri}\"");
+
+		r_open_documents.insert(uri.clone());
 
 		let canon_uri = uri.clone().into_canonical();
 		if r_pending_reads.contains(&canon_uri) {
@@ -311,6 +316,18 @@ fn process_pending_documents(
 				InactiveRanges(inactive_spans),
 			));
 		}
+	}
+}
+
+fn handle_document_closes(
+	mut r_open_documents: ResMut<OpenDocuments>,
+	mut e_document_close: ResMut<Events<notify::DocumentClose>>,
+) {
+	for event in e_document_close.drain() {
+		let uri = &event.text_document.uri;
+
+		log::info!("  removing from open documents: \"{uri}\"");
+		r_open_documents.remove(uri);
 	}
 }
 
