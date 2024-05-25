@@ -26,6 +26,17 @@ pub struct PendingReads(pub HashSet<Url>);
 #[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
 pub struct PendingDocs(pub HashMap<Url, SourceStr>);
 
+/// Documents that are currently "open" in the client.
+///
+/// Note that this does not _necessarily_ represent documents that the user
+/// actually has open in their editor, because we request that the client
+/// synthetically "open" all documents in the workspace (and configured module
+/// search paths) so that the server can process them. VS Code eventually sends
+/// a "close" notification for these not-actually-open documents, but I'm not
+/// sure about the behavior of other clients.
+#[derive(Resource, Clone, Debug, Default, Deref, DerefMut)]
+pub struct OpenDocuments(pub HashSet<Url>);
+
 // --- Components --------------------------------------------------------------
 
 #[derive(Component, Clone, Debug, Deref, DerefMut, Hash)]

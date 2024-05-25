@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{path::PathBuf, str::FromStr, sync::Arc};
 
 use bevy_app::{App, Plugin, PostUpdate};
 use bevy_derive::{Deref, DerefMut};
@@ -21,11 +21,12 @@ use parser::utils::ToRange;
 
 use crate::{
 	documents::{
-		DocumentUri, InactiveRanges, ParseErrors, PruneErrors, WgslAst, WgslScopes, WgslSource,
-		WgslSourceMap, WgslTokens,
+		DocumentUri, InactiveRanges, OpenDocuments, ParseErrors, PruneErrors, WgslAst, WgslScopes,
+		WgslSource, WgslSourceMap, WgslTokens,
 	},
 	ipc::Ipc,
 	utils,
+	workspace::Workspace,
 };
 
 use self::{
@@ -46,6 +47,7 @@ impl Plugin for DiagnosticsPlugin {
 				PostUpdate,
 				(
 					validate_documents.in_set(ValidationSystem),
+					prune_closed_external_documents.in_set(ValidationSystem),
 					publish_diagnostics
 						.map(utils::log_error)
 						.run_if(resource_changed::<DiagnosticsCollection>),
@@ -164,6 +166,50 @@ fn validate_documents(
 					r_collection.insert((**uri).clone(), diags);
 				}
 			}
+		}
+	}
+}
+
+fn prune_closed_external_documents(
+	mut r_collection: ResMut<DiagnosticsCollection>,
+	r_workspace: Res<Workspace>,
+	r_open_documents: Res<OpenDocuments>,
+) {
+	let workspace_paths = match &*r_workspace {
+		Workspace::RootPath(path) => match PathBuf::from_str(path) {
+			Ok(path) => vec![path],
+			Err(_) => vec![],
+		},
+		Workspace::RootUri(uri) => match uri.to_file_path() {
+			Ok(path) => vec![path],
+			Err(_) => vec![],
+		},
+		Workspace::Folders(folders) => folders
+			.iter()
+			.filter_map(|folder| folder.uri.to_file_path().ok())
+			.collect(),
+	};
+
+	for (uri, entry) in r_collection.iter_mut() {
+		if entry.is_empty() {
+			continue;
+		}
+
+		if r_open_documents.contains(uri) {
+			continue;
+		}
+
+		let Ok(path) = uri.to_file_path() else {
+			log::error!("failed to convert URI to file path: \"{uri}\"");
+			continue;
+		};
+
+		if !workspace_paths
+			.iter()
+			.any(|folder| path.starts_with(folder))
+		{
+			log::debug!("pruning diagnostics for URI: \"{uri}\"");
+			entry.clear();
 		}
 	}
 }

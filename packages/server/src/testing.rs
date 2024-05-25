@@ -147,6 +147,7 @@ fn handle_server_requests(
 								"VERTEX_POSITIONS": "",
 							},
 							"shaderDefs": {},
+							"moduleSearchPaths": [],
 						}
 					}]);
 
