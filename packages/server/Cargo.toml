@@ -31,7 +31,7 @@ path = "../log"
 [dependencies.parser]
 package = "wgsl-parser"
 path = "../parser"
-features = ["preprocessing"]
+features = ["lsp", "preprocessing"]
 
 [dev-dependencies]
 parking_lot = { workspace = true }
