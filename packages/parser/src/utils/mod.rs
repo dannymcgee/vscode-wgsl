@@ -5,9 +5,11 @@ use crate::{decl::Decl, expr::Expr, stmt::Stmt};
 mod parents;
 
 use bitflags::bitflags;
-use gramatika::{ArcStr, Span, Spanned, Substr};
-use lsp_types::{Position, Range};
+use gramatika::{ArcStr, Spanned, Substr};
 pub use parents::{find_parent, find_parents};
+
+#[cfg(feature = "lsp")]
+use lsp_types::{Position, Range};
 
 #[derive(DebugLisp, Clone)]
 pub enum SyntaxNode {
@@ -78,11 +80,13 @@ impl From<SyntaxNode> for Expr {
 	}
 }
 
+#[cfg(feature = "lsp")]
 pub trait ToRange {
 	fn to_range(self) -> Range;
 }
 
-impl ToRange for Span {
+#[cfg(feature = "lsp")]
+impl ToRange for gramatika::Span {
 	fn to_range(self) -> Range {
 		Range {
 			start: Position {
